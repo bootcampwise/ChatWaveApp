@@ -13,12 +13,13 @@ const colorScheme = useColorScheme();
     <StatusBar style="auto" />
        <Stack screenOptions={{
         headerStyle :{
-          backgroundColor:theme.background},
+          backgroundColor: theme.background},
           headerTintColor:'#333'
        }}
         >
-        <Stack.Screen name="index" options={{title:'Home'}}/>
-        <Stack.Screen name="about" options={{title:'About'}}/> 
+        <Stack.Screen name="(auth)" options={{headerShown:false}}/>
+        <Stack.Screen name="(dashboard)" options={{headerShown: false}}/>
+        <Stack.Screen name="index" options={{title:'Home' , headerShown: false}}/>
        </Stack> 
     </>
   )
