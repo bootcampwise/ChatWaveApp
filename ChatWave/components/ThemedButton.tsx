@@ -7,7 +7,9 @@ type  ThemeButtonProps = PressableProps  & {
 }
 const ThemedButton = ({style , children , ...rest}: ThemeButtonProps) => {
     const colorScheme = useColorScheme();
-    const theme = colorScheme === "dark" ? Colors.dark : Colors.light
+    // const theme = colorScheme === "dark" ? Colors.dark : Colors.light
+    // for now no dark and light theme
+    const them = Colors.light;
 
   return (
          <Pressable style={({pressed})=>[styles.btn , pressed && styles.pressed]} {...rest}>

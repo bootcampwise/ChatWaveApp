@@ -8,8 +8,8 @@ type ThemedTextProps = TextProps &{
 }
 const ThemedText = ({style , title = false , children, ...rest }: ThemedTextProps)=>{
     const colorScheme = useColorScheme();
-    const theme = colorScheme === "dark" ? Colors.dark : Colors.light;
-
+    // const theme = colorScheme === "dark" ? Colors.dark : Colors.light;
+    const theme = Colors.light
     const textColor = title ? theme.title : theme.text
 
     return(

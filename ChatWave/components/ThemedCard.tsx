@@ -7,7 +7,8 @@ type  ThemedCardType = ViewProps & {
 }
 const ThemedCard = ({style , children , ...rest}:ThemedCardType) => {
     const colorScheme = useColorScheme();
-    const theme = colorScheme === "dark" ? Colors.dark : Colors.light
+    // const theme = colorScheme === "dark" ? Colors.dark : Colors.light
+    const theme = Colors.light
   return (
     <View style={[{backgroundColor : theme.uiBackground },style]}
       {...rest}>

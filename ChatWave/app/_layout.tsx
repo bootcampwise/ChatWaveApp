@@ -13,7 +13,7 @@ const colorScheme = useColorScheme();
     <StatusBar style="auto" />
        <Stack screenOptions={{
         headerStyle :{
-          backgroundColor: theme.background},
+          },
           headerTintColor:'#333'
        }}
         >

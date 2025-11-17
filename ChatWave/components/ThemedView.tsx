@@ -8,8 +8,9 @@ type ThemeType = ViewProps &{
 const ThemedView = ({style , children ,...rest}:ThemeType) => {
     const colorScheme = useColorScheme();
     console.log(colorScheme)
-    const theme = colorScheme === "dark" ? Colors.dark : Colors.light 
-
+    // const theme = colorScheme === "dark" ? Colors.dark : Colors.light 
+    const theme =  Colors.light 
+    
   return (
     <View style={[{
         backgroundColor : theme.background }, style ]}

@@ -3,7 +3,7 @@ import ThemedButton from "@/components/ThemedButton";
 import ThemedText from "@/components/ThemedText";
 import ThemedView from "@/components/ThemedView";
 import { Link } from "expo-router";
-import { Pressable, StyleSheet , Text} from "react-native";
+import { Image, Pressable, StyleSheet , Text} from "react-native";
 
 const Login = ()=>{
 
@@ -33,6 +33,9 @@ const Login = ()=>{
             Go to Home 
         </ThemedText>
         </Link>
+
+        <Image
+          source={require("../../assets/images/Splash.png")}/>
     </ThemedView>
     )
 }
