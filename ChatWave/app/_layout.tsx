@@ -17,9 +17,10 @@ const colorScheme = useColorScheme();
           headerTintColor:'#333'
        }}
         >
+           <Stack.Screen name="index" options={{title:'Home' , headerShown: false}}/>
         <Stack.Screen name="(auth)" options={{headerShown:false}}/>
         <Stack.Screen name="(dashboard)" options={{headerShown: false}}/>
-        <Stack.Screen name="index" options={{title:'Home' , headerShown: false}}/>
+       
        </Stack> 
     </>
   )

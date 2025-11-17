@@ -6,7 +6,7 @@ interface ThemColors {
     uiBackground:string,
     navBackground: string,
     iconColor: string,
-      iconColorFocused:string
+    iconColorFocused:string
 }
 
 interface color{

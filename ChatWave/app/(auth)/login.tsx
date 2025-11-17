@@ -34,8 +34,7 @@ const Login = ()=>{
         </ThemedText>
         </Link>
 
-        <Image
-          source={require("../../assets/images/Splash.png")}/>
+      
     </ThemedView>
     )
 }
