@@ -21,8 +21,13 @@ export default function Home() {
     <ThemedView style={{backgroundColor:'black' , flex:1}} >
         <WelcomeHeader/>
         <WelcomeSubtitle/>
-        <SocialButtons/>
-        <OrSeperator/>
+        <View style={{marginTop:50}}>
+          <SocialButtons iconTheme="dark"/>
+        </View>
+        <View style={{marginHorizontal:24}}>
+          <OrSeperator/>
+        </View>
+        
         <EmailSignupSection/>
         < LoginLink />
     </ThemedView>

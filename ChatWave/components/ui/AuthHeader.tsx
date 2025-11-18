@@ -2,40 +2,54 @@
 import { Text, View, StyleSheet } from "react-native";
 
 type Props = {
-  title: string;               
-  highlight?: string;          
-  description?: string;       
-  titleSize?: number;                   
+  title: string;
+  highlight?: string;
+  description?: string;
+  titleSize?: number;
 };
 
 export default function AuthHeader({
   title,
-  highlight,
+  highlight = "",
   description,
   titleSize = 18,
-
 }: Props) {
-  const beforeText = highlight ? title.split(highlight)[0] : title;
-  const afterText = highlight ? title.split(highlight)[1] || "" : "";
+  if (!highlight || !title.includes(highlight)) {
+    return (
+      <View style={styles.container}>
+        <Text style={[styles.title, { fontSize: titleSize }]}>{title}</Text>
+        {description && <Text style={styles.description}>{description}</Text>}
+      </View>
+    );
+  }
+
+  const beforeText = title.split(highlight)[0];
+  const afterText = title.split(highlight)[1] || "";
+
+  // Detect which word is highlighted and apply different underline position
+  const isLogIn = highlight.trim() === "Log in";
+  const isEmail = highlight.trim() === "Email";
+
+
+  const underlineStyle = [
+    styles.underline,
+    isLogIn && styles.underlineLogIn,
+    isEmail && styles.underlineEmail,
+   
+  ];
 
   return (
     <View style={styles.container}>
-      {/* Title with Underline */}
-      <View style={styles.titleWrapper}>
-        <Text style={[styles.title, { fontSize: titleSize }]}>
-          {beforeText}
-          {highlight && (
-            <>
-              <Text style={styles.highlightText}>{highlight}</Text>
-              {/* Purple Underline */}
-              <View style={styles.underline} />
-            </>
-          )}
-          {afterText}
-        </Text>
-      </View>
+      {/* Underline  */}
+      <View style={underlineStyle} pointerEvents="none" />
 
-      {/* Description */}
+      {/* Actual text  */}
+      <Text style={[styles.title, { fontSize: titleSize }]}>
+        {beforeText}
+        <Text style={styles.highlightText}>{highlight}</Text>
+        {afterText}
+      </Text>
+
       {description && <Text style={styles.description}>{description}</Text>}
     </View>
   );
@@ -44,42 +58,53 @@ export default function AuthHeader({
 const styles = StyleSheet.create({
   container: {
     alignItems: "center",
-    marginTop: 140,
-    paddingHorizontal: 24,
-  },
-  titleWrapper: {
-    position: "relative",
+    marginTop: 100,
+    paddingHorizontal: 31,
   },
   title: {
     fontFamily: "Cairo_700Bold",
     fontSize: 18,
-    color: "black",
+    color: "#000000",
+    fontWeight: "bold",
     textAlign: "center",
-    lineHeight: 42,
+    lineHeight: 26,
     backgroundColor: "transparent",
+    zIndex: 2,
+    position: "relative",
   },
   highlightText: {
-    color: "black",          
+    color: "#000000",
   },
   underline: {
     position: "absolute",
-    bottom: 0,                  // Line thodi neeche
-    left: 0,
-    top:10,
-    right: 3,
-    width:50,
-    height: 10,
-    backgroundColor: "#9F4CE0", // Exact Figma color
-    borderRadius: 4,
-    opacity: 1,
-    // Width automatically full highlight word ki hogi
+    height: 8,
+    backgroundColor: "#9F4CE0",
+    borderRadius: 1,
+    zIndex: 1,
   },
+
+  // Email ke liye
+  underlineEmail: {
+    left: 210,
+    top: 15,
+    width: 50,
+  },
+
+  // Log in ke liye
+  underlineLogIn: {
+    left: 110,
+    top: 15,
+    width: 50,
+  },
+
   description: {
-    marginTop: 16,
-    fontSize: 15,
-    color: "#A1A1A1",
+    marginTop: 20,
+    width: 293,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.1,
+    color: "#666666",
     textAlign: "center",
-    lineHeight: 22,
     fontFamily: "Cairo_400Regular",
   },
 });

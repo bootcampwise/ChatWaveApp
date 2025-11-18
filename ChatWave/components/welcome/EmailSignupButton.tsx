@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     paddingHorizontal: 30,
-    marginTop: 15,
+    // marginTop: 15,
   },
 
 

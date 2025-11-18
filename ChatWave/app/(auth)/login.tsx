@@ -1,58 +1,103 @@
-import Spacer from "@/components/Spacer";
-import ThemedButton from "@/components/ThemedButton";
-import ThemedText from "@/components/ThemedText";
-import ThemedView from "@/components/ThemedView";
+import { StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
+import AuthHeader from "@/components/ui/AuthHeader";
+import LabeledInput from "@/components/ui/LabeledInput";
+import UiButton from "@/components/ui/UIButton";
+import SocialButtons from "@/components/welcome/SocialButtons";
+import OrSeperator from "@/components/ui/OrSeparator";
 import { Link } from "expo-router";
-import { Image, Pressable, StyleSheet , Text} from "react-native";
 
-const Login = ()=>{
+const loginSchema = z.object({
+  email: z.string().email("Enter a valid email"),
+  password: z.string().min(6, "Password must contain at least 6 characters"),
+});
 
+type loginFromValues = z.infer<typeof loginSchema>;
 
-    const handleSubmit = ()=>{
-        console.log("hi , button pressed")
-    }
-    return(
-    <ThemedView style = {styles.container}>
-        <Spacer/>
-        <ThemedText title= {true} style={styles.title}>
-            Login to your account 
-        </ThemedText>
-        <Spacer height={100}/>
-        <ThemedButton onPress={handleSubmit}>
-            <Text style={{color:"#fff"}}>Login</Text>
-        </ThemedButton>
-        <Link href='/register'>
-        <ThemedText style={{alignItems:'center'}}>
-            Register Instead
-        </ThemedText>
+export default function Register() {
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<loginFromValues>({
+    resolver: zodResolver(loginSchema),
+    mode: "onChange",
+  });
+
+  const onSubmit = (data: loginFromValues) => {
+    console.log("Signup Success 🎉", data);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <AuthHeader
+        title="Log in to Chatbox"
+        highlight="Log in"
+        description="Get chatting with friends and family today by signing up for our chat app!"
+      />
+
+      <SocialButtons iconTheme="light" />
+
+      <View style={{ marginHorizontal: 24 }}>
+        <OrSeperator />
+      </View>
+
+      <View style={styles.form}>
+        <LabeledInput
+          control={control}
+          name="email"
+          label="Your email"
+          placeholder="example@gmail.com"
+        />
+        <LabeledInput
+          control={control}
+          name="password"
+          label="Password"
+          placeholder="••••••••"
+          secureTextEntry
+        />
+
+        {/* Big space before the button */}
+        <View style={{ marginTop: 110 }}>
+          <UiButton
+            title="Log in"
+            onPress={handleSubmit(onSubmit)}
+            disabled={!isSubmitting}
+            loading={isSubmitting}
+          />
+        </View>
+
+        <Link href="/register">
+          <Text
+            style={styles.forgotPassword}
+          >
+            Forgot password?
+          </Text>
         </Link>
-        
-
-         <Link href='/'>
-        <ThemedText style={{alignItems:'center'}}>
-            Go to Home 
-        </ThemedText>
-        </Link>
-
-      
-    </ThemedView>
-    )
+      </View>
+    </SafeAreaView>
+  );
 }
-export default Login
-
 
 const styles = StyleSheet.create({
-    container:{
-        flex:1,
-         justifyContent: "center",
-         alignItems:"center"
-    },
-    title:{
-        textAlign:'center',
-        fontSize:18 ,
-        marginBottom:20
-    },
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  form: {
+    flex: 1,
+    paddingHorizontal: 24,
+    marginTop: 25,
+  },
+  forgotPassword:{
+  fontSize: 14,
+  lineHeight: 40, 
+  textAlign: "center",
+  color: "#43116A",
 
-
-})
-
+  }
+});

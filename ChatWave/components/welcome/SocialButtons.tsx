@@ -1,7 +1,15 @@
 import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const SocialButtons = () => {
+
+type Props = {
+  iconTheme?: "light" | "dark";   
+};
+
+const SocialButtons = ({iconTheme}: Props) => {
+  const appleIcon = iconTheme === "light" 
+    ? require("../../assets/images/black.png")
+    : require("../../assets/images/apple.png");
   return (
     <SafeAreaView style={styles.container}>
       {/* FACEBOOK */}
@@ -32,9 +40,10 @@ const SocialButtons = () => {
       <TouchableOpacity style={styles.button}>
         <View style={styles.outerCircle}>
           <Image
-            source={require("../../assets/images/apple.png")}
-            style={styles.appleIcon}
+            source={appleIcon}
+            style={styles.appleIcon }
             resizeMode="contain"
+            
           />
         </View>
       </TouchableOpacity>
@@ -50,8 +59,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     width: 184,
-    height:48,
-    marginTop:70,
+    // height:48,
     left: 95,
   },
 
@@ -88,7 +96,7 @@ const styles = StyleSheet.create({
   },
   appleIcon:{
      width: 20.22,
-    height: 24,
+     height: 24,
 
   },
   googleIcon:{

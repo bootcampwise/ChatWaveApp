@@ -2,6 +2,7 @@
 
 import { StyleSheet, Text, TouchableOpacity as RNTouchableOpacity } from "react-native";
 import { useFonts, Cairo_400Regular, Cairo_500Medium } from "@expo-google-fonts/cairo";
+import { Link } from "expo-router";
 
 const LoginLink = () => {
   const [fontsLoaded] = useFonts({
@@ -14,7 +15,10 @@ const LoginLink = () => {
   return (
     <RNTouchableOpacity style={styles.container} activeOpacity={0.7}>
       <Text style={styles.normalText}>
-        Existing account? <Text style={styles.boldText}>Log in</Text>
+        Existing account? 
+        <Link href= '/login'>
+        <Text style={styles.boldText}> Log in</Text>
+        </Link>
       </Text>
     </RNTouchableOpacity>
   );

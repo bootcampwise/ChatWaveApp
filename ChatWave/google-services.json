@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "176728488994",
+    "project_id": "realtime-chat-applicatio-efae4",
+    "storage_bucket": "realtime-chat-applicatio-efae4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:176728488994:android:139511262b6cea92bb5e7b",
+        "android_client_info": {
+          "package_name": "com.anonymous.ChatWave"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA72mthQHm5sh9b7T9-mS6onb0kx7kgQjc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

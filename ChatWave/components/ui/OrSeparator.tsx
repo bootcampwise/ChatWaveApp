@@ -20,15 +20,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
-    marginTop:40
+    marginTop:20
   },
 
   line: {
     flex: 1,
     height: 0,
+    // marginHorizontal:24,
     borderWidth: 0.5,
     borderColor: "#CDD1D0",
-    opacity: 0.2,
+    opacity: 0.5,
   },
 
   orText: {
