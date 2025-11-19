@@ -6,7 +6,8 @@ import { Image, useColorScheme } from "react-native";
 export default function ThemedLogo({...props}){
     const colorScheme = useColorScheme();
     // const logo = colorScheme === "dark" ? LightLogo  : DarkLogo  
-        // const logo =  LightLogo  
+        // const logo =  LightLogo 
+         
     return(
       <></>
       // <Image source={logo} {...props}/>

@@ -4,11 +4,11 @@ import ThemedView from "./ThemedView"
 
 const SplashScreen = () => {
   return (
-    <ThemedView>
+    <View>
         <Image
           source={require('../assets/images/splach1.png')}
           />
-    </ThemedView>
+    </View>
   
   )
 }
