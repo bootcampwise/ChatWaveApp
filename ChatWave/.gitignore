@@ -5,7 +5,9 @@ node_modules/
 # .gitignore
 
 ChatWave/.env
-
+.env
+*.env
+.env*
 # Expo
 .expo/
 dist/

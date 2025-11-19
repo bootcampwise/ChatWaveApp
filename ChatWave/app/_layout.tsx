@@ -1,4 +1,3 @@
-// app/_layout.tsx  <-- this is the root layout
 import { Stack } from "expo-router";
 import { Provider } from "react-redux";
 import { store } from "@/store/store";
@@ -14,7 +13,7 @@ import { useAppDispatch } from "@/hooks/redux";
 import { setUser } from "@/store/slices/authSlice";
 
 export default function RootLayout() {
-  const [initializing, setInitializing] = useState(true);
+  const [initializing, setInitializing] = useState<boolean>(true);
 
   // Google configure — safe outside Provider
   useEffect(() => {
@@ -41,7 +40,7 @@ export default function RootLayout() {
   );
 }
 
-// Separate component inside Provider — now Redux hooks work!
+// seperate component inside the provider now redux will work here 
 function AuthInitializer({ setInitializing }: { setInitializing: (v: boolean) => void }) {
   const dispatch = useAppDispatch();
 
@@ -58,7 +57,7 @@ function AuthInitializer({ setInitializing }: { setInitializing: (v: boolean) =>
         dispatch(setUser(null));
       }
 
-      setInitializing(false); // ← Splash disappears only after Firebase + Redux ready
+      setInitializing(false); //  Splash disappears only after Firebase + Redux ready
     });
 
     return unsubscribe;
