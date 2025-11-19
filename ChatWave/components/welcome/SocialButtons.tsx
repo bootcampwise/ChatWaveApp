@@ -1,15 +1,12 @@
 import { Image, StyleSheet, TouchableOpacity, View, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-// Google login imports
-import * as WebBrowser from 'expo-web-browser';
-import * as Google from 'expo-auth-session/providers/google';
-import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import { useEffect } from "react";
+import { useRouter } from "expo-router";
+// Google login imports
+import {GoogleSignin} from "@react-native-google-signin/google-signin"
+import { GoogleAuthProvider , signInWithCredential } from 'firebase/auth';
 import { auth } from "@/firebase/firebase";
 
-// THIS MUST BE OUTSIDE THE COMPONENT (top level)
-WebBrowser.maybeCompleteAuthSession();
 
 type Props = {
   iconTheme?: "light" | "dark";   
@@ -21,29 +18,33 @@ const SocialButtons = ({ iconTheme }: Props) => {
     ? require("../../assets/images/black.png")
     : require("../../assets/images/apple.png");
 
-  // GOOGLE AUTH HOOK 
+    const router = useRouter();
 
-   const [request, response, promptAsync] = Google.useAuthRequest({
-    expoClientId: process.env.EXPO_PUBLIC_GOOGLE_EXPO_CLIENT_ID,   
-    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    redirectUri: "https://auth.expo.io/@yourusername/yourapp",
-  });
+  // GOOGLE AUTH
+  const googleLogin = async()=>{
+    try {
+        await GoogleSignin.hasPlayServices();
+        const userInfo = await GoogleSignin.signIn(); // open popup and get toke 
+        // console.log("userinfo" , userInfo)
+        const idToken = userInfo.data?.idToken
+        if (!idToken) throw new Error('No idToken');
 
-  useEffect(() => {
-    if (response?.type === "success") {
-      const { id_token } = response.params;
-      const credential = GoogleAuthProvider.credential(id_token);
-      signInWithCredential(auth, credential)
-        .then((result) => {
-          Alert.alert("Welcome!", `Hi ${result.user.displayName || "friend"} 👋`);
-        })
-        .catch((error) => {
-          Alert.alert("Google Login Failed", error.message);
-        });
+        const credential = GoogleAuthProvider.credential(idToken);
+        const result = await signInWithCredential(auth, credential);
+       Alert.alert('Success ', `Welcome ${result.user.displayName}!`);
+       router.push('/(dashboard)/home')
+
+    } catch (error: any) {
+    if (error.code === 'DEVELOPER_ERROR') {
+      Alert.alert('Error', 'SHA-1 missing or wrong in Google Cloud Console');
+    } else {
+      Alert.alert('Google Login Failed', error.message);
     }
-  }, [response]);
+    console.log('Google error:', error);
+  
+};
+  }
+
 
 
   return (
@@ -60,10 +61,7 @@ const SocialButtons = ({ iconTheme }: Props) => {
       {/* GOOGLE  */}
       <TouchableOpacity
         style={styles.button}
-        disabled={!request}   
-        onPress={() => {
-          promptAsync();  
-        }}
+        onPress={googleLogin}
       >
         <View style={styles.outerCircle}>
           <Image

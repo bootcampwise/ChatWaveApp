@@ -1,31 +1,48 @@
-
+// app/_layout.tsx  <-- this is the root layout
 import { Stack } from "expo-router";
 import { Provider } from "react-redux";
 import { store } from "@/store/store";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "@/firebase/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { auth } from "@/firebase/firebase";
+import { getDoc, doc } from "firebase/firestore";
+import { db } from "@/firebase/firebase";
+import SplashScreen from "./splash";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useAppDispatch } from "@/hooks/redux";
 import { setUser } from "@/store/slices/authSlice";
 
 export default function RootLayout() {
+  const [initializing, setInitializing] = useState(true);
+
+  // Google configure — safe outside Provider
+  useEffect(() => {
+    GoogleSignin.configure({
+      webClientId: process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID,
+    });
+  }, []);
+
   return (
     <Provider store={store}>
-      <AuthListener />  
+      <AuthInitializer setInitializing={setInitializing} />
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(dashboard)" />
-      </Stack>
+
+      {initializing ? (
+        <SplashScreen />
+      ) : (
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(dashboard)" />
+        </Stack>
+      )}
     </Provider>
   );
 }
 
-
-function AuthListener() {
+// Separate component inside Provider — now Redux hooks work!
+function AuthInitializer({ setInitializing }: { setInitializing: (v: boolean) => void }) {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
@@ -33,20 +50,19 @@ function AuthListener() {
       if (firebaseUser) {
         const userDoc = await getDoc(doc(db, "users", firebaseUser.uid));
         if (userDoc.exists()) {
-          dispatch(setUser({
-            uid: firebaseUser.uid,
-            ...(userDoc.data() as any)  // ← safe spread
-          }));
+          dispatch(setUser({ uid: firebaseUser.uid, ...userDoc.data() }));
         } else {
           dispatch(setUser(null));
         }
       } else {
         dispatch(setUser(null));
       }
+
+      setInitializing(false); // ← Splash disappears only after Firebase + Redux ready
     });
 
-    return () => unsubscribe();
-  }, [dispatch]);
+    return unsubscribe;
+  }, [dispatch, setInitializing]);
 
   return null;
 }
