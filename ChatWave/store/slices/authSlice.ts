@@ -1,101 +1,181 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { useCallback } from "react";
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+  User as FirebaseUser,
+} from "firebase/auth";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from "@/firebase/firebase";
 
+// Types
 interface User {
-    userName: string,
-    email:string,
-   
-}
-interface authState  {
-    isLoading?:boolean,
-    isError?:boolean,
-    isLoggedIn?:boolean,
-    user:User
+  uid: string;
+  userName: string;
+  email: string;
+  photoURL?: string | null;
+  createdAt?: any;
 }
 
-// loggedIn data types 
-interface LogInData {
-    email: string,
-    password: string
+interface AuthState {
+  isLoading: boolean;
+  isError: boolean;
+  isLoggedIn: boolean;
+  user: User | null;
+  errorMessage: string | null;
 }
 
-// signin data types 
+interface LoginData {
+  email: string;
+  password: string;
+}
+
 interface RegisterData {
-    email: string,
-    password: string,
-    userName: string,
-    confrimPassword: string
+  email: string;
+  password: string;
+  userName: string;
 }
 
+// Initial State
+const initialState: AuthState = {
+  isLoading: false,
+  isError: false,
+  isLoggedIn: false,
+  user: null,
+  errorMessage: null,
+};
 
+// Thunks
+export const doRegister = createAsyncThunk(
+  "auth/register",
+  async (userData: RegisterData, { rejectWithValue }) => {
+    try {
+      const auth = getAuth();
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        userData.email,
+        userData.password
+      );
+      const firebaseUser = userCredential.user;
 
-// extraReducer 
-export const doRegister  = createAsyncThunk('/auth/register' , 
-     async(userData:RegisterData , rejectWithValue )=>{
-        try {
-            const auth = getAuth();
-            // create a new user in the firebase
-            const userCrdientals = await createUserWithEmailAndPassword(auth ,userData.email , userData.password);
-            const user = userCrdientals.user;
+      // Save user profile to Firestore
+      const userProfile = {
+        uid: firebaseUser.uid,
+        userName: userData.userName,
+        email: userData.email,
+        photoURL: null,
+        createdAt: new Date().toISOString(),
+      };
 
-            // now save this data in the firestore database
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message :"Signup server Error";
-           return rejectWithValue(errorMessage || "internal server Error" )
-        }
-     })
-
-export const doLogin = createAsyncThunk('/auth/login' , 
-     async(userData:LogInData , rejectWithValue )=>{
-        try {
-            const auth = getAuth();
-            // logged the user in auth
-            const userCrdientals = await signInWithEmailAndPassword(auth ,userData.email , userData.password);
-            const user = userCrdientals.user;
-
-            // now save this data in the firestore database
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message :"Signup server Error";
-           return rejectWithValue(errorMessage || "internal server Error" )
-        }
-})
-
-
-export const doLogout = createAsyncThunk('/auth/login' , 
-     async(_ , rejectWithValue )=>{
-        try {
-            const auth = getAuth();
-             await signOut(auth)
-         
-        
-  
-            // now save this data in the firestore database
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message :"Signup server Error";
-           return rejectWithValue(errorMessage || "internal server Error" )
-        }
-})
-
-
-// initial state 
- const initialState: authState = {
-        isLoading: false,
-        isError: false ,
-        isLoggedIn:false,
-        user:null
-    }
-
- export const authSlice = createSlice({
-  name: 'auth',
-  initialState,
-  reducers:{
-    setUserState:(state , actions)=>{
-
+      await setDoc(doc(db, "users", firebaseUser.uid), userProfile);
+      console.log("data  in register reducer" , userProfile)
+      return userProfile; // This goes to Redux state
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message : "Failed to register")
     }
   }
-   
-})
+);
 
-export const {setUserState} = authSlice.actions;
-export default authSlice.reducer
+export const doLogin = createAsyncThunk(
+  "auth/login",
+  async (userData: LoginData, { rejectWithValue }) => {
+    try {
+      const auth = getAuth();
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        userData.email,
+        userData.password
+      );
+      const firebaseUser = userCredential.user;
+      console.log("data in firebase user of login" , firebaseUser)
+
+      // Fetch full profile from Firestore
+      const docRef = doc(db, "users", firebaseUser.uid);
+      const docSnap = await getDoc(docRef);
+      console.log("docsnap in login reducer " , docSnap)
+      if (!docSnap.exists()) {
+        throw new Error("User profile not found");
+      }
+
+      return docSnap.data() as User;
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message : "Failed to login");
+    }
+  }
+);
+
+export const doLogout = createAsyncThunk(
+  "auth/logout",
+  async (_, { rejectWithValue }) => {
+    try {
+      const auth = getAuth();
+      await signOut(auth);
+      return true;
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message :  "Failed to logout");
+    }
+  }
+);
+
+// Slice
+const authSlice = createSlice({
+  name: "auth",
+  initialState,
+  reducers: {
+    clearError: (state) => {
+      state.isError = false;
+      state.errorMessage = null;
+    },
+    setUser: (state, action) => {
+        console.log("user in setUser action", action.payload)
+      state.user = action.payload;
+      state.isLoggedIn = !!action.payload;
+      state.isLoading = false;
+    },
+  },
+  extraReducers: (builder) => {
+    // Register
+    builder.addCase(doRegister.pending, (state) => {
+      state.isLoading = true;
+      state.isError = false;
+      state.errorMessage = null;
+    });
+    builder.addCase(doRegister.fulfilled, (state, action) => {
+      state.isLoading = false;
+      state.isLoggedIn = true;
+      state.user = action.payload;
+    });
+    builder.addCase(doRegister.rejected, (state, action) => {
+      state.isLoading = false;
+      state.isError = true;
+      state.errorMessage = action.payload as string;
+    });
+
+    // Login
+    builder.addCase(doLogin.pending, (state) => {
+      state.isLoading = true;
+      state.isError = false;
+    });
+    builder.addCase(doLogin.fulfilled, (state, action ) => {
+      state.isLoading = false;
+      state.isLoggedIn = true;
+      state.user = action.payload;
+    });
+    builder.addCase(doLogin.rejected, (state, action) => {
+      state.isLoading = false;
+      state.isError = true;
+      state.errorMessage = action.payload as string;
+    });
+
+    // Logout
+    builder.addCase(doLogout.fulfilled, (state) => {
+      state.isLoggedIn = false;
+      state.user = null;
+      state.isLoading = false;
+    });
+  },
+});
+
+export const { clearError , setUser } = authSlice.actions;
+export default authSlice.reducer;

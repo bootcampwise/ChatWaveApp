@@ -1,15 +1,18 @@
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { z } from "zod";
+import { object, z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-
+// components
 import AuthHeader from "@/components/ui/AuthHeader";
 import LabeledInput from "@/components/ui/LabeledInput";
 import UiButton from "@/components/ui/UIButton";
 import SocialButtons from "@/components/welcome/SocialButtons";
 import OrSeperator from "@/components/ui/OrSeparator";
-import { Link } from "expo-router";
+// link
+import { Link, useRouter } from "expo-router";
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
+import { doLogin } from "@/store/slices/authSlice";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -18,19 +21,32 @@ const loginSchema = z.object({
 
 type loginFromValues = z.infer<typeof loginSchema>;
 
-export default function Register() {
+export default function Login() {
   const {
     control,
     handleSubmit,
-    formState: { isSubmitting },
+    formState: {errors, isSubmitting },
   } = useForm<loginFromValues>({
     resolver: zodResolver(loginSchema),
     mode: "onChange",
   });
 
-  const onSubmit = (data: loginFromValues) => {
-    console.log("Signup Success 🎉", data);
-  };
+  // redux state 
+  const {isLoading , errorMessage } = useAppSelector((state) => state.auth);
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+
+
+  const onSubmit = (loginData: loginFromValues) => {
+      const result = dispatch(doLogin(loginData));
+       if (doLogin.fulfilled.match(result)) {
+         console.log("Login SUCCESS!", result.payload);
+         router.replace("/(dashboard)/profile");
+       } else if (doLogin.rejected.match(result)) {
+         console.log("Login FAILED:", result.payload);
+       }
+     };
+  
 
   return (
     <SafeAreaView style={styles.container}>
@@ -62,22 +78,26 @@ export default function Register() {
         />
 
         {/* Big space before the button */}
-        <View style={{ marginTop: 110 }}>
-          <UiButton
-            title="Log in"
-            onPress={handleSubmit(onSubmit)}
-            disabled={!isSubmitting}
-            loading={isSubmitting}
-          />
-        </View>
+       <View style={{ marginTop: 110 }}>
+        <UiButton
+          title="Log in"
+          onPress={handleSubmit(onSubmit)}
+          disabled={isLoading || Object.keys(errors).length > 0}  
+          loading={isLoading}  
+           />
+        {/* Show Firebase error */}
+        {errorMessage && (
+          <Text style={{ color: "red", textAlign: "center", marginTop: 10, fontSize: 14 }}>
+          {errorMessage}
+        </Text>
+  )}
+  </View>
 
-        <Link href="/register">
-          <Text
-            style={styles.forgotPassword}
-          >
-            Forgot password?
-          </Text>
-        </Link>
+        <Link href="/register" asChild>
+             <Text style={styles.forgotPassword}>
+              Forgot password?
+              </Text>
+             </Link>
       </View>
     </SafeAreaView>
   );

@@ -1,10 +1,18 @@
 import Spacer from "@/components/Spacer"
 import ThemedText from "@/components/ThemedText"
 import ThemedView from "@/components/ThemedView"
-import { StyleSheet } from "react-native"
+import { useAppDispatch } from "@/hooks/redux"
+import { doLogout } from "@/store/slices/authSlice"
+import { StyleSheet, Text, TouchableOpacity } from "react-native"
 
 
 const Profile = ()=>{
+    const dispatch = useAppDispatch();
+
+    const handleLogout = ()=>{
+         dispatch(doLogout())
+    }
+
     return(
         <ThemedView style={styles.container}>
             <ThemedText title={true}>You Email</ThemedText>
@@ -12,6 +20,9 @@ const Profile = ()=>{
             <ThemedText title={false}>
                 Go to Home Page
             </ThemedText>
+            <TouchableOpacity onPress={handleLogout}>
+                <Text>Logout</Text>
+            </TouchableOpacity>
         </ThemedView>
     )
 }

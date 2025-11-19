@@ -1,8 +1,8 @@
 // File name: LoginLink.tsx (ya kuch bhi TouchableOpacity word ke bina)
 
-import { StyleSheet, Text, TouchableOpacity as RNTouchableOpacity } from "react-native";
-import { useFonts, Cairo_400Regular, Cairo_500Medium } from "@expo-google-fonts/cairo";
+import { Cairo_400Regular, Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
 import { Link } from "expo-router";
+import { TouchableOpacity as RNTouchableOpacity, StyleSheet, Text } from "react-native";
 
 const LoginLink = () => {
   const [fontsLoaded] = useFonts({
@@ -14,12 +14,12 @@ const LoginLink = () => {
 
   return (
     <RNTouchableOpacity style={styles.container} activeOpacity={0.7}>
-      <Text style={styles.normalText}>
-        Existing account? 
-        <Link href= '/login'>
-        <Text style={styles.boldText}> Log in</Text>
-        </Link>
-      </Text>
+   <Text style={styles.normalText}>
+     Existing account?
+  <Link href="/login" asChild>
+    <Text style={styles.boldText}> Log in</Text>
+  </Link>
+</Text>
     </RNTouchableOpacity>
   );
 };

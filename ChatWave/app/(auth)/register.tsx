@@ -8,7 +8,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import AuthHeader from "@/components/ui/AuthHeader";
 import LabeledInput from "@/components/ui/LabeledInput";
 import UiButton from "@/components/ui/UIButton";
-
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
+import { doRegister } from "@/store/slices/authSlice";
+import { useRouter } from "expo-router"
 const signupSchema = z.object({
   userName: z.string().min(4, "Username must be at least 4 characters"),
   email: z.string().email("Enter a valid email"),
@@ -27,11 +29,23 @@ export default function Register() {
     mode: "onChange",
   });
 
+
+  // redux 
+   const {user , isError , isLoading , errorMessage} = useAppSelector((state) => state.auth)
+   const dispatch = useAppDispatch();
+  const router = useRouter();
  
-  const onSubmit = (data: SignupValues) => {
-    console.log("Signup Success 🎉", data);
-    // Firebase call will go here
-  };
+ 
+  const onSubmit = async (registerData: SignupValues) => {
+  const result = await dispatch(doRegister(registerData));
+
+  if (doRegister.fulfilled.match(result)) {
+    console.log("Signup SUCCESS!", result.payload);
+    router.replace("/(dashboard)/home");
+  } else if (doRegister.rejected.match(result)) {
+    console.log("Signup FAILED:", result.payload);
+  }
+};
 
   return (
     <SafeAreaView style={styles.container}>
@@ -48,13 +62,12 @@ export default function Register() {
         <LabeledInput control={control} name="confirmPassword" label="Confirm Password" placeholder="••••••••" secureTextEntry />
 
        <View style={{ marginTop: 70 }}>   
-       <UiButton
-        title="Create an account"
-        onPress={handleSubmit(onSubmit)}
-        disabled={!isSubmitting}
-        loading={isSubmitting}
-        
-  />
+      <UiButton
+         title="Create an account"
+         onPress={handleSubmit(onSubmit)}
+         disabled={isSubmitting || Object.keys(errors).length > 0}  
+         loading={isLoading} 
+           />
 </View>
       </View>
     </SafeAreaView>

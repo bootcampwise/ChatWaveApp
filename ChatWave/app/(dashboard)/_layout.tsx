@@ -5,17 +5,17 @@ import { useColorScheme } from "react-native";
 
 export default function DashboardLayout (){
     const colorScheme = useColorScheme();
-    const theme = colorScheme=== "dark" ? Colors.dark : Colors.light;
+
 
     return(
      <Tabs 
        screenOptions={{headerShown: false , tabBarStyle:{
-           backgroundColor: theme.navBackground,
+           backgroundColor: "",
            paddingTop: 10,
            height: 90
        },
-       tabBarActiveTintColor: theme.iconColorFocused,
-       tabBarInactiveTintColor: theme.iconColor
+       tabBarActiveTintColor: "",
+       tabBarInactiveTintColor: ""
     }}>
     
     <Tabs.Screen

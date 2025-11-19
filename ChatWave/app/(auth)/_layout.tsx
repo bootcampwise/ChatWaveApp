@@ -1,13 +1,13 @@
-import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 
+import { Redirect, Stack } from "expo-router";
+import { useAppSelector } from "@/hooks/redux";
 
-export default function AuthLayout (){
-    return(
-        <>
-         <StatusBar style="auto"/>
-         <Stack 
-           screenOptions={{headerShown : false ,animation:"none"}} />
-        </>
-    )
+export default function AuthLayout() {
+  const { isLoggedIn } = useAppSelector((state) => state.auth);
+
+  if (isLoggedIn) {
+    return <Redirect href="/(dashboard)/home" />;
+  }
+
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
