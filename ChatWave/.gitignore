@@ -2,7 +2,10 @@
 
 # dependencies
 node_modules/
-
+# .gitignore
+.env
+.env.local
+.env.production
 # Expo
 .expo/
 dist/
