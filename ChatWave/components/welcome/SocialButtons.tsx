@@ -8,6 +8,12 @@ import { GoogleAuthProvider , signInWithCredential } from 'firebase/auth';
 import { auth } from "@/firebase/firebase";
 
 
+
+// facebook login imports
+import { LoginManager, AccessToken } from 'react-native-fbsdk-next';
+import { FacebookAuthProvider} from 'firebase/auth';
+
+
 type Props = {
   iconTheme?: "light" | "dark";   
 };
@@ -47,10 +53,33 @@ const SocialButtons = ({ iconTheme }: Props) => {
 
 
 
+  // Facebook Login
+const facebookLogin = async () => {
+  try {
+    const result = await LoginManager.logInWithPermissions(['public_profile', 'email']);
+
+    if (result.isCancelled) {
+      throw new Error('User cancelled');
+    }
+
+    const data = await AccessToken.getCurrentAccessToken();
+    if (!data) throw new Error('No access token');
+
+    const credential = FacebookAuthProvider.credential(data.accessToken);
+    const userCredential = await signInWithCredential(auth, credential);
+
+    Alert.alert('Success ', `Welcome ${userCredential.user.displayName}!`);
+    router.push('/(dashboard)/home');
+  } catch (error: any) {
+    Alert.alert('Facebook Login Failed', error.message);
+    console.log("facebook login failed" , error.message)
+  }
+};
+
   return (
     <SafeAreaView style={styles.container}>
       {/* FACEBOOK */}
-      <TouchableOpacity style={styles.button} onPress={() => Alert.alert("Facebook not implemented yet")}>
+      <TouchableOpacity style={styles.button} onPress={facebookLogin} >
         <View style={styles.outerCircle}>
           <View style={styles.facebookInnerCircle}>
             <Image source={require("../../assets/images/facebook.png")} style={styles.facebookIcon} resizeMode="contain" />

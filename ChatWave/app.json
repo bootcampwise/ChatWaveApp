@@ -30,24 +30,32 @@
       "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
-    "plugins": [
-      "expo-router",
-      "@react-native-google-signin/google-signin",
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/Splash.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
-          "dark": {
-            "backgroundColor": "#000000"
-          }
-        }
-      ],
-      "expo-font",
-      "expo-web-browser"
-    ],
+"plugins": [
+  "expo-router",
+  "@react-native-google-signin/google-signin",
+  [
+    "react-native-fbsdk-next",
+    {
+      "appID": "729229063556765",
+      "clientToken": "1c8581d8c232c7af5577bf7a707dc328",
+      "displayName": "ChatWave"
+    }
+  ],
+  [
+    "expo-splash-screen",
+    {
+      "image": "./assets/images/Splash.png",
+      "imageWidth": 200,
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff",
+      "dark": {
+        "backgroundColor": "#000000"
+      }
+    }
+  ],
+  "expo-font",
+  "expo-web-browser"
+],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

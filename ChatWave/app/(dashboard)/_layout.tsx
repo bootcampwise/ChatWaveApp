@@ -1,21 +1,17 @@
-import { Colors } from "@/constants/Color";
 import { Tabs } from "expo-router";
 import { useColorScheme } from "react-native";
 
 
 export default function DashboardLayout (){
-    const colorScheme = useColorScheme();
-
 
     return(
      <Tabs 
        screenOptions={{headerShown: false , tabBarStyle:{
-           backgroundColor: "",
-           paddingTop: 10,
-           height: 90
+           backgroundColor: "#FFFF",
+           height:90
+           
        },
-       tabBarActiveTintColor: "",
-       tabBarInactiveTintColor: ""
+       
     }}>
     
     <Tabs.Screen
@@ -28,7 +24,12 @@ export default function DashboardLayout (){
        options={{title:'Profile'}}
     />
 
-    
+ <Tabs.Screen
+  name="settings" 
+  options={{
+    title: 'Settings',
+  }}
+/>
     </Tabs>
     )
 }
