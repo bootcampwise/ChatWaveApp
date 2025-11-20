@@ -6,7 +6,7 @@ import {
   signOut,
   User as FirebaseUser,
 } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
 import { db } from "@/firebase/firebase";
 
 // Types
@@ -36,6 +36,7 @@ interface RegisterData {
   password: string;
   userName: string;
 }
+
 
 // Initial State
 const initialState: AuthState = {
@@ -104,6 +105,8 @@ export const doLogin = createAsyncThunk(
     }
   }
 );
+
+
 
 export const doLogout = createAsyncThunk(
   "auth/logout",

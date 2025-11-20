@@ -3,7 +3,7 @@
 # dependencies
 node_modules/
 # .gitignore
-
+ChatWave/.env
 ChatWave/.env
 .env
 .env

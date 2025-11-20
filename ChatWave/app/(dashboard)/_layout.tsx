@@ -15,8 +15,8 @@ export default function DashboardLayout (){
     }}>
     
     <Tabs.Screen
-       name="home" 
-       options={{title:'Home'}}
+       name="contacts" 
+       options={{title:'Contacts'}}
     />
 
     <Tabs.Screen
