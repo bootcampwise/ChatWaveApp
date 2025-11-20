@@ -6,6 +6,7 @@ node_modules/
 
 ChatWave/.env
 .env
+.env
 *.env
 .env*
 # Expo
