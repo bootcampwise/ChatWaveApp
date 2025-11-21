@@ -1,16 +1,26 @@
 import Spacer from "@/components/Spacer"
 import ThemedText from "@/components/ThemedText"
 import ThemedView from "@/components/ThemedView"
-import { useAppDispatch } from "@/hooks/redux"
+import { useAppDispatch, useAppSelector } from "@/hooks/redux"
 import { doLogout } from "@/store/slices/authSlice"
+import { useRouter } from "expo-router"
+import { useEffect } from "react"
 import { StyleSheet, Text, TouchableOpacity } from "react-native"
 
 
-const Profile = ()=>{
+const Messages = ()=>{
     const dispatch = useAppDispatch();
+    const router = useRouter();
+    const { isLoggedIn } = useAppSelector((state) => state.auth);
 
-    const handleLogout = ()=>{
-         dispatch(doLogout())
+    useEffect(() => {
+        if (!isLoggedIn) {
+            router.replace("/");
+        }
+    }, [isLoggedIn, router]);
+
+    const handleLogout = async ()=>{
+         await dispatch(doLogout())
     }
 
     return(
@@ -27,7 +37,7 @@ const Profile = ()=>{
     )
 }
 
-export default Profile;
+export default Messages
 
 const styles = StyleSheet.create({
     container :{

@@ -38,7 +38,7 @@ const SocialButtons = ({ iconTheme }: Props) => {
         const credential = GoogleAuthProvider.credential(idToken);
         const result = await signInWithCredential(auth, credential);
        Alert.alert('Success ', `Welcome ${result.user.displayName}!`);
-       router.push('/(dashboard)/home')
+       router.push('/settings')
 
     } catch (error: any) {
     if (error.code === 'DEVELOPER_ERROR') {
@@ -69,7 +69,7 @@ const facebookLogin = async () => {
     const userCredential = await signInWithCredential(auth, credential);
 
     Alert.alert('Success ', `Welcome ${userCredential.user.displayName}!`);
-    router.push('/(dashboard)/home');
+    router.push('/settings');
   } catch (error: any) {
     Alert.alert('Facebook Login Failed', error.message);
     console.log("facebook login failed" , error.message)

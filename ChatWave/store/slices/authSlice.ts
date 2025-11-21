@@ -1,13 +1,12 @@
-import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { db } from "@/firebase/firebase";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import {
   createUserWithEmailAndPassword,
   getAuth,
   signInWithEmailAndPassword,
-  signOut,
-  User as FirebaseUser,
+  signOut
 } from "firebase/auth";
-import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
-import { db } from "@/firebase/firebase";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 
 // Types
 interface User {
@@ -34,6 +33,7 @@ interface LoginData {
 interface RegisterData {
   email: string;
   password: string;
+  confirmPassword: string;
   userName: string;
 }
 
@@ -52,6 +52,10 @@ export const doRegister = createAsyncThunk(
   "auth/register",
   async (userData: RegisterData, { rejectWithValue }) => {
     try {
+      if (userData.password !== userData.confirmPassword) {
+        throw new Error("Passwords do not match");
+      }
+
       const auth = getAuth();
       const userCredential = await createUserWithEmailAndPassword(
         auth,

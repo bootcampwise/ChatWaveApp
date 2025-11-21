@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, isRejected, PayloadAction } from "@reduxjs/toolkit";
 import { createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword, signOut,User as FirebaseUser } from "firebase/auth";
-import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc } from "firebase/firestore";
 import { db } from "@/firebase/firebase";
 
 
@@ -8,7 +8,7 @@ interface ContactUser {
     uid:string,
     userName: string,
     email:string,
-    photoUrl:string |null,
+    photoURL:string |null,
     bio?:string
 }
 
@@ -30,13 +30,15 @@ const initialState: ContactState ={
 // thunk
 export const fetchContacts = createAsyncThunk("contact/fetch", async (_ ,{rejectWithValue}) => {
     try {          
-    const snapshot = await getDocs(collection(db, "users"));
+    const snapshot = await getDocs(
+      query(collection(db, "users"), limit(100), orderBy("userName"))
+    );
     const currentUid = getAuth().currentUser?.uid;
 
     const users: ContactUser[] = snapshot.docs
     .map(doc => ({ uid: doc.id, ...doc.data() } as ContactUser))
     .filter(user => user.uid !== currentUid); // apne aap ko hatao
-    console.log("users in the fetch conatct thunk" ,users )
+    console.log("users in the fetch conatct thunk" , users )
     return users;
     } catch (error) {
         return rejectWithValue(error instanceof Error ? error.message :

@@ -20,8 +20,8 @@ export default function DashboardLayout (){
     />
 
     <Tabs.Screen
-       name="profile" 
-       options={{title:'Profile'}}
+       name="messages" 
+       options={{title:'Messages'}}
     />
 
  <Tabs.Screen

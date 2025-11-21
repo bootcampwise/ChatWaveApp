@@ -1,16 +1,17 @@
 // app/register.tsx
-import { StyleSheet, View } from "react-native";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 
 import AuthHeader from "@/components/ui/AuthHeader";
 import LabeledInput from "@/components/ui/LabeledInput";
 import UiButton from "@/components/ui/UIButton";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { doRegister } from "@/store/slices/authSlice";
-import { useRouter } from "expo-router"
+import { useRouter } from "expo-router";
+
 const signupSchema = z.object({
   userName: z.string().min(4, "Username must be at least 4 characters"),
   email: z.string().email("Enter a valid email"),
@@ -24,28 +25,38 @@ const signupSchema = z.object({
 type SignupValues = z.infer<typeof signupSchema>;
 
 export default function Register() {
-  const { control, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<SignupValues>({
+  const {
+    control,
+    handleSubmit,
+  } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
     mode: "onChange",
   });
 
 
-  // redux 
-   const {user , isError , isLoading , errorMessage} = useAppSelector((state) => state.auth)
-   const dispatch = useAppDispatch();
+  // redux
+  const { isLoading, errorMessage } = useAppSelector((state) => state.auth);
+  const dispatch = useAppDispatch();
   const router = useRouter();
  
  
   const onSubmit = async (registerData: SignupValues) => {
-  const result = await dispatch(doRegister(registerData));
+    const result = await dispatch(
+      doRegister({
+        email: registerData.email,
+        password: registerData.password,
+        confirmPassword: registerData.confirmPassword,
+        userName: registerData.userName,
+      })
+    );
 
-  if (doRegister.fulfilled.match(result)) {
-    console.log("Signup SUCCESS!", result.payload);
-    router.replace("/(dashboard)/home");
-  } else if (doRegister.rejected.match(result)) {
-    console.log("Signup FAILED:", result.payload);
-  }
-};
+    if (doRegister.fulfilled.match(result)) {
+      console.log("Signup SUCCESS!", result.payload);
+      router.replace("/(dashboard)/contacts");
+    } else if (doRegister.rejected.match(result)) {
+      console.log("Signup FAILED:", result.payload);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -62,13 +73,18 @@ export default function Register() {
         <LabeledInput control={control} name="confirmPassword" label="Confirm Password" placeholder="••••••••" secureTextEntry />
 
        <View style={{ marginTop: 70 }}>   
-      <UiButton
-         title="Create an account"
-         onPress={handleSubmit(onSubmit)}
-         disabled={isSubmitting || Object.keys(errors).length > 0}  
-         loading={isLoading} 
-           />
-</View>
+        <UiButton
+          title="Create an account"
+          onPress={handleSubmit(onSubmit)}
+          disabled={isLoading}
+          loading={isLoading}
+        />
+        {errorMessage && (
+          <Text style={styles.errorText}>
+            {errorMessage}
+          </Text>
+        )}
+      </View>
       </View>
     </SafeAreaView>
   );
@@ -83,5 +99,11 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 24,
     marginTop: 40,
+  },
+  errorText: {
+    color: "red",
+    textAlign: "center",
+    marginTop: 10,
+    fontSize: 14,
   },
 });

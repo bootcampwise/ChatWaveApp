@@ -1,4 +1,3 @@
-// app/splash.tsx
 import { View, ActivityIndicator, Image } from "react-native";
 export default function SplashScreen() {
   return (
@@ -8,7 +7,7 @@ export default function SplashScreen() {
         style={{ width: 120, height: 120, marginBottom: 20 }}
         resizeMode="contain"
       />
-      {/* <ActivityIndicator size="large" color="#fff" /> */}
+      <ActivityIndicator size="large" color="#fff" />
     </View>
   );
 }

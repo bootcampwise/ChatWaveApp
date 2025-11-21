@@ -1,18 +1,18 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { object, z } from "zod";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 // components
 import AuthHeader from "@/components/ui/AuthHeader";
 import LabeledInput from "@/components/ui/LabeledInput";
+import OrSeperator from "@/components/ui/OrSeparator";
 import UiButton from "@/components/ui/UIButton";
 import SocialButtons from "@/components/welcome/SocialButtons";
-import OrSeperator from "@/components/ui/OrSeparator";
 // link
-import { Link, useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { doLogin } from "@/store/slices/authSlice";
+import { Link, useRouter } from "expo-router";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -25,7 +25,6 @@ export default function Login() {
   const {
     control,
     handleSubmit,
-    formState: {errors, isSubmitting },
   } = useForm<loginFromValues>({
     resolver: zodResolver(loginSchema),
     mode: "onChange",
@@ -37,15 +36,15 @@ export default function Login() {
   const router = useRouter();
 
 
-  const onSubmit = (loginData: loginFromValues) => {
-      const result = dispatch(doLogin(loginData));
-       if (doLogin.fulfilled.match(result)) {
-         console.log("Login SUCCESS!", result.payload);
-         router.replace("/(dashboard)/profile");
-       } else if (doLogin.rejected.match(result)) {
-         console.log("Login FAILED:", result.payload);
-       }
-     };
+  const onSubmit = async (loginData: loginFromValues) => {
+    const result = await dispatch(doLogin(loginData));
+    if (doLogin.fulfilled.match(result)) {
+      console.log("Login SUCCESS!", result.payload);
+      router.replace("/(dashboard)/contacts");
+    } else if (doLogin.rejected.match(result)) {
+      console.log("Login FAILED:", result.payload);
+    }
+  };
   
 
   return (
@@ -82,9 +81,9 @@ export default function Login() {
         <UiButton
           title="Log in"
           onPress={handleSubmit(onSubmit)}
-          disabled={isLoading || Object.keys(errors).length > 0}  
-          loading={isLoading}  
-           />
+          disabled={isLoading}
+          loading={isLoading}
+        />
         {/* Show Firebase error */}
         {errorMessage && (
           <Text style={{ color: "red", textAlign: "center", marginTop: 10, fontSize: 14 }}>
