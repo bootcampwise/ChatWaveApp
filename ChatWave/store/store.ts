@@ -1,12 +1,15 @@
 import  {configureStore} from '@reduxjs/toolkit';
 import authSlice from './slices/authSlice'
 import contactSlice from "./slices/contactSlice"
-
-
+// import chatSlice from './slices/chatSlice'
+import chatPreviewSlice from './slices/chatPreviewsSlice'
 export const store = configureStore({
       reducer:{
             auth: authSlice,
-            contacts: contactSlice
+            contacts: contactSlice,
+            // chats: chatSlice,
+            chatPreview : chatPreviewSlice
+
       }
 })
 

@@ -1,7 +1,7 @@
-import { createAsyncThunk, createSlice, isRejected, PayloadAction } from "@reduxjs/toolkit";
-import { createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword, signOut,User as FirebaseUser } from "firebase/auth";
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc } from "firebase/firestore";
 import { db } from "@/firebase/firebase";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { getAuth } from "firebase/auth";
+import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 
 
 interface ContactUser {

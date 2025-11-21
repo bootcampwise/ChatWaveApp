@@ -9,7 +9,7 @@ import {
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
 // Types
-interface User {
+export interface User {
   uid: string;
   userName: string;
   email: string;
@@ -134,7 +134,7 @@ const authSlice = createSlice({
       state.isError = false;
       state.errorMessage = null;
     },
-    setUser: (state, action) => {
+    setUser: (state, action ) => {
         console.log("user in setUser action", action.payload)
       state.user = action.payload;
       state.isLoggedIn = !!action.payload;
