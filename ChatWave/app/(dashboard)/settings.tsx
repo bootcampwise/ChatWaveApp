@@ -1,6 +1,6 @@
 import { db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { setUser } from "@/store/slices/authSlice";
+import { doLogout, setUser } from "@/store/slices/authSlice";
 import { Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -121,7 +121,8 @@ export default function Settings() {
               <Ionicons name="qr-code-outline" size={24} color="#777" />
             </View>
           </TouchableOpacity>
-
+            <TouchableOpacity onPress={()=>dispatch(doLogout())} >
+              <Text>Logout</Text></TouchableOpacity>
           {/* Menu Items */}
           <View style={styles.menuContainer}>
             {menuItems.map((item, index) => (

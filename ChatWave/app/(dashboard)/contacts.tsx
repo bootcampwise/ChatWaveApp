@@ -1,21 +1,20 @@
-import React, { useEffect } from "react";
-import {
-  View,
-  Text,
-  SectionList,
-  Image,
-  StyleSheet,
-  TouchableOpacity,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import SearchContactsScreen from "@/components/SearchContactScreen";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { fetchContacts } from "@/store/slices/contactSlice";
-import SearchContactsScreen from "@/components/SearchContactScreen";
+import React, { useEffect } from "react";
+import {
+  Image,
+  SectionList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useRouter } from "expo-router";
-import { auth } from "@/firebase/firebase";
-import { createConversation } from "@/store/slices/chatPreviewsSlice";
 import { User } from "@/store/slices/authSlice";
+import { createConversation } from "@/store/slices/chatPreviewsSlice";
+import { useRouter } from "expo-router";
 
 export default function Contacts() {
   const dispatch = useAppDispatch();
@@ -48,17 +47,15 @@ export default function Contacts() {
   // TAP ON CONTACT → START CHAT + GO TO CHAT SCREEN
   const handleUserPress = async (user: User) => {
     try {
-      // start the conversation for between User.
-      const result = await dispatch(createConversation(user.uid)).unwrap();
-      const chatId = result;
-      // Set current chat in Redux
-      // dispatch(set(chatId));
+      // start the conversation for between User - Pass object with targetUserId
+      const result = await dispatch(createConversation({ targetUserId: user.uid })).unwrap();
+      const conversationId = result;
 
-      // Redirect to Chat Screen with all needed data
+      // Redirect to Conversation Screen with all needed data
       router.push({
-        pathname: "/(dashboard)/messages",
+        pathname: "/chat/conversation",
         params: {
-          chatId,
+          conversationId,
           otherUserId: user.uid,
           otherUserName: user.userName,
           otherUserPhoto: user.photoURL || "",
