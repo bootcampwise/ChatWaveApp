@@ -1,16 +1,17 @@
 import { auth, db } from "@/firebase/firebase";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
+  arrayUnion,
   collection,
   doc,
-  serverTimestamp,
-  query,
-  orderBy,
-  onSnapshot,
-  writeBatch,
-  arrayUnion,
-  increment,
   DocumentData,
+  getDoc,
+  increment,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  writeBatch,
 } from "firebase/firestore";
 
 // TYPES & INITIAL STATE
@@ -57,8 +58,8 @@ const safeToISOString = (ts: any): string | null => {
 
 /**
  * Sends a new message using a Firestore Write Batch for atomicity.
- * This ensures the message, sender's preview, and receiver's preview are updated simultaneously.
- * The receiver's unread count is updated using 'increment' for safety (offline support).
+ * Supports both direct (1-on-1) and group conversations.
+ * Updates all relevant chat previews and increments unread counts appropriately.
  */
 export const sendMessage = createAsyncThunk(
   "messages/send",
@@ -66,53 +67,83 @@ export const sendMessage = createAsyncThunk(
     {
       conversationId,
       text,
-      receiverId, // Critical: ID of the other participant for preview update
+      receiverId, // Optional: For direct chats (backwards compatibility)
       attachment = null,
-    }: { conversationId: string; text: string; receiverId: string; attachment?: File | null },
+    }: { conversationId: string; text: string; receiverId?: string; attachment?: File | null },
     { rejectWithValue }
   ) => {
     try {
       const currentUser = auth.currentUser;
       if (!currentUser) throw new Error("Authentication required.");
+      const currentUserId = currentUser.uid;
+
+      // 1. Read conversation to determine type and members
+      const convoRef = doc(db, "conversations", conversationId);
+      const convoSnap = await getDoc(convoRef);
+      
+      if (!convoSnap.exists()) {
+        throw new Error("Conversation not found.");
+      }
+      
+      const convoData = convoSnap.data();
+      const conversationType = convoData.type || 'direct';
+      const members = convoData.members || [currentUserId, receiverId];
 
       const batch = writeBatch(db);
 
-      // 1. Create Message Document
+      // 2. Create Message Document (same for both direct and group)
       const messageRef = doc(collection(db, "conversations", conversationId, "messages"));
       const messageData = {
-        senderId: currentUser.uid,
+        senderId: currentUserId,
         text,
         attachmentUrl: null, 
         createdAt: serverTimestamp(),
-        readBy: [currentUser.uid], // Sender implicitly reads their own message
+        readBy: [currentUserId], // Sender implicitly reads their own message
       };
       batch.set(messageRef, messageData);
 
-      // 2. Update Sender's Chat Preview 
-      // unreadCount is reset to 0 for the sender.
-      const myPreviewRef = doc(db, "users", currentUser.uid, "chat_previews", conversationId);
-      batch.set(myPreviewRef, {
-        conversationId,
-        lastMessageText: text,
-        lastMessageBy: currentUser.uid,
-        lastMessageTime: serverTimestamp(),
-        unreadCount: 0,
-        otherUserId: receiverId
-      }, { merge: true });
+      // 3. Update Chat Previews based on conversation type
+      if (conversationType === 'direct') {
+        // DIRECT CHAT: Update 2 previews (sender + receiver)
+        
+        // Sender's preview (unreadCount = 0)
+        const myPreviewRef = doc(db, "users", currentUserId, "chat_previews", conversationId);
+        batch.set(myPreviewRef, {
+          conversationId,
+          lastMessageText: text,
+          lastMessageBy: currentUserId,
+          lastMessageTime: serverTimestamp(),
+          unreadCount: 0,
+          otherUserId: receiverId
+        }, { merge: true });
 
-      // 3. Update Receiver's Chat Preview (Their Inbox)
-      // unreadCount is atomically incremented by 1. This prevents race conditions.
-      const theirPreviewRef = doc(db, "users", receiverId, "chat_previews", conversationId);
-      batch.set(theirPreviewRef, {
-        conversationId,
-        lastMessageText: text,
-        lastMessageBy: currentUser.uid,
-        lastMessageTime: serverTimestamp(),
-        unreadCount: increment(1), 
-        otherUserId: currentUser.uid
-      }, { merge: true });
+        // Receiver's preview (unreadCount += 1)
+        if (receiverId) {
+          const theirPreviewRef = doc(db, "users", receiverId, "chat_previews", conversationId);
+          batch.set(theirPreviewRef, {
+            conversationId,
+            lastMessageText: text,
+            lastMessageBy: currentUserId,
+            lastMessageTime: serverTimestamp(),
+            unreadCount: increment(1), 
+            otherUserId: currentUserId
+          }, { merge: true });
+        }
+      } else {
+        // GROUP CHAT: Update N previews (all members)
+        members.forEach((memberId: string) => {
+          const previewRef = doc(db, "users", memberId, "chat_previews", conversationId);
+          batch.set(previewRef, {
+            lastMessageText: text,
+            lastMessageBy: currentUserId,
+            lastMessageTime: serverTimestamp(),
+            // Sender gets 0, everyone else gets +1
+            unreadCount: memberId === currentUserId ? 0 : increment(1),
+          }, { merge: true });
+        });
+      }
 
-      // Commit the atomic batch operation
+      // 4. Commit the atomic batch operation
       await batch.commit();
 
       return {
