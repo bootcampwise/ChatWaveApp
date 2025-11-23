@@ -62,17 +62,37 @@ export default function Messages() {
 
   // Handler for opening a chat. This navigates to the Conversation screen.
   const handleOpenChat = (item: typeof previews[0]) => {
-    console.log('[Messages] Opening chat with photo:', item.otherUserPhoto);
-    
-    router.push({
-      pathname: "/chat/conversation",
-      params: {
-        conversationId: item.conversationId,
-        otherUserId: item.otherUserId,
-        otherUserName: item.otherUserName || "User",
-        otherUserPhoto: item.otherUserPhoto || "", // ✅ Now passing the fetched photo URL
-      },
+    console.log('[Messages] Opening chat:', {
+      type: item.type,
+      conversationId: item.conversationId,
+      isGroup: item.type === 'group'
     });
+    
+    if (item.type === 'group') {
+      // Navigate to group conversation
+      router.push({
+        pathname: "/chat/conversation",
+        params: {
+          conversationId: item.conversationId,
+          type: 'group',
+          groupName: item.groupName || "Group Chat",
+          groupPhoto: item.groupPhoto || "",
+          memberIds: (item.memberIds || []).join(","),
+        },
+      });
+    } else {
+      // Navigate to direct conversation
+      router.push({
+        pathname: "/chat/conversation",
+        params: {
+          conversationId: item.conversationId,
+          type: 'direct',
+          otherUserId: item.otherUserId,
+          otherUserName: item.otherUserName || "User",
+          otherUserPhoto: item.otherUserPhoto || "",
+        },
+      });
+    }
   };
 
   return (
@@ -125,12 +145,18 @@ export default function Messages() {
               const isMine = item.lastMessageBy === currentUserId;
               const timeDisplay = formatTime(item.lastMessageTime);
               
+              // Determine display name and photo based on chat type
+              const isGroup = item.type === 'group';
+              const displayName = isGroup ? item.groupName : (item.otherUserName || item.otherUserId);
+              const displayPhoto = isGroup ? item.groupPhoto : item.otherUserPhoto;
+              
               // Debug log to see what data we have
               console.log('[Messages] Rendering chat:', {
                 conversationId: item.conversationId,
-                otherUserName: item.otherUserName,
-                otherUserPhoto: item.otherUserPhoto,
-                hasPhoto: !!item.otherUserPhoto
+                type: item.type,
+                displayName,
+                displayPhoto,
+                hasPhoto: !!displayPhoto
               });
 
               return (
@@ -142,18 +168,18 @@ export default function Messages() {
                   <View style={styles.avatarWrapper}>
                     <Image
                       source={{ 
-                        uri: (item.otherUserPhoto && item.otherUserPhoto.trim() !== '') 
-                          ? item.otherUserPhoto 
-                          : `https://ui-avatars.com/api/?name=${encodeURIComponent(item.otherUserName || 'User')}&size=120&background=8B4EFF&color=fff`
+                        uri: (displayPhoto && displayPhoto.trim() !== '') 
+                          ? displayPhoto 
+                          : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName || 'User')}&size=120&background=8B4EFF&color=fff`
                       }} 
                       style={styles.avatar}
                     />
-                    <View style={styles.onlineDot} />
+                    {!isGroup && <View style={styles.onlineDot} />}
                   </View>
 
                   {/* NAME + LAST MESSAGE */}
                   <View style={styles.chatInfo}>
-                    <Text style={styles.chatName}>{item.otherUserName || item.otherUserId}</Text>
+                    <Text style={styles.chatName}>{displayName || 'Unknown'}</Text>
                     <Text 
                       style={[styles.lastMsg, unread > 0 && styles.unreadMessageText]} 
                       numberOfLines={1}
@@ -178,6 +204,15 @@ export default function Messages() {
           />
         )}
       </View>
+
+      {/* Floating Action Button for Creating Group */}
+      <TouchableOpacity 
+        style={styles.fab}
+        onPress={() => router.push('/groups/create' as any)}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.fabIcon}>+</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -280,4 +315,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   unreadText: { color: "#fff", fontSize: 11, fontWeight: "bold" },
+  
+  // Floating Action Button
+  fab: {
+    position: "absolute",
+    bottom: 20,
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#8B4EFF",
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  fabIcon: {
+    color: "#fff",
+    fontSize: 28,
+    fontWeight: "600",
+  },
 });

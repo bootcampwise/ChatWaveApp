@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { auth } from "@/firebase/firebase";
+import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import {
   clearMessages,
@@ -21,28 +21,41 @@ import {
   sendMessage,
   setActiveConversation,
 } from "@/store/slices/messagesSlice";
+import { doc, getDoc } from "firebase/firestore";
 
 export default function Conversation() {
   const params = useLocalSearchParams();
   const router = useRouter();
   const conversationId = params.conversationId as string;
+  const type = (params.type as string) || "direct"; // 'direct' or 'group'
+  
+  // Direct chat params
   const otherUserId = params.otherUserId as string;
   const otherUserPhoto = (params.otherUserPhoto as string) || "";
   const otherUserName = (params.otherUserName as string) || "Unknown";
+  
+  // Group chat params
+  const groupName = (params.groupName as string) || "Group Chat";
+  const groupPhoto = (params.groupPhoto as string) || "";
+  const memberIds = params.memberIds ? (params.memberIds as string).split(",") : [];
 
   const dispatch = useAppDispatch();
   const { messages } = useAppSelector((state) => state.messages);
 
   const [text, setText] = useState("");
   const [isInputFocused, setIsInputFocused] = useState(false);
+  const [userProfiles, setUserProfiles] = useState<Record<string, { userName: string; photoURL: string | null }>>({});
 
   const currentUserId = auth.currentUser?.uid;
   
-  // Debug log to check photo data
-  console.log('[Conversation] User photo:', {
-    otherUserName,
-    otherUserPhoto,
-    hasPhoto: !!(otherUserPhoto && otherUserPhoto.trim() !== '')
+  // Debug log to check conversation type and data
+  console.log('[Conversation] Info:', {
+    type,
+    conversationId,
+    isGroup: type === 'group',
+    groupName: type === 'group' ? groupName : 'N/A',
+    otherUserName: type === 'direct' ? otherUserName : 'N/A',
+    memberCount: type === 'group' ? memberIds.length : 'N/A'
   });
 
   useEffect(() => {
@@ -51,12 +64,13 @@ export default function Conversation() {
       return;
     }
 
-    if (!otherUserId) {
-      console.log("No otherUserId provided - cannot setup conversation");
+    // For direct chats, validate otherUserId
+    if (type === "direct" && !otherUserId) {
+      console.log("No otherUserId provided for direct chat - cannot setup conversation");
       return;
     }
 
-    console.log("Conversation Screen Mounted for:", conversationId);
+    console.log("Conversation Screen Mounted for:", conversationId, `(${type})`);
     
     // CRITICAL: Set this conversation as active to trigger read receipts
     dispatch(setActiveConversation(conversationId));
@@ -69,24 +83,55 @@ export default function Conversation() {
       // clearMessages also resets activeConversationId to null
       dispatch(clearMessages());
     };
-  }, [conversationId, otherUserId, dispatch]);
+  }, [conversationId, type, otherUserId, dispatch]);
+
+  // Fetch user profiles for group members
+  useEffect(() => {
+    if (type === "group" && memberIds.length > 0) {
+      const fetchMemberProfiles = async () => {
+        const profiles: Record<string, { userName: string; photoURL: string | null }> = {};
+        
+        for (const memberId of memberIds) {
+          try {
+            const userDocRef = doc(db, "users", memberId);
+            const userDocSnap = await getDoc(userDocRef);
+            
+            if (userDocSnap.exists()) {
+              const userData = userDocSnap.data();
+              profiles[memberId] = {
+                userName: userData.userName || "Unknown User",
+                photoURL: userData.photoURL || null,
+              };
+            }
+          } catch (error) {
+            console.error(`Failed to fetch user profile for ${memberId}:`, error);
+          }
+        }
+        
+        setUserProfiles(profiles);
+      };
+
+      fetchMemberProfiles();
+    }
+  }, [type, memberIds]);
 
 
-//   send messags
+//   send messages
   const handleSend = () => {
     if (!text.trim()) return;
     
-    // Validate otherUserId exists before sending
-    if (!otherUserId) {
-      console.error("Cannot send message: otherUserId is undefined");
+    // For direct chats, validate otherUserId exists
+    if (type === "direct" && !otherUserId) {
+      console.error("Cannot send message: otherUserId is undefined for direct chat");
       return;
     }
 
+    // Send message (receiverId is optional for group chats)
     dispatch(
       sendMessage({
         conversationId,
         text,
-        receiverId: otherUserId,
+        receiverId: type === "direct" ? otherUserId : undefined,
       })
     );
 
@@ -96,22 +141,33 @@ export default function Conversation() {
   const renderMessage = ({ item }: any) => {
     const isMine = item.senderId === currentUserId;
 
+    // For group chats, get sender info from userProfiles
+    const senderProfile = type === "group" && !isMine && item.senderId 
+      ? userProfiles[item.senderId] 
+      : null;
+    
+    const displayName = type === "group" && senderProfile
+      ? senderProfile.userName
+      : otherUserName;
+    
+    const displayPhoto = type === "group" && senderProfile
+      ? (senderProfile.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&size=120&background=8B4EFF&color=fff`)
+      : ((otherUserPhoto && otherUserPhoto.trim() !== '') 
+          ? otherUserPhoto 
+          : `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUserName)}&size=120&background=8B4EFF&color=fff`);
+
     return (
       <View style={styles.messageContainer}>
         {!isMine && (
           <View style={styles.otherUserInfo}>
             <View style={styles.messageAvatar}>
               <Image
-                source={{ 
-                  uri: (otherUserPhoto && otherUserPhoto.trim() !== '') 
-                    ? otherUserPhoto 
-                    : `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUserName)}&size=120&background=8B4EFF&color=fff`
-                }}
+                source={{ uri: displayPhoto }}
                 style={styles.messageAvatarImage}
               />
             </View>
             <View>
-              <Text style={styles.otherUserName}>{otherUserName}</Text>
+              <Text style={styles.otherUserName}>{displayName}</Text>
               <View style={styles.theirBubble}>
                 <Text style={styles.theirText}>{item.text}</Text>
               </View>
@@ -160,17 +216,25 @@ export default function Conversation() {
             <View style={styles.headerAvatar}>
               <Image
                 source={{ 
-                  uri: (otherUserPhoto && otherUserPhoto.trim() !== '') 
-                    ? otherUserPhoto 
-                    : `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUserName)}&size=120&background=8B4EFF&color=fff`
+                  uri: type === "group"
+                    ? (groupPhoto && groupPhoto.trim() !== '' 
+                        ? groupPhoto 
+                        : `https://ui-avatars.com/api/?name=${encodeURIComponent(groupName)}&size=120&background=8B4EFF&color=fff`)
+                    : (otherUserPhoto && otherUserPhoto.trim() !== '' 
+                        ? otherUserPhoto 
+                        : `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUserName)}&size=120&background=8B4EFF&color=fff`)
                 }}
                 style={styles.headerAvatarImage}
               />
             </View>
 
             <View style={styles.headerInfo}>
-              <Text style={styles.headerName}>{otherUserName}</Text>
-              <Text style={styles.activeText}>Active now</Text>
+              <Text style={styles.headerName}>
+                {type === "group" ? groupName : otherUserName}
+              </Text>
+              <Text style={styles.activeText}>
+                {type === "group" ? `${memberIds.length} members` : "Active now"}
+              </Text>
             </View>
           </View>
 
