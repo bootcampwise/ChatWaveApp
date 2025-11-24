@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Image,
@@ -13,18 +13,23 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import ShareContentModal from "@/components/ShareContentModal";
+import TypingDots from "@/components/ui/TypingDots";
 import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import {
   clearMessages,
   listenToMessages,
+  listenToTypingStatus,
   sendMessage,
   setActiveConversation,
+  stopTyping,
+  updateTypingStatus,
 } from "@/store/slices/messagesSlice";
 import { doc, getDoc } from "firebase/firestore";
 
 export default function Conversation() {
-  const params = useLocalSearchParams();
+  const params = useLocalSearchParams(); // to get the params from the messages (openChat)
   const router = useRouter();
   const conversationId = params.conversationId as string;
   const type = (params.type as string) || "direct"; // 'direct' or 'group'
@@ -32,19 +37,24 @@ export default function Conversation() {
   // Direct chat params
   const otherUserId = params.otherUserId as string;
   const otherUserPhoto = (params.otherUserPhoto as string) || "";
-  const otherUserName = (params.otherUserName as string) || "Unknown";
+  const otherUserName = (params.otherUserName as string) ;
   
   // Group chat params
-  const groupName = (params.groupName as string) || "Group Chat";
+  const groupName = (params.groupName as string) ;
   const groupPhoto = (params.groupPhoto as string) || "";
   const memberIds = params.memberIds ? (params.memberIds as string).split(",") : [];
 
   const dispatch = useAppDispatch();
-  const { messages } = useAppSelector((state) => state.messages);
+  const { messages, typingUsers } = useAppSelector((state) => state.messages);
 
   const [text, setText] = useState("");
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [userProfiles, setUserProfiles] = useState<Record<string, { userName: string; photoURL: string | null }>>({});
+  const [isTyping, setIsTyping] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingUpdateRef = useRef<number>(0);
 
   const currentUserId = auth.currentUser?.uid;
   
@@ -77,13 +87,22 @@ export default function Conversation() {
     
     // Start listening to messages
     dispatch(listenToMessages({ conversationId }));
+    
+    // Start listening to typing status
+    dispatch(listenToTypingStatus({ conversationId }));
 
     return () => {
       console.log("Conversation Screen Unmounted - Cleaning up");
-      // clearMessages also resets activeConversationId to null
+      
+      // Stop typing if user was typing
+      if (isTyping) {
+        dispatch(stopTyping({ conversationId }));
+      }
+      
+      // clearMessages also resets activeConversationId to null and cleans up listeners
       dispatch(clearMessages());
     };
-  }, [conversationId, type, otherUserId, dispatch]);
+  }, [conversationId, type, otherUserId, dispatch, isTyping]);
 
   // Fetch user profiles for group members
   useEffect(() => {
@@ -116,6 +135,39 @@ export default function Conversation() {
   }, [type, memberIds]);
 
 
+  // Handle text change with typing indicator logic
+  const handleTextChange = (newText: string) => {
+    setText(newText);
+
+    // Don't send typing updates for empty text
+    if (!newText.trim()) {
+      // If user cleared the text, stop typing
+      if (isTyping) {
+        dispatch(stopTyping({ conversationId }));
+        setIsTyping(false);
+      }
+      return;
+    }
+
+    // Throttle: Send typing update max once per 3 seconds
+    const now = Date.now();
+    if (!isTyping || now - lastTypingUpdateRef.current > 3000) {
+      dispatch(updateTypingStatus({ conversationId, isTyping: true }));
+      setIsTyping(true);
+      lastTypingUpdateRef.current = now;
+    }
+
+    // Debounce: Stop typing after 500ms of inactivity
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    typingTimeoutRef.current = setTimeout(() => {
+      dispatch(stopTyping({ conversationId }));
+      setIsTyping(false);
+    }, 500);
+  };
+
 //   send messages
   const handleSend = () => {
     if (!text.trim()) return;
@@ -124,6 +176,18 @@ export default function Conversation() {
     if (type === "direct" && !otherUserId) {
       console.error("Cannot send message: otherUserId is undefined for direct chat");
       return;
+    }
+
+    // Stop typing immediately when sending
+    if (isTyping) {
+      dispatch(stopTyping({ conversationId }));
+      setIsTyping(false);
+    }
+
+    // Clear typing timeout
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
     }
 
     // Send message (receiverId is optional for group chats)
@@ -245,6 +309,22 @@ export default function Conversation() {
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.messagesList}
             showsVerticalScrollIndicator={false}
+            ListFooterComponent={
+              typingUsers.length > 0 ? (
+                <View style={styles.typingIndicatorContainer}>
+                  <Text style={styles.typingText}>
+                    {type === "direct"
+                      ? "typing"
+                      : typingUsers.length === 1
+                      ? `${typingUsers[0].userName} is typing`
+                      : typingUsers.length === 2
+                      ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
+                      : `${typingUsers[0].userName}, ${typingUsers[1].userName} and ${typingUsers.length - 2} others are typing`}
+                  </Text>
+                  <TypingDots />
+                </View>
+              ) : null
+            }
           />
         </View>
 
@@ -256,7 +336,10 @@ export default function Conversation() {
           ]}
         >
           {/* Attachment icon */}
-          <TouchableOpacity style={styles.iconButton}>
+          <TouchableOpacity 
+            style={styles.iconButton}
+            onPress={() => setShowShareModal(true)}
+          >
             <Image
               source={require("../../assets/images/document.png")}
               style={styles.inputIcon}
@@ -270,7 +353,7 @@ export default function Conversation() {
               placeholderTextColor="#999"
               style={styles.input}
               value={text}
-              onChangeText={setText}
+              onChangeText={handleTextChange}
               onFocus={() => setIsInputFocused(true)}
               onBlur={() => setIsInputFocused(false)}
             />
@@ -300,6 +383,12 @@ export default function Conversation() {
           )}
         </View>
       </KeyboardAvoidingView>
+
+      {/* Share Content Modal */}
+      <ShareContentModal
+        visible={showShareModal}
+        onClose={() => setShowShareModal(false)}
+      />
     </SafeAreaView>
   );
 };
@@ -525,5 +614,19 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     resizeMode: 'contain',
+  },
+  
+  // Typing Indicator Styles
+  typingIndicatorContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  typingText: {
+    fontFamily: "Circular Std",
+    fontSize: 12,
+    color: "#797C7B",
+    fontStyle: "italic",
   },
 });

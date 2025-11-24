@@ -3,6 +3,7 @@ import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
   collection,
   doc,
+  DocumentData,
   getDoc,
   onSnapshot,
   orderBy,
@@ -11,6 +12,15 @@ import {
   writeBatch
 } from "firebase/firestore";
 
+
+/**
+ * Type for a single typing user.
+ */
+export type TypingUser = {
+  userId: string;
+  userName: string;
+  lastUpdated: number;
+};
 
 /**
  * Type for a single item in the user's chat list (the inbox).
@@ -33,6 +43,9 @@ export type ChatPreview = {
   groupName?: string;          // Group display name
   groupPhoto?: string;         // Group avatar URL
   memberIds?: string[];        // Array of all member user IDs
+  
+  // Typing status (for both direct and group):
+  typingUsers?: TypingUser[];  // Users currently typing in this conversation
 };
 
 export interface ChatsState {
@@ -49,6 +62,9 @@ const initialState: ChatsState = {
 
 // Global reference for the inbox listener
 let inboxUnsubscribe: (() => void) | null = null;
+
+// Map to track typing listeners for each conversation
+const typingListeners = new Map<string, () => void>();
 
 // -----------------------------
 // THUNKS
@@ -179,10 +195,10 @@ export const createGroupConversation = createAsyncThunk<
         groupName,
         groupPhoto: groupPhoto || null,
         memberIds: allMembers,
-        lastMessageText: `${groupName} created`,
+        lastMessageText: ``,
         lastMessageBy: currentUserId,
         lastMessageTime: serverTimestamp(),
-        unreadCount: memberId === currentUserId ? 0 : 1,  // 0 for creator, 1 for others
+        unreadCount: memberId === currentUserId ? 0 : 0,  // 0 for creator, 1 for others
       });
     });
 
@@ -212,7 +228,7 @@ export const listenToInbox = createAsyncThunk<
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Authentication required.");
 
-    // Clean up any existing listener
+    // Clean up any existing listener . as if user close listenr stop (avoid memory leak)
     if (inboxUnsubscribe) {
       inboxUnsubscribe();
       inboxUnsubscribe = null;
@@ -223,11 +239,12 @@ export const listenToInbox = createAsyncThunk<
     // Sort by last message time descending to show the most recent chat at the top
     const q = query(inboxRef, orderBy("lastMessageTime", "desc"));
 
+    // listening 
     inboxUnsubscribe = onSnapshot(q, async (snapshot) => {
       // Fetch user data for each preview (supports both direct and group)
       const fetchPromises = snapshot.docs.map(async (docSnap) => {
         const data = docSnap.data();
-        const type = data.type || 'direct';  // Default to 'direct' for backwards compatibility
+        const type = data.type || 'direct';  // Default to 'direct'
         
         // Common fields for all conversation types
         const basePreview = {
@@ -252,7 +269,7 @@ export const listenToInbox = createAsyncThunk<
               
               if (userDocSnap.exists()) {
                 const userData = userDocSnap.data();
-                otherUserName = userData.userName || userData.displayName || "Unknown User";
+                otherUserName = userData.userName || userData.displayName;
                 const photoURL = userData.photoURL;
                 otherUserPhoto = (photoURL && photoURL.trim() !== '') ? photoURL : undefined;
                 
@@ -296,9 +313,95 @@ export const listenToInbox = createAsyncThunk<
       dispatch(setPreviews(previews));
     });
 
-  } catch (error: any) {
-    console.error("[listenToInbox] ERROR:", error);
-    return rejectWithValue(error.message ?? "Failed to listen to inbox.");
+  } catch (error: unknown) {
+    const err = error as Error;
+    console.error("[listenToInbox] ERROR:", err);
+    return rejectWithValue(err.message ?? "Failed to listen to inbox.");
+  }
+});
+
+/**
+ * Listens to typing status for a specific conversation (for chat preview display).
+ * Sets up a listener for visible chat previews to show typing indicators.
+ */
+export const listenToTypingForPreview = createAsyncThunk<
+  void,
+  { conversationId: string },
+  { rejectValue: string }
+>("chats/listenTypingForPreview", async ({ conversationId }, { dispatch, rejectWithValue }) => {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Authentication required.");
+    const currentUserId = currentUser.uid;
+
+    // If already listening to this conversation, skip prevent duplicate
+    if (typingListeners.has(conversationId)) {
+      return;
+    }
+
+    const typingRef = collection(db, "conversations", conversationId, "typing_status");
+
+    const unsubscribe = onSnapshot(typingRef, (snapshot) => {
+      const now = Date.now();
+      const typingUsers: TypingUser[] = [];
+
+      // will add this user chat in typing if met condition
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data() as DocumentData;
+        const userId = docSnap.id;
+
+        // Skip current user and inactive entries
+        if (
+          userId !== currentUserId && // not need to show the current user typing 
+          data.isTyping === true && // check if user is typing 
+          data.userName // for track who is typing 
+        ) {
+          // when last time type
+          const lastUpdated = data.lastUpdated?.toMillis?.() || 0;
+          // Only include entries updated within last 5 seconds
+          if (now - lastUpdated < 5000) {
+            typingUsers.push({
+              userId,
+              userName: data.userName,
+              lastUpdated,
+            });
+          }
+        }
+      });
+
+      // Update Redux with typing users for this conversation
+      dispatch(updateChatTypingUsers({ conversationId, typingUsers }));
+    });
+
+    // Store the unsubscribe function . map.set(chat1,unsubscribe()). this make sure that chat 1 is in map now even stop typing in this chat will only stop this and on clean up will only remove this 
+    typingListeners.set(conversationId, unsubscribe);
+
+  } catch (err: unknown) {
+    const error = err as Error;
+    console.error("[listenToTypingForPreview] ERROR:", error);
+    return rejectWithValue(error.message ?? "Failed to listen to typing for preview.");
+  }
+});
+
+/**
+ * Stops listening to typing status for a specific conversation.
+ * Call this when a chat preview is no longer visible.
+ */
+export const stopListeningToTypingForPreview = createAsyncThunk<
+  void,
+  { conversationId: string },
+  { rejectValue: string }
+>("chats/stopTypingForPreview", async ({ conversationId }, { rejectWithValue }) => {
+  try {
+    const unsubscribe = typingListeners.get(conversationId); // get the unsubscribe function from the map to stop typing for this chat only
+    if (unsubscribe) {
+      unsubscribe(); // stop typing for this chat only 
+      typingListeners.delete(conversationId); // remove fro map
+    }
+  } catch (err: unknown) {
+    const error = err as Error;
+    console.error("[stopListeningToTypingForPreview] ERROR:", error);
+    return rejectWithValue(error.message ?? "Failed to stop listening to typing.");
   }
 });
 
@@ -314,6 +417,16 @@ const chatsSlice = createSlice({
       state.previews = action.payload;
       state.error = null;
     },
+    // Updates typing users for a specific chat preview
+    updateChatTypingUsers: (
+      state,
+      action: PayloadAction<{ conversationId: string; typingUsers: TypingUser[] }>
+    ) => {
+      const chat = state.previews.find((c) => c.conversationId === action.payload.conversationId);
+      if (chat) {
+        chat.typingUsers = action.payload.typingUsers;
+      }
+    },
     // Cleanup function when leaving the inbox screen
     clearInbox: (state) => {
       state.previews = [];
@@ -321,6 +434,9 @@ const chatsSlice = createSlice({
         inboxUnsubscribe();
         inboxUnsubscribe = null;
       }
+      // Clean up all typing listeners
+      typingListeners.forEach((unsubscribe) => unsubscribe());
+      typingListeners.clear();
     }
   },
   extraReducers: (builder) => {
@@ -342,5 +458,5 @@ const chatsSlice = createSlice({
   },
 });
 
-export const { setPreviews, clearInbox } = chatsSlice.actions;
+export const { setPreviews, clearInbox, updateChatTypingUsers } = chatsSlice.actions;
 export default chatsSlice.reducer;

@@ -1,6 +1,7 @@
+import TypingDots from "@/components/ui/TypingDots";
 import { auth } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { listenToInbox } from "@/store/slices/chatPreviewsSlice";
+import { listenToInbox, listenToTypingForPreview } from "@/store/slices/chatPreviewsSlice";
 import { useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import {
@@ -60,6 +61,15 @@ export default function Messages() {
     };
   }, [dispatch]);
 
+  // 2. LISTENING TO TYPING STATUS FOR VISIBLE CHATS
+  useEffect(() => {
+    // Listen to typing status for top 15 chats (performance optimization)
+    const visibleChats = previews.slice(0, 15);
+    visibleChats.forEach((chat) => {
+      dispatch(listenToTypingForPreview({ conversationId: chat.conversationId }));
+    });
+  }, [previews, dispatch]);
+
   // Handler for opening a chat. This navigates to the Conversation screen.
   const handleOpenChat = (item: typeof previews[0]) => {
     console.log('[Messages] Opening chat:', {
@@ -75,7 +85,7 @@ export default function Messages() {
         params: {
           conversationId: item.conversationId,
           type: 'group',
-          groupName: item.groupName || "Group Chat",
+          groupName: item.groupName ,
           groupPhoto: item.groupPhoto || "",
           memberIds: (item.memberIds || []).join(","),
         },
@@ -88,8 +98,8 @@ export default function Messages() {
           conversationId: item.conversationId,
           type: 'direct',
           otherUserId: item.otherUserId,
-          otherUserName: item.otherUserName || "User",
-          otherUserPhoto: item.otherUserPhoto || "",
+          otherUserName: item.otherUserName ,
+          otherUserPhoto: item.otherUserPhoto ,
         },
       });
     }
@@ -150,13 +160,19 @@ export default function Messages() {
               const displayName = isGroup ? item.groupName : (item.otherUserName || item.otherUserId);
               const displayPhoto = isGroup ? item.groupPhoto : item.otherUserPhoto;
               
+              // Check if anyone is typing
+              const typingUsers = item.typingUsers || [];
+              const isTyping = typingUsers.length > 0;
+              
               // Debug log to see what data we have
               console.log('[Messages] Rendering chat:', {
                 conversationId: item.conversationId,
                 type: item.type,
                 displayName,
                 displayPhoto,
-                hasPhoto: !!displayPhoto
+                hasPhoto: !!displayPhoto,
+                isTyping,
+                typingCount: typingUsers.length
               });
 
               return (
@@ -170,23 +186,39 @@ export default function Messages() {
                       source={{ 
                         uri: (displayPhoto && displayPhoto.trim() !== '') 
                           ? displayPhoto 
-                          : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName || 'User')}&size=120&background=8B4EFF&color=fff`
+                          : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName ||"")}&size=120&background=8B4EFF&color=fff`
                       }} 
                       style={styles.avatar}
                     />
                     {!isGroup && <View style={styles.onlineDot} />}
                   </View>
 
-                  {/* NAME + LAST MESSAGE */}
+                  {/* NAME + LAST MESSAGE OR TYPING INDICATOR */}
                   <View style={styles.chatInfo}>
-                    <Text style={styles.chatName}>{displayName || 'Unknown'}</Text>
-                    <Text 
-                      style={[styles.lastMsg, unread > 0 && styles.unreadMessageText]} 
-                      numberOfLines={1}
-                    >
-                      {isMine && "You: "}
-                      {item.lastMessageText}
-                    </Text>
+                    <Text style={styles.chatName}>{displayName }</Text>
+                    
+                    {isTyping ? (
+                      <View style={styles.typingRow}>
+                        <Text style={styles.typingIndicatorText}>
+                          {isGroup
+                            ? typingUsers.length === 1
+                              ? `${typingUsers[0].userName} is typing`
+                              : typingUsers.length === 2
+                              ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
+                              : `${typingUsers[0].userName}, ${typingUsers[1].userName} and ${typingUsers.length - 2} others are typing`
+                            : "typing"}
+                        </Text>
+                        <TypingDots />
+                      </View>
+                    ) : (
+                      <Text 
+                        style={[styles.lastMsg, unread > 0 && styles.unreadMessageText]} 
+                        numberOfLines={1}
+                      >
+                        {isMine && "You: "}
+                        {item.lastMessageText}
+                      </Text>
+                    )}
                   </View>
                   
                   {/* TIME & UNREAD COUNT */}
@@ -208,7 +240,7 @@ export default function Messages() {
       {/* Floating Action Button for Creating Group */}
       <TouchableOpacity 
         style={styles.fab}
-        onPress={() => router.push('/groups/create' as any)}
+        onPress={() => router.push('/groups/create' )}
         activeOpacity={0.8}
       >
         <Text style={styles.fabIcon}>+</Text>
@@ -300,6 +332,18 @@ const styles = StyleSheet.create({
   chatName: { fontSize: 17, fontWeight: "600", color: "#000" },
   lastMsg: { fontSize: 14, color: "#666", marginTop: 4 },
   unreadMessageText: { fontWeight: "bold", color: "#000" }, // Highlight unread messages
+  
+  // Typing Indicator
+  typingRow: { 
+    flexDirection: "row", 
+    alignItems: "center", 
+    marginTop: 4 
+  },
+  typingIndicatorText: { 
+    fontSize: 14, 
+    color: "#797C7B", 
+    fontStyle: "italic" 
+  },
 
   timeAndBadge: { alignItems: "flex-end" },
   timeText: { fontSize: 12, color: "#999", marginBottom: 4 },

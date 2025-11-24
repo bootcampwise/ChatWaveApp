@@ -3,6 +3,7 @@ import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
   arrayUnion,
   collection,
+  deleteDoc,
   doc,
   DocumentData,
   getDoc,
@@ -11,6 +12,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   writeBatch,
 } from "firebase/firestore";
 
@@ -25,12 +27,20 @@ export type Message = {
   readBy: string[];
 };
 
+export type TypingUser = {
+  userId: string;
+  userName: string;
+  lastUpdated: number;
+};
+
 export interface MessageState {
   messages: Message[];
   loading: boolean;
   error: string | null;
   // Tracks the conversation ID currently open in the UI to enable read receipts.
-  activeConversationId: string | null; 
+  activeConversationId: string | null;
+  // Tracks users currently typing in the active conversation
+  typingUsers: TypingUser[];
 }
 
 const initialState: MessageState = {
@@ -38,10 +48,12 @@ const initialState: MessageState = {
   loading: false,
   error: null,
   activeConversationId: null,
+  typingUsers: [],
 };
 
 // Global reference to the live Firestore listener unsubscribe function.
 let messagesUnsubscribe: (() => void) | null = null;
+let typingUnsubscribe: (() => void) | null = null;
 
 // Utility to safely convert Firestore Timestamp to ISO string for Redux state.
 const safeToISOString = (ts: any): string | null => {
@@ -243,6 +255,135 @@ export const listenToMessages = createAsyncThunk(
   }
 );
 
+/**
+ * Listens to typing status updates for the current conversation.
+ * Filters out current user and removes stale entries (> 5 seconds old).
+ */
+export const listenToTypingStatus = createAsyncThunk(
+  "messages/listenTyping",
+  async (
+    { conversationId }: { conversationId: string },
+    { dispatch, rejectWithValue }
+  ) => {
+    try {
+      const currentUser = auth.currentUser;
+      if (!currentUser) throw new Error("Authentication required.");
+      const currentUserId = currentUser.uid;
+
+      // Clean up any existing listener
+      if (typingUnsubscribe) {
+        typingUnsubscribe();
+        typingUnsubscribe = null;
+      }
+
+      const typingRef = collection(db, "conversations", conversationId, "typing_status");
+
+      typingUnsubscribe = onSnapshot(typingRef, (snapshot) => {
+        const now = Date.now();
+        const typingUsers: TypingUser[] = [];
+
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data() as DocumentData;
+          const userId = docSnap.id;
+
+          // Skip current user and inactive/stale entries
+          if (
+            userId !== currentUserId &&
+            data.isTyping === true &&
+            data.userName
+          ) {
+            const lastUpdated = data.lastUpdated?.toMillis?.() || 0;
+            // Only include entries updated within last 5 seconds
+            if (now - lastUpdated < 5000) {
+              typingUsers.push({
+                userId,
+                userName: data.userName,
+                lastUpdated,
+              });
+            }
+          }
+        });
+
+        dispatch(setTypingUsers(typingUsers));
+      });
+
+    } catch (err: unknown) {
+      const error = err as Error;
+      console.error("[listenToTypingStatus] ERROR:", error);
+      return rejectWithValue(error.message ?? "Failed to listen to typing status");
+    }
+  }
+);
+
+/**
+ * Updates the current user's typing status (throttled).
+ * Call this when user starts/continues typing.
+ */
+export const updateTypingStatus = createAsyncThunk(
+  "messages/updateTyping",
+  async (
+    { conversationId, isTyping }: { conversationId: string; isTyping: boolean },
+    { rejectWithValue }
+  ) => {
+    try {
+      const currentUser = auth.currentUser;
+      if (!currentUser) throw new Error("Authentication required.");
+
+      const typingDocRef = doc(
+        db,
+        "conversations",
+        conversationId,
+        "typing_status",
+        currentUser.uid
+      );
+
+      await setDoc(typingDocRef, {
+        isTyping,
+        userName: currentUser.displayName || "User",
+        lastUpdated: serverTimestamp(),
+      });
+
+    } catch (err: unknown) {
+      const error = err as Error;
+      console.error("[updateTypingStatus] ERROR:", error);
+      return rejectWithValue(error.message ?? "Failed to update typing status");
+    }
+  }
+);
+
+/**
+ * Stops typing status (sets isTyping to false).
+ * Call this when user stops typing, sends message, or leaves screen.
+ */
+export const stopTyping = createAsyncThunk(
+  "messages/stopTyping",
+  async (
+    { conversationId }: { conversationId: string },
+    { rejectWithValue }
+  ) => {
+    try {
+      const currentUser = auth.currentUser;
+      if (!currentUser) throw new Error("Authentication required.");
+
+      const typingDocRef = doc(
+        db,
+        "conversations",
+        conversationId,
+        "typing_status",
+        currentUser.uid
+      );
+
+      // Delete the document to clean up
+      await deleteDoc(typingDocRef);
+
+    } catch (err: unknown) {
+      const error = err as Error;
+      console.error("[stopTyping] ERROR:", error);
+      return rejectWithValue(error.message ?? "Failed to stop typing");
+    }
+  }
+);
+
 // -----------------------------
 // SLICE DEFINITION
 // -----------------------------
@@ -262,15 +403,27 @@ const messagesSlice = createSlice({
       state.activeConversationId = action.payload;
     },
     
+    /**
+     * Updates the list of users currently typing in the active conversation.
+     */
+    setTypingUsers: (state, action: PayloadAction<TypingUser[]>) => {
+      state.typingUsers = action.payload;
+    },
+    
     /** * Cleanup function run when leaving a conversation view.
      * Prevents memory leaks and UI glitches.
      */
     clearMessages: (state) => {
       state.messages = [];
       state.activeConversationId = null;
+      state.typingUsers = [];
       if (messagesUnsubscribe) {
         messagesUnsubscribe();
         messagesUnsubscribe = null;
+      }
+      if (typingUnsubscribe) {
+        typingUnsubscribe();
+        typingUnsubscribe = null;
       }
     },
   },
@@ -289,5 +442,5 @@ const messagesSlice = createSlice({
 });
 
 // Exports
-export const { setMessages, clearMessages, setActiveConversation } = messagesSlice.actions;
+export const { setMessages, clearMessages, setActiveConversation, setTypingUsers } = messagesSlice.actions;
 export default messagesSlice.reducer;
