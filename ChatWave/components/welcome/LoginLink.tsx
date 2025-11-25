@@ -1,5 +1,3 @@
-// File name: LoginLink.tsx (ya kuch bhi TouchableOpacity word ke bina)
-
 import { Cairo_400Regular, Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
 import { Link } from "expo-router";
 import { TouchableOpacity as RNTouchableOpacity, StyleSheet, Text } from "react-native";

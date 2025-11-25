@@ -1,3 +1,4 @@
+import { useChatMedia } from "@/hooks/useChatMedia";
 import { Cairo_500Medium, Cairo_600SemiBold, useFonts } from "@expo-google-fonts/cairo";
 import {
   Image,
@@ -8,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
 
 interface ShareOption {
   id: string;
@@ -22,49 +24,75 @@ interface ShareContentModalProps {
   onClose: () => void;
 }
 
-export default function ShareContentModal({ visible, onClose}: ShareContentModalProps) {
+export default function ShareContentModal({ visible, onClose }: ShareContentModalProps) {
   const [fontsLoaded] = useFonts({
     Cairo_600SemiBold,
     Cairo_500Medium
 
   });
 
+  const {
+    takePhoto,
+    pickMedia,
+    pickDocument,
+    fetchContacts,
+    getLocation,
+    loading
+  } = useChatMedia();
+
   if (!fontsLoaded) return null;
 
-  const handleCamera = () => {
+  // Now your handlers work perfectly
+  const handleCamera = async () => {
     onClose();
-    // TODO: Implement camera functionality
-    console.log("Camera pressed");
+    const result = await takePhoto();
+    if (result) {
+      // Send to chat or upload
+      console.log("Photo taken:", result.uri);
+      // Example: sendMessage({ type: 'image', uri: result.uri })
+    }
   };
 
-  const handleDocuments = () => {
+  const handleMedia = async () => {
     onClose();
-    // TODO: Implement document picker
-    console.log("Documents pressed");
+    const result = await pickMedia();
+    if (result) {
+      console.log("Media picked:", result);
+      // Handle image/video
+    }
   };
 
-  const handlePoll = () => {
+  const handleDocuments = async () => {
     onClose();
-    // TODO: Implement poll creation
-    console.log("Poll pressed");
+    const result = await pickDocument();
+    if (result) {
+      console.log("Document picked:", result.name);
+    }
   };
 
-  const handleMedia = () => {
+  const handleContact = async () => {
     onClose();
-    // TODO: Implement media picker
-    console.log("Media pressed");
+    const contacts = await fetchContacts();
+    if (contacts) {
+      console.log("Contacts loaded:", contacts.length);
+      // Show contact picker sheet next
+    }
   };
 
-  const handleContact = () => {
+  const handleLocation = async () => {
     onClose();
-    // TODO: Implement contact picker
-    console.log("Contact pressed");
+    const location = await getLocation();
+    if (location) {
+      console.log("Location:", location.coords);
+      // Send location message
+    }
   };
 
-  const handleLocation = () => {
+
+  const handlePoll = async () => {
     onClose();
-    // TODO: Implement location sharing
-    console.log("Location pressed");
+    console.log("pool");
+
   };
 
   const shareOptions: ShareOption[] = [
@@ -134,9 +162,9 @@ export default function ShareContentModal({ visible, onClose}: ShareContentModal
               />
             </TouchableOpacity>
             <View style={styles.titleContainer}>
-               <Text style={styles.title}>Share Content</Text>
+              <Text style={styles.title}>Share Content</Text>
             </View>
-             <View style={styles.placeholder} />
+            <View style={styles.placeholder} />
           </View>
 
           {/* Options List */}
@@ -201,19 +229,19 @@ const styles = StyleSheet.create({
   },
   titleContainer: {
     flex: 1,
-    alignItems: "center", 
-    marginRight: 24, 
+    alignItems: "center",
+    marginRight: 24,
   },
   title: {
     fontFamily: "Cairo_500Medium",
-    fontSize: 16, 
-    fontWeight: 'bold', 
+    fontSize: 16,
+    fontWeight: 'bold',
     color: "#000E08",
-    lineHeight: 16, 
+    lineHeight: 16,
     textAlign: "center",
   },
   placeholder: {
-      width: 0, 
+    width: 0,
   },
   optionsList: {
     gap: 24,
@@ -222,13 +250,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     height: 54,
-    
+
   },
   iconContainer: {
     width: 44,
     height: 44,
-    borderRadius: 22, 
-    backgroundColor: "#F2F8F7", 
+    borderRadius: 22,
+    backgroundColor: "#F2F8F7",
     justifyContent: "center",
     alignItems: "center",
     marginRight: 16,

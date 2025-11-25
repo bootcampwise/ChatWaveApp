@@ -1,10 +1,10 @@
-import { Text, TextInput, View, StyleSheet } from "react-native";
-import { Controller, Control, FieldErrors, FieldValues } from "react-hook-form";
+import { Control, Controller } from "react-hook-form";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 
 type Props = {
   label: string;
   name: string;
-  control: Control<any>;    
+  control: Control<any>;
   placeholder?: string;
   secureTextEntry?: boolean;
 };
@@ -24,7 +24,7 @@ const LabeledInput = ({
       render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
         <View style={styles.container}>
           <Text style={styles.label}>{label}</Text>
-          
+
           <TextInput
             style={[styles.input, error && styles.inputError]}
             placeholder={placeholder}
@@ -35,7 +35,7 @@ const LabeledInput = ({
             autoCapitalize="none"
             placeholderTextColor="#999"
           />
-          
+
           {error && <Text style={styles.errorText}>{error.message}</Text>}
         </View>
       )}
@@ -47,14 +47,14 @@ export default LabeledInput;
 
 const styles = StyleSheet.create({
   container: {
-     height:58,
-     marginBottom:10,
-     marginTop:20
+    height: 58,
+    marginBottom: 10,
+    marginTop: 20
   },
   label: {
-    color: "#43116A",        
+    color: "#43116A",
     fontSize: 14,
-    lineHeight:14,
+    lineHeight: 14,
     marginBottom: 8,
     fontWeight: "500",
   },

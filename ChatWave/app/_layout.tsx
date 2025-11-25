@@ -1,16 +1,15 @@
-import { Stack } from "expo-router";
-import { Provider } from "react-redux";
-import { store } from "@/store/store";
-import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "@/firebase/firebase";
-import { getDoc, doc } from "firebase/firestore";
-import { db } from "@/firebase/firebase";
-import SplashScreen from "./splash";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch } from "@/hooks/redux";
 import { setUser } from "@/store/slices/authSlice";
+import { store } from "@/store/store";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { useEffect, useState } from "react";
+import { Provider } from "react-redux";  
+import SplashScreen from "./splash";
 
 export default function RootLayout() {
   const [initializing, setInitializing] = useState<boolean>(true);

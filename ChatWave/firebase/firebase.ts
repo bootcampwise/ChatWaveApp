@@ -1,10 +1,10 @@
-import { initializeApp } from "firebase/app";
-import { initializeAuth,  getReactNativePersistence,
-} from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { initializeApp } from "firebase/app";
+import * as firebaseAuth from "firebase/auth"; // ← Import the whole module
+import { getFirestore } from "firebase/firestore";
+
+// Your Firebase config
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -14,15 +14,19 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
-// console.log("Firebase config loaded:", firebaseConfig);
-
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-const auth = initializeAuth(app, {
-  persistence: getReactNativePersistence(ReactNativeAsyncStorage),
+// This line fixes the TypeScript error (but still works at runtime)
+const getReactNativePersistence = (firebaseAuth as any).getReactNativePersistence;
+
+// Initialize Auth with persistence (user stays logged in)
+const auth = firebaseAuth.initializeAuth(app, {
+  persistence: getReactNativePersistence(AsyncStorage),
 });
 
+// Initialize Firestore
 const db = getFirestore(app);
 
-export { auth, db, app };
+export { app, auth, db };
+

@@ -1,15 +1,15 @@
 import { auth, db } from "@/firebase/firebase";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
-  collection,
-  doc,
-  DocumentData,
-  getDoc,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  writeBatch
+    collection,
+    doc,
+    DocumentData,
+    getDoc,
+    onSnapshot,
+    orderBy,
+    query,
+    serverTimestamp,
+    writeBatch
 } from "firebase/firestore";
 
 
@@ -334,7 +334,7 @@ export const listenToTypingForPreview = createAsyncThunk<
     if (!currentUser) throw new Error("Authentication required.");
     const currentUserId = currentUser.uid;
 
-    // If already listening to this conversation, skip prevent duplicate
+    // If already listening to this conversation, skip 
     if (typingListeners.has(conversationId)) {
       return;
     }
@@ -345,18 +345,16 @@ export const listenToTypingForPreview = createAsyncThunk<
       const now = Date.now();
       const typingUsers: TypingUser[] = [];
 
-      // will add this user chat in typing if met condition
       snapshot.forEach((docSnap) => {
         const data = docSnap.data() as DocumentData;
         const userId = docSnap.id;
 
         // Skip current user and inactive entries
         if (
-          userId !== currentUserId && // not need to show the current user typing 
-          data.isTyping === true && // check if user is typing 
-          data.userName // for track who is typing 
+          userId !== currentUserId &&
+          data.isTyping === true &&
+          data.userName
         ) {
-          // when last time type
           const lastUpdated = data.lastUpdated?.toMillis?.() || 0;
           // Only include entries updated within last 5 seconds
           if (now - lastUpdated < 5000) {
@@ -373,7 +371,7 @@ export const listenToTypingForPreview = createAsyncThunk<
       dispatch(updateChatTypingUsers({ conversationId, typingUsers }));
     });
 
-    // Store the unsubscribe function . map.set(chat1,unsubscribe()). this make sure that chat 1 is in map now even stop typing in this chat will only stop this and on clean up will only remove this 
+    // Store the unsubscribe function
     typingListeners.set(conversationId, unsubscribe);
 
   } catch (err: unknown) {
@@ -393,10 +391,10 @@ export const stopListeningToTypingForPreview = createAsyncThunk<
   { rejectValue: string }
 >("chats/stopTypingForPreview", async ({ conversationId }, { rejectWithValue }) => {
   try {
-    const unsubscribe = typingListeners.get(conversationId); // get the unsubscribe function from the map to stop typing for this chat only
+    const unsubscribe = typingListeners.get(conversationId);
     if (unsubscribe) {
-      unsubscribe(); // stop typing for this chat only 
-      typingListeners.delete(conversationId); // remove fro map
+      unsubscribe();
+      typingListeners.delete(conversationId);
     }
   } catch (err: unknown) {
     const error = err as Error;

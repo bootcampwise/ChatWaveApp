@@ -33,14 +33,14 @@ export default function Conversation() {
   const router = useRouter();
   const conversationId = params.conversationId as string;
   const type = (params.type as string) || "direct"; // 'direct' or 'group'
-  
+
   // Direct chat params
   const otherUserId = params.otherUserId as string;
   const otherUserPhoto = (params.otherUserPhoto as string) || "";
-  const otherUserName = (params.otherUserName as string) ;
-  
+  const otherUserName = (params.otherUserName as string);
+
   // Group chat params
-  const groupName = (params.groupName as string) ;
+  const groupName = (params.groupName as string);
   const groupPhoto = (params.groupPhoto as string) || "";
   const memberIds = params.memberIds ? (params.memberIds as string).split(",") : [];
 
@@ -57,7 +57,7 @@ export default function Conversation() {
   const lastTypingUpdateRef = useRef<number>(0);
 
   const currentUserId = auth.currentUser?.uid;
-  
+
   // Debug log to check conversation type and data
   console.log('[Conversation] Info:', {
     type,
@@ -81,24 +81,24 @@ export default function Conversation() {
     }
 
     console.log("Conversation Screen Mounted for:", conversationId, `(${type})`);
-    
+
     // CRITICAL: Set this conversation as active to trigger read receipts
     dispatch(setActiveConversation(conversationId));
-    
+
     // Start listening to messages
     dispatch(listenToMessages({ conversationId }));
-    
+
     // Start listening to typing status
     dispatch(listenToTypingStatus({ conversationId }));
 
     return () => {
       console.log("Conversation Screen Unmounted - Cleaning up");
-      
+
       // Stop typing if user was typing
       if (isTyping) {
         dispatch(stopTyping({ conversationId }));
       }
-      
+
       // clearMessages also resets activeConversationId to null and cleans up listeners
       dispatch(clearMessages());
     };
@@ -109,12 +109,12 @@ export default function Conversation() {
     if (type === "group" && memberIds.length > 0) {
       const fetchMemberProfiles = async () => {
         const profiles: Record<string, { userName: string; photoURL: string | null }> = {};
-        
+
         for (const memberId of memberIds) {
           try {
             const userDocRef = doc(db, "users", memberId);
             const userDocSnap = await getDoc(userDocRef);
-            
+
             if (userDocSnap.exists()) {
               const userData = userDocSnap.data();
               profiles[memberId] = {
@@ -126,7 +126,7 @@ export default function Conversation() {
             console.error(`Failed to fetch user profile for ${memberId}:`, error);
           }
         }
-        
+
         setUserProfiles(profiles);
       };
 
@@ -168,10 +168,10 @@ export default function Conversation() {
     }, 500);
   };
 
-//   send messages
+  //   send messages
   const handleSend = () => {
     if (!text.trim()) return;
-    
+
     // For direct chats, validate otherUserId exists
     if (type === "direct" && !otherUserId) {
       console.error("Cannot send message: otherUserId is undefined for direct chat");
@@ -206,19 +206,19 @@ export default function Conversation() {
     const isMine = item.senderId === currentUserId;
 
     // For group chats, get sender info from userProfiles
-    const senderProfile = type === "group" && !isMine && item.senderId 
-      ? userProfiles[item.senderId] 
+    const senderProfile = type === "group" && !isMine && item.senderId
+      ? userProfiles[item.senderId]
       : null;
-    
+
     const displayName = type === "group" && senderProfile
       ? senderProfile.userName
       : otherUserName;
-    
+
     const displayPhoto = type === "group" && senderProfile
       ? (senderProfile.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&size=120&background=8B4EFF&color=fff`)
-      : ((otherUserPhoto && otherUserPhoto.trim() !== '') 
-          ? otherUserPhoto 
-          : `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUserName)}&size=120&background=8B4EFF&color=fff`);
+      : ((otherUserPhoto && otherUserPhoto.trim() !== '')
+        ? otherUserPhoto
+        : `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUserName)}&size=120&background=8B4EFF&color=fff`);
 
     return (
       <View style={styles.messageContainer}>
@@ -241,13 +241,13 @@ export default function Conversation() {
 
         {isMine && (
           <View style={styles.myMessageWrapper}>
-             <View style={styles.myBubble}>
-               <Text style={styles.myText}>{item.text}</Text>
-             </View>
+            <View style={styles.myBubble}>
+              <Text style={styles.myText}>{item.text}</Text>
+            </View>
           </View>
         )}
 
-        <Text style={[ isMine ? styles.myTimeText : styles.theirTimeText]}>
+        <Text style={[isMine ? styles.myTimeText : styles.theirTimeText]}>
           {item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
@@ -279,14 +279,14 @@ export default function Conversation() {
 
             <View style={styles.headerAvatar}>
               <Image
-                source={{ 
+                source={{
                   uri: type === "group"
-                    ? (groupPhoto && groupPhoto.trim() !== '' 
-                        ? groupPhoto 
-                        : `https://ui-avatars.com/api/?name=${encodeURIComponent(groupName)}&size=120&background=8B4EFF&color=fff`)
-                    : (otherUserPhoto && otherUserPhoto.trim() !== '' 
-                        ? otherUserPhoto 
-                        : `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUserName)}&size=120&background=8B4EFF&color=fff`)
+                    ? (groupPhoto && groupPhoto.trim() !== ''
+                      ? groupPhoto
+                      : `https://ui-avatars.com/api/?name=${encodeURIComponent(groupName)}&size=120&background=8B4EFF&color=fff`)
+                    : (otherUserPhoto && otherUserPhoto.trim() !== ''
+                      ? otherUserPhoto
+                      : `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUserName)}&size=120&background=8B4EFF&color=fff`)
                 }}
                 style={styles.headerAvatarImage}
               />
@@ -316,10 +316,10 @@ export default function Conversation() {
                     {type === "direct"
                       ? "typing"
                       : typingUsers.length === 1
-                      ? `${typingUsers[0].userName} is typing`
-                      : typingUsers.length === 2
-                      ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
-                      : `${typingUsers[0].userName}, ${typingUsers[1].userName} and ${typingUsers.length - 2} others are typing`}
+                        ? `${typingUsers[0].userName} is typing`
+                        : typingUsers.length === 2
+                          ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
+                          : `${typingUsers[0].userName}, ${typingUsers[1].userName} and ${typingUsers.length - 2} others are typing`}
                   </Text>
                   <TypingDots />
                 </View>
@@ -336,7 +336,7 @@ export default function Conversation() {
           ]}
         >
           {/* Attachment icon */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.iconButton}
             onPress={() => setShowShareModal(true)}
           >
@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
   messageContainer: {
     marginBottom: 24,
   },
-  
+
   // Received Message Styles
   otherUserInfo: {
     flexDirection: 'row',
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#797C7B",
     marginTop: 4,
-    marginLeft: 56, 
+    marginLeft: 56,
     textAlign: 'left',
   },
 
@@ -562,9 +562,9 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   inputContainerFocused: {
-    height:80,
+    height: 80,
     paddingTop: 20,
-    paddingBottom:20,
+    paddingBottom: 20,
   },
   iconButton: {
     padding: 8,
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
     height: 18,
     resizeMode: 'contain',
   },
-  
+
   // Typing Indicator Styles
   typingIndicatorContainer: {
     flexDirection: "row",
