@@ -1,6 +1,12 @@
 import { useChatMedia } from "@/hooks/useChatMedia";
-import { Cairo_500Medium, Cairo_600SemiBold, useFonts } from "@expo-google-fonts/cairo";
 import {
+  Cairo_500Medium,
+  Cairo_600SemiBold,
+  useFonts,
+} from "@expo-google-fonts/cairo";
+import React from "react";
+import {
+  Alert,
   Image,
   Modal,
   Pressable,
@@ -9,7 +15,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-
 
 interface ShareOption {
   id: string;
@@ -22,13 +27,19 @@ interface ShareOption {
 interface ShareContentModalProps {
   visible: boolean;
   onClose: () => void;
+  onAttachmentSelect: (attachment: { uri: string; type: 'image' | 'video' | 'document'; name?: string }) => void;
+  onPollPress?: () => void;
 }
 
-export default function ShareContentModal({ visible, onClose }: ShareContentModalProps) {
+export default function ShareContentModal({
+  visible,
+  onClose,
+  onAttachmentSelect,
+  onPollPress,
+}: ShareContentModalProps) {
   const [fontsLoaded] = useFonts({
     Cairo_600SemiBold,
-    Cairo_500Medium
-
+    Cairo_500Medium,
   });
 
   const {
@@ -37,36 +48,47 @@ export default function ShareContentModal({ visible, onClose }: ShareContentModa
     pickDocument,
     fetchContacts,
     getLocation,
-    loading
+    loading,
   } = useChatMedia();
 
   if (!fontsLoaded) return null;
 
-  // Now your handlers work perfectly
   const handleCamera = async () => {
-    onClose();
-    const result = await takePhoto();
-    if (result) {
-      // Send to chat or upload
-      console.log("Photo taken:", result.uri);
-      // Example: sendMessage({ type: 'image', uri: result.uri })
+    try {
+      const result = await takePhoto();
+      if (result) {
+        onAttachmentSelect({ uri: result.uri, type: 'image', name: result.name });
+        onClose();
+      }
+    } catch (error) {
+      console.error("Camera error:", error);
+      Alert.alert("Error", "Failed to take photo.");
     }
   };
 
   const handleMedia = async () => {
-    onClose();
-    const result = await pickMedia();
-    if (result) {
-      console.log("Media picked:", result);
-      // Handle image/video
+    try {
+      const result = await pickMedia();
+      if (result) {
+        onAttachmentSelect({ uri: result.uri, type: result.type as 'image' | 'video', name: result.name });
+        onClose();
+      }
+    } catch (error) {
+      console.error("Media picker error:", error);
+      Alert.alert("Error", "Failed to pick media.");
     }
   };
 
   const handleDocuments = async () => {
-    onClose();
-    const result = await pickDocument();
-    if (result) {
-      console.log("Document picked:", result.name);
+    try {
+      const result = await pickDocument();
+      if (result) {
+        onAttachmentSelect({ uri: result.uri, type: 'document', name: result.name });
+        onClose();
+      }
+    } catch (error) {
+      console.error("Document picker error:", error);
+      Alert.alert("Error", "Failed to pick document.");
     }
   };
 
@@ -88,11 +110,11 @@ export default function ShareContentModal({ visible, onClose }: ShareContentModa
     }
   };
 
-
-  const handlePoll = async () => {
+  const handlePoll = () => {
     onClose();
-    console.log("pool");
-
+    if (onPollPress) {
+      onPollPress();
+    }
   };
 
   const shareOptions: ShareOption[] = [
@@ -148,7 +170,10 @@ export default function ShareContentModal({ visible, onClose }: ShareContentModa
       onRequestClose={onClose}
     >
       <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.modalContainer} onPress={(e) => e.stopPropagation()}>
+        <Pressable
+          style={styles.modalContainer}
+          onPress={(e) => e.stopPropagation()}
+        >
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity
@@ -235,7 +260,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: "Cairo_500Medium",
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     color: "#000E08",
     lineHeight: 16,
     textAlign: "center",
@@ -250,7 +275,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     height: 54,
-
   },
   iconContainer: {
     width: 44,
@@ -288,4 +312,3 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 });
-

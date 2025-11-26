@@ -1,8 +1,8 @@
 import { Alert } from 'react-native';
 
-
-const CLOUDINARY_CLOUD_NAME = 'YOUR_CLOUD_NAME'; // 'dfgz4koce'
-const CLOUDINARY_UPLOAD_PRESET = 'YOUR_UPLOAD_PRESET'; 
+ 
+const CLOUDINARY_CLOUD_NAME = 'dfgz4koce'; 
+const CLOUDINARY_UPLOAD_PRESET = 'my-uploads'; 
 
 // TYPES
 
@@ -32,13 +32,7 @@ export const uploadToCloudinary = async (
   type: MediaType
 ): Promise<CloudinaryUploadResult> => {
   try {
-    // Validate configuration
-    if (CLOUDINARY_CLOUD_NAME === 'YOUR_CLOUD_NAME' || CLOUDINARY_UPLOAD_PRESET === 'YOUR_UPLOAD_PRESET') {
-      throw new Error(
-        'Cloudinary credentials not configured. Please update utils/cloudinary.ts'
-      );
-    }
-
+  
     // Determine Cloudinary resource type
     const resourceType = getResourceType(type);
 
@@ -160,43 +154,47 @@ function getFileExtension(type: MediaType): string {
   }
 }
 
-// ========================================
-// UPLOAD WITH PROGRESS (Advanced)
-// ========================================
-/**
- * Upload with progress callback
- * Note: Progress tracking requires XMLHttpRequest or custom implementation
- * This is a placeholder for future enhancement
- */
-export const uploadWithProgress = async (
-  uri: string,
-  type: MediaType,
-  onProgress?: (progress: number) => void
-): Promise<CloudinaryUploadResult> => {
-  // TODO: Implement XMLHttpRequest with progress tracking
-  // For now, just use standard upload
-  if (onProgress) {
-    onProgress(0);
-  }
-  
-  const result = await uploadToCloudinary(uri, type);
-  
-  if (onProgress) {
-    onProgress(100);
-  }
-  
-  return result;
-};
 
-// ========================================
-// DELETE FROM CLOUDINARY (Optional)
-// ========================================
-/**
- * Delete a file from Cloudinary
- * Note: Requires authentication token, typically done on backend
- */
-export const deleteFromCloudinary = async (publicId: string): Promise<void> => {
-  // This typically requires your API secret, so it should be done on backend
-  console.warn('Delete function should be implemented on your backend for security');
-  throw new Error('Delete function not implemented - use backend API');
-};
+
+
+
+// // ========================================
+// // UPLOAD WITH PROGRESS (Advanced)
+// // ========================================
+// /**
+//  * Upload with progress callback
+//  * Note: Progress tracking requires XMLHttpRequest or custom implementation
+//  * This is a placeholder for future enhancement
+//  */
+// export const uploadWithProgress = async (
+//   uri: string,
+//   type: MediaType,
+//   onProgress?: (progress: number) => void
+// ): Promise<CloudinaryUploadResult> => {
+//   // TODO: Implement XMLHttpRequest with progress tracking
+//   // For now, just use standard upload
+//   if (onProgress) {
+//     onProgress(0);
+//   }
+  
+//   const result = await uploadToCloudinary(uri, type);
+  
+//   if (onProgress) {
+//     onProgress(100);
+//   }
+  
+//   return result;
+// };
+
+// // ========================================
+// // DELETE FROM CLOUDINARY (Optional)
+// // ========================================
+// /**
+//  * Delete a file from Cloudinary
+//  * Note: Requires authentication token, typically done on backend
+//  */
+// export const deleteFromCloudinary = async (publicId: string): Promise<void> => {
+//   // This typically requires your API secret, so it should be done on backend
+//   console.warn('Delete function should be implemented on your backend for security');
+//   throw new Error('Delete function not implemented - use backend API');
+// };

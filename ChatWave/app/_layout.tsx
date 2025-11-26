@@ -8,7 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { Provider } from "react-redux";  
+import { Provider } from "react-redux";
 import SplashScreen from "./splash";
 
 export default function RootLayout() {
@@ -17,6 +17,7 @@ export default function RootLayout() {
   // Google configure — safe outside Provider
   useEffect(() => {
     GoogleSignin.configure({
+     
       webClientId: process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID,
     });
   }, []);
