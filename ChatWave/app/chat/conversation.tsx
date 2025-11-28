@@ -7,6 +7,7 @@ import {
   FlatList,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -16,6 +17,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import PollMessage from "@/components/PollMessage";
 import ShareContentModal from "@/components/ShareContentModal";
 import TypingDots from "@/components/ui/TypingDots";
 import { auth, db } from "@/firebase/firebase";
@@ -28,10 +30,8 @@ import {
   setActiveConversation,
   stopTyping,
   updateTypingStatus,
-  voteOnPoll,
 } from "@/store/slices/messagesSlice";
-import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import CreatePollModal from "./pollCreation";
+import { doc, getDoc } from "firebase/firestore";
 
 export default function Conversation() {
   const params = useLocalSearchParams(); // to get the params from the messages (openChat)
@@ -61,7 +61,6 @@ export default function Conversation() {
   >({});
   const [isTyping, setIsTyping] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
-  const [showPollModal, setShowPollModal] = useState(false);
 
   // Attachment State
   const [pendingAttachment, setPendingAttachment] = useState<{
@@ -76,21 +75,8 @@ export default function Conversation() {
   } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  // Poll State - Store poll data for each pollId
-  const [pollsData, setPollsData] = useState<
-    Record<
-      string,
-      {
-        question: string;
-        options: Record<string, { text: string; votes: string[] }>;
-        totalVotes: number;
-      }
-    >
-  >({});
-
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingUpdateRef = useRef<number>(0);
-  const pollUnsubscribes = useRef<Record<string, () => void>>({});
 
   const currentUserId = auth.currentUser?.uid;
 
@@ -142,12 +128,6 @@ export default function Conversation() {
       // However, simply dispatching stopTyping is safe even if not typing.
       dispatch(stopTyping({ conversationId }));
 
-      // Clean up poll listeners
-      Object.values(pollUnsubscribes.current).forEach((unsubscribe) => {
-        unsubscribe();
-      });
-      pollUnsubscribes.current = {};
-
       // clearMessages also resets activeConversationId to null and cleans up listeners
       dispatch(clearMessages());
     };
@@ -188,46 +168,6 @@ export default function Conversation() {
       fetchMemberProfiles();
     }
   }, [type, memberIds]);
-
-  // Listen to poll data for poll messages
-  useEffect(() => {
-    // Find all poll messages
-    const pollMessages = messages.filter((msg) => msg.type === "poll" && msg.pollId);
-
-    // Set up listeners for each poll
-    pollMessages.forEach((msg) => {
-      if (!msg.pollId) return;
-
-      // Skip if already listening
-      if (pollUnsubscribes.current[msg.pollId]) return;
-
-      const pollRef = doc(db, "conversations", conversationId, "polls", msg.pollId);
-      const unsubscribe = onSnapshot(pollRef, (snapshot) => {
-        if (snapshot.exists()) {
-          const pollData = snapshot.data();
-          setPollsData((prev) => ({
-            ...prev,
-            [msg.pollId!]: {
-              question: pollData.question,
-              options: pollData.options || {},
-              totalVotes: pollData.totalVotes || 0,
-            },
-          }));
-        }
-      });
-
-      pollUnsubscribes.current[msg.pollId] = unsubscribe;
-    });
-
-    // Clean up listeners for polls that no longer exist
-    const currentPollIds = new Set(pollMessages.map((m) => m.pollId).filter(Boolean));
-    Object.keys(pollUnsubscribes.current).forEach((pollId) => {
-      if (!currentPollIds.has(pollId)) {
-        pollUnsubscribes.current[pollId]();
-        delete pollUnsubscribes.current[pollId];
-      }
-    });
-  }, [messages, conversationId]);
 
   // Handle text change with typing indicator logic
   const handleTextChange = (newText: string) => {
@@ -385,12 +325,12 @@ export default function Conversation() {
     const displayPhoto =
       type === "group" && senderProfile
         ? senderProfile.photoURL ||
-          `https://ui-avatars.com/api/?name=${encodeURIComponent(
-            displayName
-          )}&size=120&background=8B4EFF&color=fff`
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(
+          displayName
+        )}&size=120&background=8B4EFF&color=fff`
         : otherUserPhoto && otherUserPhoto.trim() !== ""
-        ? otherUserPhoto
-        : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+          ? otherUserPhoto
+          : `https://ui-avatars.com/api/?name=${encodeURIComponent(
             otherUserName
           )}&size=120&background=8B4EFF&color=fff`;
 
@@ -407,103 +347,113 @@ export default function Conversation() {
             <View>
               <Text style={styles.otherUserName}>{displayName}</Text>
 
-              {/* Attachment Preview */}
-              {item.attachmentUrl && item.attachmentType === "image" && (
-                <Image
-                  source={{ uri: item.attachmentUrl }}
-                  style={styles.messageImage}
-                  resizeMode="cover"
-                />
-              )}
-
-              {item.attachmentUrl && item.attachmentType === "video" && (
-                <View style={styles.documentPreview}>
-                  <Image
-                    source={require("../../assets/images/media.png")}
-                    style={styles.documentIcon}
-                  />
-                  <Text style={styles.documentName} numberOfLines={1}>
-                    {item.attachmentName || "Video"}
-                  </Text>
-                </View>
-              )}
-
-              {item.attachmentUrl && item.attachmentType === "document" && (
-                <View style={styles.documentPreview}>
-                  <Image
-                    source={require("../../assets/images/document.png")}
-                    style={styles.documentIcon}
-                  />
-                  <Text style={styles.documentName} numberOfLines={1}>
-                    {item.attachmentName || "Document"}
-                  </Text>
-                </View>
-              )}
-
               {/* Poll Message */}
-              {item.type === "poll" && item.pollId && pollsData[item.pollId] ? (
-                <View style={styles.pollContainer}>
-                  <Text style={styles.pollQuestion}>{pollsData[item.pollId].question}</Text>
-                  {Object.entries(pollsData[item.pollId].options).map(([key, option]) => {
-                    const voteCount = option.votes.length;
-                    const totalVotes = pollsData[item.pollId].totalVotes || 1;
-                    const percentage = totalVotes > 0 ? (voteCount / totalVotes) * 100 : 0;
-                    const hasVoted = option.votes.includes(currentUserId || "");
-
-                    return (
-                      <TouchableOpacity
-                        key={key}
-                        style={[
-                          styles.pollOption,
-                          hasVoted && styles.pollOptionVoted,
-                        ]}
-                        onPress={() => {
-                          if (!hasVoted) {
-                            dispatch(
-                              voteOnPoll({
-                                conversationId,
-                                pollId: item.pollId!,
-                                optionKey: key,
-                              })
-                            );
-                          }
-                        }}
-                      >
-                        <View style={styles.pollOptionContent}>
-                          <View style={styles.pollOptionText}>
-                            <Text style={styles.pollOptionLabel}>{option.text}</Text>
-                            <Text style={styles.pollOptionVotes}>
-                              {voteCount} {voteCount === 1 ? "vote" : "votes"} ({percentage.toFixed(0)}%)
-                            </Text>
-                          </View>
-                          {hasVoted && (
-                            <View style={styles.pollCheckmark}>
-                              <Text style={styles.pollCheckmarkText}>✓</Text>
-                            </View>
-                          )}
-                        </View>
-                        <View style={styles.pollBarContainer}>
-                          <View
-                            style={[
-                              styles.pollBar,
-                              { width: `${percentage}%` },
-                            ]}
-                          />
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })}
-                  <Text style={styles.pollTotalVotes}>
-                    {pollsData[item.pollId].totalVotes} total votes
-                  </Text>
+              {item.type === "poll" && item.pollId ? (
+                <PollMessage
+                  pollId={item.pollId}
+                  conversationId={conversationId}
+                  question={item.text}
+                  isMine={isMine}
+                />
+              ) : item.type === "contact" && item.contactData ? (
+                <View style={styles.contactCard}>
+                  {/* Photo and Name in Row */}
+                  <View style={styles.contactCardHeader}>
+                    {item.contactData.imageUri ? (
+                      <Image
+                        source={{ uri: item.contactData.imageUri }}
+                        style={styles.contactAvatar}
+                      />
+                    ) : (
+                      <View style={styles.contactAvatarPlaceholder}>
+                        <Text style={styles.contactAvatarText}>
+                          {item.contactData.name.charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
+                    <View style={styles.contactNameContainer}>
+                      <Text style={styles.contactName}>{item.contactData.name}</Text>
+                    </View>
+                  </View>
+                  
+                  {/* Phone Number Below */}
+                  {item.contactData.phoneNumbers && item.contactData.phoneNumbers.length > 0 && (
+                    <TouchableOpacity
+                      style={styles.contactPhoneRow}
+                      activeOpacity={0.7}
+                      onPress={() => {
+                        const phone = item.contactData.phoneNumbers[0];
+                        Linking.openURL(`tel:${phone}`).catch((err) =>
+                          console.error("Failed to open phone:", err)
+                        );
+                      }}
+                    >
+                      <Text style={styles.contactPhoneText}>
+                        {item.contactData.phoneNumbers[0]}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  
+                  {/* Email Below (if exists) */}
+                  {item.contactData.emails && item.contactData.emails.length > 0 && (
+                    <TouchableOpacity
+                      style={styles.contactEmailRow}
+                      activeOpacity={0.7}
+                      onPress={() => {
+                        const email = item.contactData.emails[0];
+                        Linking.openURL(`mailto:${email}`).catch((err) =>
+                          console.error("Failed to open email:", err)
+                        );
+                      }}
+                    >
+                      <Text style={styles.contactEmailText}>
+                        {item.contactData.emails[0]}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               ) : (
-                /* Text Message */
-                item.text && (
-                  <View style={styles.theirBubble}>
-                    <Text style={styles.theirText}>{item.text}</Text>
-                  </View>
-                )
+                <>
+                  {/* Attachment Preview */}
+                  {item.attachmentUrl && item.attachmentType === "image" && (
+                    <Image
+                      source={{ uri: item.attachmentUrl }}
+                      style={styles.messageImage}
+                      resizeMode="cover"
+                    />
+                  )}
+
+                  {item.attachmentUrl && item.attachmentType === "video" && (
+                    <View style={styles.documentPreview}>
+                      <Image
+                        source={require("../../assets/images/media.png")}
+                        style={styles.documentIcon}
+                      />
+                      <Text style={styles.documentName} numberOfLines={1}>
+                        {item.attachmentName || "Video"}
+                      </Text>
+                    </View>
+                  )}
+
+                  {item.attachmentUrl && item.attachmentType === "document" && (
+                    <View style={styles.documentPreview}>
+                      <Image
+                        source={require("../../assets/images/document.png")}
+                        style={styles.documentIcon}
+                      />
+                      <Text style={styles.documentName} numberOfLines={1}>
+                        {item.attachmentName || "Document"}
+                      </Text>
+                    </View>
+                  )}
+
+                  {/* Text Message */}
+                  {item.text && (
+                    <View style={styles.theirBubble}>
+                      <Text style={styles.theirText}>{item.text}</Text>
+                    </View>
+                  )}
+                </>
               )}
             </View>
           </View>
@@ -511,103 +461,113 @@ export default function Conversation() {
 
         {isMine && (
           <View style={styles.myMessageWrapper}>
-            {/* Attachment Preview */}
-            {item.attachmentUrl && item.attachmentType === "image" && (
-              <Image
-                source={{ uri: item.attachmentUrl }}
-                style={styles.messageImage}
-                resizeMode="cover"
-              />
-            )}
-
-            {item.attachmentUrl && item.attachmentType === "video" && (
-              <View style={styles.documentPreview}>
-                <Image
-                  source={require("../../assets/images/media.png")}
-                  style={styles.documentIcon}
-                />
-                <Text style={styles.documentName} numberOfLines={1}>
-                  {item.attachmentName || "Video"}
-                </Text>
-              </View>
-            )}
-
-            {item.attachmentUrl && item.attachmentType === "document" && (
-              <View style={styles.documentPreview}>
-                <Image
-                  source={require("../../assets/images/document.png")}
-                  style={styles.documentIcon}
-                />
-                <Text style={styles.documentName} numberOfLines={1}>
-                  {item.attachmentName || "Document"}
-                </Text>
-              </View>
-            )}
-
             {/* Poll Message */}
-            {item.type === "poll" && item.pollId && pollsData[item.pollId] ? (
-              <View style={styles.pollContainer}>
-                <Text style={styles.pollQuestion}>{pollsData[item.pollId].question}</Text>
-                {Object.entries(pollsData[item.pollId].options).map(([key, option]) => {
-                  const voteCount = option.votes.length;
-                  const totalVotes = pollsData[item.pollId].totalVotes || 1;
-                  const percentage = totalVotes > 0 ? (voteCount / totalVotes) * 100 : 0;
-                  const hasVoted = option.votes.includes(currentUserId || "");
-
-                  return (
-                    <TouchableOpacity
-                      key={key}
-                      style={[
-                        styles.pollOption,
-                        hasVoted && styles.pollOptionVoted,
-                      ]}
-                      onPress={() => {
-                        if (!hasVoted) {
-                          dispatch(
-                            voteOnPoll({
-                              conversationId,
-                              pollId: item.pollId!,
-                              optionKey: key,
-                            })
-                          );
-                        }
-                      }}
-                    >
-                      <View style={styles.pollOptionContent}>
-                        <View style={styles.pollOptionText}>
-                          <Text style={styles.pollOptionLabel}>{option.text}</Text>
-                          <Text style={styles.pollOptionVotes}>
-                            {voteCount} {voteCount === 1 ? "vote" : "votes"} ({percentage.toFixed(0)}%)
-                          </Text>
-                        </View>
-                        {hasVoted && (
-                          <View style={styles.pollCheckmark}>
-                            <Text style={styles.pollCheckmarkText}>✓</Text>
-                          </View>
-                        )}
-                      </View>
-                      <View style={styles.pollBarContainer}>
-                        <View
-                          style={[
-                            styles.pollBar,
-                            { width: `${percentage}%` },
-                          ]}
-                        />
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-                <Text style={styles.pollTotalVotes}>
-                  {pollsData[item.pollId].totalVotes} total votes
-                </Text>
+            {item.type === "poll" && item.pollId ? (
+              <PollMessage
+                pollId={item.pollId}
+                conversationId={conversationId}
+                question={item.text}
+                isMine={isMine}
+              />
+            ) : item.type === "contact" && item.contactData ? (
+              <View style={styles.contactCard}>
+                {/* Photo and Name in Row */}
+                <View style={styles.contactCardHeader}>
+                  {item.contactData.imageUri ? (
+                    <Image
+                      source={{ uri: item.contactData.imageUri }}
+                      style={styles.contactAvatar}
+                    />
+                  ) : (
+                    <View style={styles.contactAvatarPlaceholder}>
+                      <Text style={styles.contactAvatarText}>
+                        {item.contactData.name.charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
+                  <View style={styles.contactNameContainer}>
+                    <Text style={styles.contactName}>{item.contactData.name}</Text>
+                  </View>
+                </View>
+                
+                {/* Phone Number Below */}
+                {item.contactData.phoneNumbers && item.contactData.phoneNumbers.length > 0 && (
+                  <TouchableOpacity
+                    style={styles.contactPhoneRow}
+                    activeOpacity={0.7}
+                    onPress={() => {
+                      const phone = item.contactData.phoneNumbers[0];
+                      Linking.openURL(`tel:${phone}`).catch((err) =>
+                        console.error("Failed to open phone:", err)
+                      );
+                    }}
+                  >
+                    <Text style={styles.contactPhoneText}>
+                      {item.contactData.phoneNumbers[0]}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                
+                {/* Email Below (if exists) */}
+                {item.contactData.emails && item.contactData.emails.length > 0 && (
+                  <TouchableOpacity
+                    style={styles.contactEmailRow}
+                    activeOpacity={0.7}
+                    onPress={() => {
+                      const email = item.contactData.emails[0];
+                      Linking.openURL(`mailto:${email}`).catch((err) =>
+                        console.error("Failed to open email:", err)
+                      );
+                    }}
+                  >
+                    <Text style={styles.contactEmailText}>
+                      {item.contactData.emails[0]}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             ) : (
-              /* Text Message */
-              item.text && (
-                <View style={styles.myBubble}>
-                  <Text style={styles.myText}>{item.text}</Text>
-                </View>
-              )
+              <>
+                {/* Attachment Preview */}
+                {item.attachmentUrl && item.attachmentType === "image" && (
+                  <Image
+                    source={{ uri: item.attachmentUrl }}
+                    style={styles.messageImage}
+                    resizeMode="cover"
+                  />
+                )}
+
+                {item.attachmentUrl && item.attachmentType === "video" && (
+                  <View style={styles.documentPreview}>
+                    <Image
+                      source={require("../../assets/images/media.png")}
+                      style={styles.documentIcon}
+                    />
+                    <Text style={styles.documentName} numberOfLines={1}>
+                      {item.attachmentName || "Video"}
+                    </Text>
+                  </View>
+                )}
+
+                {item.attachmentUrl && item.attachmentType === "document" && (
+                  <View style={styles.documentPreview}>
+                    <Image
+                      source={require("../../assets/images/document.png")}
+                      style={styles.documentIcon}
+                    />
+                    <Text style={styles.documentName} numberOfLines={1}>
+                      {item.attachmentName || "Document"}
+                    </Text>
+                  </View>
+                )}
+
+                {/* Text Message */}
+                {item.text && (
+                  <View style={styles.myBubble}>
+                    <Text style={styles.myText}>{item.text}</Text>
+                  </View>
+                )}
+              </>
             )}
           </View>
         )}
@@ -615,9 +575,9 @@ export default function Conversation() {
         <Text style={[isMine ? styles.myTimeText : styles.theirTimeText]}>
           {item.createdAt
             ? new Date(item.createdAt).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
+              hour: "2-digit",
+              minute: "2-digit",
+            })
             : ""}
         </Text>
       </View>
@@ -652,11 +612,11 @@ export default function Conversation() {
                       ? groupPhoto && groupPhoto.trim() !== ""
                         ? groupPhoto
                         : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            groupName
-                          )}&size=120&background=8B4EFF&color=fff`
+                          groupName
+                        )}&size=120&background=8B4EFF&color=fff`
                       : otherUserPhoto && otherUserPhoto.trim() !== ""
-                      ? otherUserPhoto
-                      : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        ? otherUserPhoto
+                        : `https://ui-avatars.com/api/?name=${encodeURIComponent(
                           otherUserName
                         )}&size=120&background=8B4EFF&color=fff`,
                 }}
@@ -690,12 +650,11 @@ export default function Conversation() {
                     {type === "direct"
                       ? "typing"
                       : typingUsers.length === 1
-                      ? `${typingUsers[0].userName} is typing`
-                      : typingUsers.length === 2
-                      ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
-                      : `${typingUsers[0].userName}, ${
-                          typingUsers[1].userName
-                        } and ${typingUsers.length - 2} others are typing`}
+                        ? `${typingUsers[0].userName} is typing`
+                        : typingUsers.length === 2
+                          ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
+                          : `${typingUsers[0].userName}, ${typingUsers[1].userName
+                          } and ${typingUsers.length - 2} others are typing`}
                   </Text>
                   <TypingDots />
                 </View>
@@ -821,14 +780,9 @@ export default function Conversation() {
         visible={showShareModal}
         onClose={() => setShowShareModal(false)}
         onAttachmentSelect={handleAttachmentSelect}
-        onPollPress={() => setShowPollModal(true)}
-      />
-
-      {/* Poll Creation Modal */}
-      <CreatePollModal
-        visible={showPollModal}
-        onClose={() => setShowPollModal(false)}
         conversationId={conversationId}
+        type={type}
+        otherUserId={otherUserId}
       />
     </SafeAreaView>
   );
@@ -1152,84 +1106,70 @@ const styles = StyleSheet.create({
     width: "100%",
   },
 
-  // Poll Styles
-  pollContainer: {
+  // Contact Card Styles
+  contactCard: {
     backgroundColor: "#F2F7FB",
     borderRadius: 12,
-    padding: 16,
-    marginTop: 8,
-    maxWidth: 280,
+    padding: 0,
+    width: 250,
+    overflow: "hidden",
   },
-  pollQuestion: {
-    fontFamily: "Caros",
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#000E08",
-    marginBottom: 12,
-  },
-  pollOption: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-  },
-  pollOptionVoted: {
-    borderColor: "#43116A",
-    borderWidth: 2,
-  },
-  pollOptionContent: {
+  contactCardHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
+    padding: 16,
   },
-  pollOptionText: {
-    flex: 1,
+  contactAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    marginRight: 12,
   },
-  pollOptionLabel: {
-    fontFamily: "Circular Std",
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#000E08",
-    marginBottom: 4,
-  },
-  pollOptionVotes: {
-    fontFamily: "Circular Std",
-    fontSize: 12,
-    color: "#797C7B",
-  },
-  pollCheckmark: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+  contactAvatarPlaceholder: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: "#43116A",
     justifyContent: "center",
     alignItems: "center",
-    marginLeft: 8,
+    marginRight: 12,
   },
-  pollCheckmarkText: {
+  contactAvatarText: {
     color: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: "600",
+  },
+  contactNameContainer: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  contactName: {
+    fontFamily: "Cairo_600SemiBold",
     fontSize: 14,
-    fontWeight: "bold",
+    fontWeight: "600",
+    color: "#000E08",
+    lineHeight: 18,
   },
-  pollBarContainer: {
-    height: 4,
-    backgroundColor: "#E0E0E0",
-    borderRadius: 2,
-    overflow: "hidden",
+  contactPhoneRow: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    paddingTop: 4,
   },
-  pollBar: {
-    height: "100%",
-    backgroundColor: "#43116A",
-    borderRadius: 2,
-  },
-  pollTotalVotes: {
+  contactPhoneText: {
     fontFamily: "Circular Std",
-    fontSize: 11,
-    color: "#797C7B",
-    marginTop: 8,
-    textAlign: "center",
+    fontSize: 14,
+    color: "#43116A",
+    fontWeight: "400",
+  },
+  contactEmailRow: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    paddingTop: 4,
+  },
+  contactEmailText: {
+    fontFamily: "Circular Std",
+    fontSize: 14,
+    color: "#43116A",
+    fontWeight: "400",
   },
 });

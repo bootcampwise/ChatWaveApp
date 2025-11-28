@@ -1,6 +1,7 @@
 import { auth, db } from "@/firebase/firebase";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
+  arrayRemove,
   arrayUnion,
   collection,
   deleteDoc,
@@ -14,10 +15,19 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
-  writeBatch
+  writeBatch,
 } from "firebase/firestore";
 
+import { v4 as uuidv4 } from "uuid";
+
 // ====================  TYPES ====================
+
+export type ContactData = {
+  name: string;
+  phoneNumbers: string[];
+  emails: string[];
+  imageUri: string | null;
+};
 
 export type Message = {
   id: string;
@@ -28,8 +38,9 @@ export type Message = {
   attachmentName?: string | null;
   createdAt: string | null;
   readBy: string[];
-  type: "text" | "image" | "file" | "poll";
-  pollId?: string; 
+  type: "text" | "image" | "file" | "poll" | "contact";
+  pollId?: string;
+  contactData?: ContactData | null;
 };
 
 export type TypingUser = {
@@ -88,7 +99,9 @@ export const sendPoll = createAsyncThunk(
       const userId = currentUser.uid;
 
       // 1. Generate poll ID
-      const pollRef = doc(collection(db, "conversations", conversationId, "polls"));
+      const pollRef = doc(
+        collection(db, "conversations", conversationId, "polls")
+      );
       const pollId = pollRef.id;
 
       // 2. Batch for atomic operation
@@ -97,10 +110,11 @@ export const sendPoll = createAsyncThunk(
       // A. Create poll document
       batch.set(pollRef, {
         question,
-        options: options.reduce((acc, text, i) => ({
-          ...acc,
-          [`opt${i + 1}`]: { text, votes: [] as string[] },
-        }), {}),
+        options: options.reduce((acc, text) => {
+          const optionId = uuidv4(); // unique ID for each option
+          acc[optionId] = { id: optionId, text, votes: [] as string[] };
+          return acc;
+        }, {} as Record<string, { id: string; text: string; votes: string[] }>),
         creatorId: userId,
         createdAt: serverTimestamp(),
         totalVotes: 0,
@@ -108,7 +122,9 @@ export const sendPoll = createAsyncThunk(
       });
 
       // B. Create message with type: "poll"
-      const messageRef = doc(collection(db, "conversations", conversationId, "messages"));
+      const messageRef = doc(
+        collection(db, "conversations", conversationId, "messages")
+      );
       batch.set(messageRef, {
         type: "poll" as const,
         pollId,
@@ -122,45 +138,77 @@ export const sendPoll = createAsyncThunk(
       const convoSnap = await getDoc(doc(db, "conversations", conversationId));
       if (!convoSnap.exists()) throw new Error("Conversation not found");
       const convoData = convoSnap.data();
-      const conversationType = convoData.type || 'direct';
+      const conversationType = convoData.type || "direct";
       const members = convoData.members || [];
 
       // Update chat previews based on conversation type
-      if (conversationType === 'direct') {
+      if (conversationType === "direct") {
         // DIRECT CHAT: Update 2 previews (sender + receiver)
-        
-        // Sender's preview (unreadCount = 0)
-        const myPreviewRef = doc(db, "users", userId, "chat_previews", conversationId);
-        batch.set(myPreviewRef, {
-          lastMessageText: question,
-          lastMessageBy: userId,
-          lastMessageTime: serverTimestamp(),
-          unreadCount: 0,
-        }, { merge: true });
 
-        // Receiver's preview (unreadCount += 1)
-        // Get otherUserId from members array (for direct chats, members should have 2 users)
-        const otherUserId = members.find((memberId: string) => memberId !== userId);
-        if (otherUserId) {
-          const theirPreviewRef = doc(db, "users", otherUserId, "chat_previews", conversationId);
-          batch.set(theirPreviewRef, {
+        // Sender's preview (unreadCount = 0)
+        const myPreviewRef = doc(
+          db,
+          "users",
+          userId,
+          "chat_previews",
+          conversationId
+        );
+        batch.set(
+          myPreviewRef,
+          {
             lastMessageText: question,
             lastMessageBy: userId,
             lastMessageTime: serverTimestamp(),
-            unreadCount: increment(1),
-          }, { merge: true });
+            unreadCount: 0,
+          },
+          { merge: true }
+        );
+
+        // Receiver's preview (unreadCount += 1)
+        // Get otherUserId from members array (for direct chats, members should have 2 users)
+        const otherUserId = members.find(
+          (memberId: string) => memberId !== userId
+        );
+        if (otherUserId) {
+          const theirPreviewRef = doc(
+            db,
+            "users",
+            otherUserId,
+            "chat_previews",
+            conversationId
+          );
+          batch.set(
+            theirPreviewRef,
+            {
+              lastMessageText: question,
+              lastMessageBy: userId,
+              lastMessageTime: serverTimestamp(),
+              unreadCount: increment(1),
+            },
+            { merge: true }
+          );
         }
       } else {
         // GROUP CHAT: Update N previews (all members)
         members.forEach((memberId: string) => {
-          const previewRef = doc(db, "users", memberId, "chat_previews", conversationId);
-          batch.set(previewRef, {
-            lastMessageText: question,
-            lastMessageBy: userId,
-            lastMessageTime: serverTimestamp(),
-            // Sender gets 0, everyone else gets +1
-            unreadCount: memberId === userId ? 0 : increment(1),
-          }, { merge: true });
+          const previewRef = doc(
+            db,
+            "users",
+            memberId,
+            "chat_previews",
+            conversationId
+          );
+          batch.set(
+            previewRef,
+            {
+              lastMessageText: question,
+              lastMessageBy: userId,
+              lastMessageTime: serverTimestamp(),
+              // Sender gets 0, everyone else gets +1
+              unreadCount: memberId === userId ? 0 : increment(1),
+            },
+            { merge: true }
+          );
         });
       }
       await batch.commit();
@@ -181,7 +229,7 @@ export const sendPoll = createAsyncThunk(
   }
 );
 
-// ==================== VOTE ON POLL (Yeh bhi yahin add kar do) ====================
+// ==================== VOTE ON POLL ====================
 
 export const voteOnPoll = createAsyncThunk(
   "messages/voteOnPoll",
@@ -204,24 +252,202 @@ export const voteOnPoll = createAsyncThunk(
       const pollRef = doc(db, "conversations", conversationId, "polls", pollId);
 
       await runTransaction(db, async (transaction) => {
+        // Step 1: Get the poll document
         const pollDoc = await transaction.get(pollRef);
-        if (!pollDoc.exists()) throw new Error("Poll not found");
+        if (!pollDoc.exists()) {
+          throw new Error("Poll not found");
+        }
 
         const pollData = pollDoc.data();
-        const votes = pollData.options[optionKey]?.votes || [];
 
-        if (votes.includes(userId)) return; // Already voted
+        // Step 2: Validate that the poll is still active
+        // This prevents voting on closed polls
+        if (pollData.isActive === false) {
+          throw new Error("This poll is closed and no longer accepting votes");
+        }
 
-        transaction.update(pollRef, {
-          [`options.${optionKey}.votes`]: arrayUnion(userId),
-          totalVotes: increment(1),
+        // Step 3: Validate that the option key exists
+        // This prevents voting on invalid options (e.g., "opt99" when only 3 options exist)
+        const options = pollData.options;
+        if (!options || !options[optionKey]) {
+          throw new Error("Invalid poll option selected");
+        }
+
+        // Step 4: Find if user has already voted on any option
+        // We check all options to see where the user's ID appears
+        let previousOptionKey: string | null = null;
+        Object.keys(options).forEach((key) => {
+          if (options[key].votes && options[key].votes.includes(userId)) {
+            previousOptionKey = key;
+          }
         });
+
+        // Step 5: Prepare the updates based on voting scenario
+        // We use a typed object instead of 'any' for better code safety
+        const updates: {
+          [key: string]: any;
+        } = {};
+
+        if (previousOptionKey === optionKey) {
+          // Scenario 1: User clicks the same option again (deselect/unvote)
+          updates[`options.${optionKey}.votes`] = arrayRemove(userId);
+          updates.totalVotes = increment(-1);
+        } else if (previousOptionKey) {
+          // Scenario 2: User switches from one option to another
+          // Remove vote from the old option
+          updates[`options.${previousOptionKey}.votes`] = arrayRemove(userId);
+          // Add vote to the new option
+          updates[`options.${optionKey}.votes`] = arrayUnion(userId);
+          // Note: totalVotes stays the same because we're just moving the vote
+        } else {
+          // Scenario 3: User is voting for the first time
+          updates[`options.${optionKey}.votes`] = arrayUnion(userId);
+          updates.totalVotes = increment(1);
+        }
+
+        // Step 6: Apply all updates atomically (all or nothing)
+        transaction.update(pollRef, updates);
       });
     } catch (err: any) {
       return rejectWithValue(err.message);
     }
   }
 );
+
+// ==================== SEND CONTACT THUNK ====================
+
+export const sendContact = createAsyncThunk(
+  "messages/sendContact",
+  async (
+    {
+      conversationId,
+      contactData,
+      receiverId,
+    }: {
+      conversationId: string;
+      contactData: ContactData;
+      receiverId?: string;
+    },
+    { rejectWithValue }
+  ) => {
+    try {
+      const currentUser = auth.currentUser;
+      if (!currentUser) throw new Error("Login required");
+      const userId = currentUser.uid;
+
+      // Read conversation to determine type and members
+      const convoRef = doc(db, "conversations", conversationId);
+      const convoSnap = await getDoc(convoRef);
+      if (!convoSnap.exists()) throw new Error("Conversation not found");
+
+      const convoData = convoSnap.data();
+      const conversationType = convoData.type || "direct";
+      const members = convoData.members || [userId, receiverId];
+
+      const batch = writeBatch(db);
+
+      // Create message with type: "contact"
+      const messageRef = doc(
+        collection(db, "conversations", conversationId, "messages")
+      );
+      batch.set(messageRef, {
+        type: "contact" as const,
+        contactData,
+        text: `Contact: ${contactData.name}`,
+        senderId: userId,
+        createdAt: serverTimestamp(),
+        readBy: [userId],
+        attachmentUrl: null,
+        attachmentType: null,
+        attachmentName: null,
+      });
+
+      // Update chat previews
+      const previewText = `Contact: ${contactData.name}`;
+      if (conversationType === "direct") {
+        // Sender's preview
+        const myPreviewRef = doc(
+          db,
+          "users",
+          userId,
+          "chat_previews",
+          conversationId
+        );
+        batch.set(
+          myPreviewRef,
+          {
+            lastMessageText: previewText,
+            lastMessageBy: userId,
+            lastMessageTime: serverTimestamp(),
+            unreadCount: 0,
+          },
+          { merge: true }
+        );
+
+        // Receiver's preview
+        const otherUserId = members.find(
+          (memberId: string) => memberId !== userId
+        );
+        if (otherUserId) {
+          const theirPreviewRef = doc(
+            db,
+            "users",
+            otherUserId,
+            "chat_previews",
+            conversationId
+          );
+          batch.set(
+            theirPreviewRef,
+            {
+              lastMessageText: previewText,
+              lastMessageBy: userId,
+              lastMessageTime: serverTimestamp(),
+              unreadCount: increment(1),
+            },
+            { merge: true }
+          );
+        }
+      } else {
+        // GROUP CHAT: Update all members
+        members.forEach((memberId: string) => {
+          const previewRef = doc(
+            db,
+            "users",
+            memberId,
+            "chat_previews",
+            conversationId
+          );
+          batch.set(
+            previewRef,
+            {
+              lastMessageText: previewText,
+              lastMessageBy: userId,
+              lastMessageTime: serverTimestamp(),
+              unreadCount: memberId === userId ? 0 : increment(1),
+            },
+            { merge: true }
+          );
+        });
+      }
+
+      await batch.commit();
+
+      return {
+        id: messageRef.id,
+        type: "contact",
+        contactData,
+        text: previewText,
+        senderId: userId,
+        createdAt: new Date().toISOString(),
+        readBy: [userId],
+      };
+    } catch (err: any) {
+      console.error("sendContact error:", err);
+      return rejectWithValue(err.message);
+    }
+  }
+);
+
 // -----------------------------
 // THUNKS
 // -----------------------------
@@ -267,13 +493,15 @@ export const sendMessage = createAsyncThunk(
       }
 
       const convoData = convoSnap.data();
-      const conversationType = convoData.type || 'direct';
+      const conversationType = convoData.type || "direct";
       const members = convoData.members || [currentUserId, receiverId];
 
       const batch = writeBatch(db);
 
       // 2. Create Message Document (same for both direct and group)
-      const messageRef = doc(collection(db, "conversations", conversationId, "messages"));
+      const messageRef = doc(
+        collection(db, "conversations", conversationId, "messages")
+      );
       const messageData = {
         senderId: currentUserId,
         text,
@@ -286,43 +514,73 @@ export const sendMessage = createAsyncThunk(
       batch.set(messageRef, messageData);
 
       // 3. Update Chat Previews based on conversation type
-      if (conversationType === 'direct') {
+      if (conversationType === "direct") {
         // DIRECT CHAT: Update 2 previews (sender + receiver)
 
         // Sender's preview (unreadCount = 0)
-        const myPreviewRef = doc(db, "users", currentUserId, "chat_previews", conversationId);
-        batch.set(myPreviewRef, {
-          conversationId,
-          lastMessageText: text,
-          lastMessageBy: currentUserId,
-          lastMessageTime: serverTimestamp(),
-          unreadCount: 0,
-          otherUserId: receiverId
-        }, { merge: true });
-
-        // Receiver's preview (unreadCount += 1)
-        if (receiverId) {
-          const theirPreviewRef = doc(db, "users", receiverId, "chat_previews", conversationId);
-          batch.set(theirPreviewRef, {
+        const myPreviewRef = doc(
+          db,
+          "users",
+          currentUserId,
+          "chat_previews",
+          conversationId
+        );
+        batch.set(
+          myPreviewRef,
+          {
             conversationId,
             lastMessageText: text,
             lastMessageBy: currentUserId,
             lastMessageTime: serverTimestamp(),
-            unreadCount: increment(1),
-            otherUserId: currentUserId
-          }, { merge: true });
+            unreadCount: 0,
+            otherUserId: receiverId,
+          },
+          { merge: true }
+        );
+
+        // Receiver's preview (unreadCount += 1)
+        if (receiverId) {
+          const theirPreviewRef = doc(
+            db,
+            "users",
+            receiverId,
+            "chat_previews",
+            conversationId
+          );
+          batch.set(
+            theirPreviewRef,
+            {
+              conversationId,
+              lastMessageText: text,
+              lastMessageBy: currentUserId,
+              lastMessageTime: serverTimestamp(),
+              unreadCount: increment(1),
+              otherUserId: currentUserId,
+            },
+            { merge: true }
+          );
         }
       } else {
         // GROUP CHAT: Update N previews (all members)
         members.forEach((memberId: string) => {
-          const previewRef = doc(db, "users", memberId, "chat_previews", conversationId);
-          batch.set(previewRef, {
-            lastMessageText: text,
-            lastMessageBy: currentUserId,
-            lastMessageTime: serverTimestamp(),
-            // Sender gets 0, everyone else gets +1
-            unreadCount: memberId === currentUserId ? 0 : increment(1),
-          }, { merge: true });
+          const previewRef = doc(
+            db,
+            "users",
+            memberId,
+            "chat_previews",
+            conversationId
+          );
+          batch.set(
+            previewRef,
+            {
+              lastMessageText: text,
+              lastMessageBy: currentUserId,
+              lastMessageTime: serverTimestamp(),
+              // Sender gets 0, everyone else gets +1
+              unreadCount: memberId === currentUserId ? 0 : increment(1),
+            },
+            { merge: true }
+          );
         });
       }
 
@@ -335,7 +593,7 @@ export const sendMessage = createAsyncThunk(
         text,
         attachmentUrl: null,
         createdAt: new Date().toISOString(),
-        readBy: [currentUser.uid]
+        readBy: [currentUser.uid],
       };
     } catch (err: any) {
       console.error("[sendMessage] ERROR", err);
@@ -364,7 +622,12 @@ export const listenToMessages = createAsyncThunk(
         messagesUnsubscribe = null;
       }
 
-      const messagesRef = collection(db, "conversations", conversationId, "messages");
+      const messagesRef = collection(
+        db,
+        "conversations",
+        conversationId,
+        "messages"
+      );
       // Query ordered by creation time to ensure messages appear chronologically
       const q = query(messagesRef, orderBy("createdAt", "asc"));
 
@@ -384,8 +647,9 @@ export const listenToMessages = createAsyncThunk(
             attachmentName: d.attachmentName ?? null,
             createdAt: safeToISOString(d.createdAt),
             readBy: (d.readBy as string[]) ?? [],
-            type: (d.type as "text" | "image" | "file" | "poll") || "text",
+            type: (d.type as "text" | "image" | "file" | "poll" | "contact") || "text",
             pollId: d.pollId ?? undefined,
+            contactData: d.contactData || null,
           };
           list.push(message);
         });
@@ -414,16 +678,23 @@ export const listenToMessages = createAsyncThunk(
           });
 
           // B. Reset my chat_preview unreadCount to 0
-          const myPreviewRef = doc(db, "users", currentUserId, "chat_previews", conversationId);
+          const myPreviewRef = doc(
+            db,
+            "users",
+            currentUserId,
+            "chat_previews",
+            conversationId
+          );
           batch.set(myPreviewRef, { unreadCount: 0 }, { merge: true });
 
           // C. Commit the batch
           if (updatesNeeded || list.length > 0) {
-            batch.commit().catch(err => console.error("Read receipt batch failed:", err));
+            batch
+              .commit()
+              .catch((err) => console.error("Read receipt batch failed:", err));
           }
         }
       });
-
     } catch (err: any) {
       console.error("[listenToMessages] ERROR:", err);
       return rejectWithValue(err.message ?? "listen failed");
@@ -452,7 +723,12 @@ export const listenToTypingStatus = createAsyncThunk(
         typingUnsubscribe = null;
       }
 
-      const typingRef = collection(db, "conversations", conversationId, "typing_status");
+      const typingRef = collection(
+        db,
+        "conversations",
+        conversationId,
+        "typing_status"
+      );
 
       typingUnsubscribe = onSnapshot(typingRef, (snapshot) => {
         const now = Date.now();
@@ -482,11 +758,12 @@ export const listenToTypingStatus = createAsyncThunk(
 
         dispatch(setTypingUsers(typingUsers));
       });
-
     } catch (err: unknown) {
       const error = err as Error;
       console.error("[listenToTypingStatus] ERROR:", error);
-      return rejectWithValue(error.message ?? "Failed to listen to typing status");
+      return rejectWithValue(
+        error.message ?? "Failed to listen to typing status"
+      );
     }
   }
 );
@@ -518,7 +795,6 @@ export const updateTypingStatus = createAsyncThunk(
         userName: currentUser.displayName || "User",
         lastUpdated: serverTimestamp(),
       });
-
     } catch (err: unknown) {
       const error = err as Error;
       console.error("[updateTypingStatus] ERROR:", error);
@@ -551,7 +827,6 @@ export const stopTyping = createAsyncThunk(
 
       // Delete the document to clean up
       await deleteDoc(typingDocRef);
-
     } catch (err: unknown) {
       const error = err as Error;
       console.error("[stopTyping] ERROR:", error);
@@ -559,7 +834,6 @@ export const stopTyping = createAsyncThunk(
     }
   }
 );
-
 
 // -----------------------------
 // SLICE DEFINITION
@@ -607,17 +881,37 @@ const messagesSlice = createSlice({
   extraReducers: (builder) => {
     builder
       // Handle loading/error states for sendMessage
-      .addCase(sendMessage.pending, (state) => { state.loading = true; state.error = null; })
-      .addCase(sendMessage.fulfilled, (state) => { state.loading = false; })
-      .addCase(sendMessage.rejected, (state, action) => { state.loading = false; state.error = action.payload as string; })
+      .addCase(sendMessage.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(sendMessage.fulfilled, (state) => {
+        state.loading = false;
+      })
+      .addCase(sendMessage.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
 
       // Handle loading/error states for listenToMessages
-      .addCase(listenToMessages.pending, (state) => { state.loading = true; })
-      .addCase(listenToMessages.fulfilled, (state) => { state.loading = false; })
-      .addCase(listenToMessages.rejected, (state, action) => { state.loading = false; state.error = action.payload as string; });
+      .addCase(listenToMessages.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(listenToMessages.fulfilled, (state) => {
+        state.loading = false;
+      })
+      .addCase(listenToMessages.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      });
   },
 });
 
 // Exports
-export const { setMessages, clearMessages, setActiveConversation, setTypingUsers } = messagesSlice.actions;
+export const {
+  setMessages,
+  clearMessages,
+  setActiveConversation,
+  setTypingUsers,
+} = messagesSlice.actions;
 export default messagesSlice.reducer;

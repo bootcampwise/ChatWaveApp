@@ -4,6 +4,7 @@ import {
   Cairo_600SemiBold,
   useFonts,
 } from "@expo-google-fonts/cairo";
+import { useRouter } from "expo-router";
 import React from "react";
 import {
   Alert,
@@ -28,14 +29,18 @@ interface ShareContentModalProps {
   visible: boolean;
   onClose: () => void;
   onAttachmentSelect: (attachment: { uri: string; type: 'image' | 'video' | 'document'; name?: string }) => void;
-  onPollPress?: () => void;
+  conversationId: string;
+  type?: string;
+  otherUserId?: string;
 }
 
 export default function ShareContentModal({
   visible,
   onClose,
   onAttachmentSelect,
-  onPollPress,
+  conversationId,
+  type,
+  otherUserId,
 }: ShareContentModalProps) {
   const [fontsLoaded] = useFonts({
     Cairo_600SemiBold,
@@ -50,6 +55,8 @@ export default function ShareContentModal({
     getLocation,
     loading,
   } = useChatMedia();
+
+  const router = useRouter();
 
   if (!fontsLoaded) return null;
 
@@ -92,14 +99,16 @@ export default function ShareContentModal({
     }
   };
 
-  const handleContact = async () => {
+  const handleContact = () => {
     onClose();
-    const contacts = await fetchContacts();
-    if (contacts) {
-      console.log("Contacts loaded:", contacts.length);
-      // Show contact picker sheet next
-    }
+    const params = new URLSearchParams({
+      conversationId,
+      ...(type && { type }),
+      ...(otherUserId && { otherUserId }),
+    });
+    router.push(`/chat/contactPicker?${params.toString()}`);
   };
+
 
   const handleLocation = async () => {
     onClose();
@@ -112,9 +121,7 @@ export default function ShareContentModal({
 
   const handlePoll = () => {
     onClose();
-    if (onPollPress) {
-      onPollPress();
-    }
+    router.push(`/chat/create-poll?conversationId=${conversationId}`);
   };
 
   const shareOptions: ShareOption[] = [

@@ -1,17 +1,18 @@
-import { useAppDispatch } from "@/hooks/redux";
-import { sendPoll } from "@/store/slices/messagesSlice";
-import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
-  Alert,
   Modal,
-  ScrollView,
-  StyleSheet,
+  View,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  ScrollView,
+  StyleSheet,
+  Alert,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useDispatch } from "react-redux";
+import { useAppDispatch } from "@/hooks/redux";
+import { sendPoll } from "@/store/slices/messagesSlice";
 
 type Props = {
   visible: boolean;
@@ -42,7 +43,7 @@ export default function CreatePollModal({ visible, onClose, conversationId }: Pr
     }
   };
 
-  const send = async () => {
+  const send = () => {
     const validOptions = options.filter(opt => opt.trim() !== "");
     if (!question.trim()) {
       Alert.alert("Question required", "Please enter a question");
@@ -53,23 +54,18 @@ export default function CreatePollModal({ visible, onClose, conversationId }: Pr
       return;
     }
 
-    try {
-      await dispatch(
-        sendPoll({
-          conversationId,
-          question: question.trim(),
-          options: validOptions,
-        })
-      ).unwrap();
+    dispatch(
+      sendPoll({
+        conversationId,
+        question: question.trim(),
+        options: validOptions,
+      })
+    );
 
-      // Reset and close on success
-      setQuestion("");
-      setOptions(["", ""]);
-      onClose();
-    } catch (error: any) {
-      console.error("Failed to create poll:", error);
-      Alert.alert("Error", error || "Failed to create poll. Please try again.");
-    }
+    // Reset and close
+    setQuestion("");
+    setOptions(["", ""]);
+    onClose();
   };
 
   return (
