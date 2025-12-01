@@ -1,24 +1,26 @@
 import { auth, db } from "@/firebase/firebase";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
-    arrayRemove,
-    arrayUnion,
-    collection,
-    deleteDoc,
-    doc,
-    DocumentData,
-    getDoc,
-    increment,
-    onSnapshot,
-    orderBy,
-    query,
-    runTransaction,
-    serverTimestamp,
-    setDoc,
-    writeBatch,
+  arrayRemove,
+  arrayUnion,
+  collection,
+  deleteDoc,
+  doc,
+  DocumentData,
+  getDoc,
+  increment,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  writeBatch,
 } from "firebase/firestore";
 
-import { v4 as uuidv4 } from "uuid";
+
+import { v4 as uuidv4 } from 'uuid';
+
 
 // ====================  TYPES ====================
 
@@ -43,7 +45,7 @@ export type Message = {
   attachmentType?: string | null;
   attachmentName?: string | null;
   createdAt: string | null;
-  readBy: string[];
+  readBy: string[]; 
   type: "text" | "image" | "file" | "poll" | "contact" | "location";
   pollId?: string;
   contactData?: ContactData | null;
@@ -75,6 +77,7 @@ const initialState: MessageState = {
 let messagesUnsubscribe: (() => void) | null = null;
 let typingUnsubscribe: (() => void) | null = null;
 
+// 
 const safeToISOString = (ts: any): string | null => {
   try {
     return ts?.toDate?.()?.toISOString?.() ?? null;
@@ -95,7 +98,7 @@ export const sendPoll = createAsyncThunk(
     }: {
       conversationId: string;
       question: string;
-      options: string[]; // ["Yes", "No", "Maybe"]
+      options: string[];
     },
     { rejectWithValue }
   ) => {
@@ -105,35 +108,54 @@ export const sendPoll = createAsyncThunk(
 
       const userId = currentUser.uid;
 
-      // 1. Generate poll ID
+      // Create poll  /conversations/{id}/polls/{pollId}
       const pollRef = doc(
         collection(db, "conversations", conversationId, "polls")
       );
       const pollId = pollRef.id;
 
-      // 2. Batch for atomic operation
+      // Batch write
       const batch = writeBatch(db);
 
-      // A. Create poll document
+      // Build options object & order array
+      // obejct of the options with unique key
+      const optionEntries: Record<
+         string,
+        { id: string; text: string; votes: string[] }
+      > = {};
+      // option should be in the correct order
+      const optionOrder: string[] = [];
+
+      options.forEach((text) => {
+        const optionId = uuidv4(); // unique ID
+
+        optionEntries[optionId] = {
+          id: optionId,
+          text, // text of option
+          votes: [], // initially not vote
+        };
+        // the order of option so in rendering use the correct order no mismatch
+        optionOrder.push(optionId);
+      });
+
+      // ----------  Create Poll Document ----------
       batch.set(pollRef, {
         question,
-        options: options.reduce((acc, text) => {
-          const optionId = uuidv4(); // unique ID for each option
-          acc[optionId] = { id: optionId, text, votes: [] as string[] };
-          return acc;
-        }, {} as Record<string, { id: string; text: string; votes: string[] }>),
+        options: optionEntries,  // Object of UUID → option
+        optionOrder,             // for ordering issue
         creatorId: userId,
         createdAt: serverTimestamp(),
         totalVotes: 0,
         isActive: true,
       });
 
-      // B. Create message with type: "poll"
+      // ----------  Create Poll Message ----------
       const messageRef = doc(
         collection(db, "conversations", conversationId, "messages")
       );
+
       batch.set(messageRef, {
-        type: "poll" as const,
+        type: "poll",
         pollId,
         text: question,
         senderId: userId,
@@ -141,18 +163,16 @@ export const sendPoll = createAsyncThunk(
         readBy: [userId],
       });
 
-      // C. Update chat previews (same as sendMessage)
+      // ----------  Update Chat Previews ----------
       const convoSnap = await getDoc(doc(db, "conversations", conversationId));
       if (!convoSnap.exists()) throw new Error("Conversation not found");
+
       const convoData = convoSnap.data();
       const conversationType = convoData.type || "direct";
       const members = convoData.members || [];
 
-      // Update chat previews based on conversation type
       if (conversationType === "direct") {
-        // DIRECT CHAT: Update 2 previews (sender + receiver)
-
-        // Sender's preview (unreadCount = 0)
+        // Sender preview
         const myPreviewRef = doc(
           db,
           "users",
@@ -171,11 +191,9 @@ export const sendPoll = createAsyncThunk(
           { merge: true }
         );
 
-        // Receiver's preview (unreadCount += 1)
-        // Get otherUserId from members array (for direct chats, members should have 2 users)
-        const otherUserId = members.find(
-          (memberId: string) => memberId !== userId
-        );
+        // Receiver preview
+        const otherUserId = members.find((id: string) => id !== userId);
+
         if (otherUserId) {
           const theirPreviewRef = doc(
             db,
@@ -196,8 +214,8 @@ export const sendPoll = createAsyncThunk(
           );
         }
       } else {
-        // GROUP CHAT: Update N previews (all members)
-        members.forEach((memberId: string) => {
+        // GROUP CHAT preview updates
+        members.forEach((memberId : string) => {
           const previewRef = doc(
             db,
             "users",
@@ -205,19 +223,21 @@ export const sendPoll = createAsyncThunk(
             "chat_previews",
             conversationId
           );
+
           batch.set(
             previewRef,
             {
               lastMessageText: question,
               lastMessageBy: userId,
               lastMessageTime: serverTimestamp(),
-              // Sender gets 0, everyone else gets +1
               unreadCount: memberId === userId ? 0 : increment(1),
             },
             { merge: true }
           );
         });
       }
+
+      // Commit final
       await batch.commit();
 
       return {
@@ -314,7 +334,7 @@ export const voteOnPoll = createAsyncThunk(
     }
   }
 );
-
+ 
 // ==================== SEND CONTACT THUNK ====================
 
 export const sendContact = createAsyncThunk(
@@ -497,7 +517,7 @@ export const sendLocation = createAsyncThunk(
         attachmentType: null,
         attachmentName: null,
       };
-      console.log("[sendLocation] Saving location message:", messageData);
+      // console.log("[sendLocation] Saving location message:", messageData);
       batch.set(messageRef, messageData);
 
       // Update chat previews
@@ -585,22 +605,14 @@ export const sendLocation = createAsyncThunk(
   }
 );
 
-// -----------------------------
-// THUNKS
-// -----------------------------
-
-/**
- * Sends a new message using a Firestore Write Batch for atomicity.
- * Supports both direct (1-on-1) and group conversations.
- * Updates all relevant chat previews and increments unread counts appropriately.
- */
+// send message thunk
 export const sendMessage = createAsyncThunk(
   "messages/send",
   async (
     {
       conversationId,
       text,
-      receiverId, // Optional: For direct chats (backwards compatibility)
+      receiverId, // Optional: For direct chats 
       attachment = null,
       attachmentUrl = null,
       attachmentType = null,
@@ -766,7 +778,7 @@ export const listenToMessages = createAsyncThunk(
         "messages"
       );
       // Query ordered by creation time to ensure messages appear chronologically
-      const q = query(messagesRef, orderBy("createdAt", "desc"));
+      const q = query(messagesRef, orderBy("createdAt", "desc")); // here use the desc and in flatlist use prevent
 
       messagesUnsubscribe = onSnapshot(q, (snapshot) => {
         const currentUserId = currentUser.uid;
@@ -777,14 +789,14 @@ export const listenToMessages = createAsyncThunk(
           const d = docSnap.data() as DocumentData;
 
           // Debug log for location messages
-          if (d.type === "location") {
-            console.log("[listenToMessages] Location message found:", {
-              id: docSnap.id,
-              type: d.type,
-              locationData: d.locationData,
-              text: d.text,
-            });
-          }
+          // if (d.type === "location") {
+          //   console.log("[listenToMessages] Location message found:", {
+          //     id: docSnap.id,
+          //     type: d.type,
+          //     locationData: d.locationData,
+          //     text: d.text,
+          //   });
+          // }
 
           const message: Message = {
             id: docSnap.id,
@@ -806,7 +818,7 @@ export const listenToMessages = createAsyncThunk(
         // Update local Redux state with latest messages
         dispatch(setMessages(list));
 
-        // 2. Read Receipt and Badge Reset Logic
+       
         // Check if the current user is actively viewing this conversation
         const state = getState() as { messages: MessageState };
         const activeConversationId = state.messages.activeConversationId;

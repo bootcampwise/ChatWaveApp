@@ -294,9 +294,14 @@ export default function PollDetailsPage() {
 
   // Get option keys in the correct order (use optionOrder if available, otherwise sort by order field)
   let optionKeys: string[];
-  if ((pollData as any).optionOrder && Array.isArray((pollData as any).optionOrder)) {
+  if (
+    (pollData as any).optionOrder &&
+    Array.isArray((pollData as any).optionOrder)
+  ) {
     // Use stored order array
-    optionKeys = (pollData as any).optionOrder.filter((key: string) => pollData.options[key]);
+    optionKeys = (pollData as any).optionOrder.filter(
+      (key: string) => pollData.options[key]
+    );
   } else {
     // Fallback: sort by order field if it exists, otherwise use Object.keys (not guaranteed order)
     optionKeys = Object.keys(pollData.options).sort((a, b) => {
@@ -343,7 +348,6 @@ export default function PollDetailsPage() {
               />
             );
           })}
-
         </View>
 
         {uniqueVoters.length > 0 && (

@@ -38,7 +38,7 @@ export const fetchContacts = createAsyncThunk("contact/fetch", async (_ ,{reject
     const users: ContactUser[] = snapshot.docs
     .map(doc => ({ uid: doc.id, ...doc.data() } as ContactUser))
     .filter(user => user.uid !== currentUid); // apne aap ko hatao
-    console.log("users in the fetch conatct thunk" , users )
+    // console.log("users in the fetch conatct thunk" , users )
     return users;
     } catch (error) {
         return rejectWithValue(error instanceof Error ? error.message :
@@ -53,7 +53,7 @@ const contactSlice = createSlice({
     reducers:{
         // for searching the user 
          searchQuery: (state , action)=>{
-            console.log("data in the searchquert action" , action.payload);
+            // console.log("data in the searchquert action" , action.payload);
             state.searchQuery = action.payload;
             // agar kuch nhi search kia to sb jo list m pre h wohi filterd list me
             if(action.payload === ""){

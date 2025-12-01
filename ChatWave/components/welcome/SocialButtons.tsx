@@ -1,17 +1,16 @@
-import { Image, StyleSheet, TouchableOpacity, View, Alert } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useEffect } from "react";
 import { useRouter } from "expo-router";
+import { Alert, Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 // Google login imports
-import {GoogleSignin} from "@react-native-google-signin/google-signin"
-import { GoogleAuthProvider , signInWithCredential } from 'firebase/auth';
 import { auth } from "@/firebase/firebase";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 
 
 
 // facebook login imports
-import { LoginManager, AccessToken } from 'react-native-fbsdk-next';
-import { FacebookAuthProvider} from 'firebase/auth';
+import { FacebookAuthProvider } from 'firebase/auth';
+import { AccessToken, LoginManager } from 'react-native-fbsdk-next';
 
 
 type Props = {
@@ -27,29 +26,27 @@ const SocialButtons = ({ iconTheme }: Props) => {
     const router = useRouter();
 
   // GOOGLE AUTH
-  const googleLogin = async()=>{
-    try {
-        await GoogleSignin.hasPlayServices();
-        const userInfo = await GoogleSignin.signIn(); // open popup and get toke 
-        // console.log("userinfo" , userInfo)
-        const idToken = userInfo.data?.idToken
-        if (!idToken) throw new Error('No idToken');
+const googleLogin = async () => {
+  try {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
 
-        const credential = GoogleAuthProvider.credential(idToken);
-        const result = await signInWithCredential(auth, credential);
-       Alert.alert('Success ', `Welcome ${result.user.displayName}!`);
-       router.push('/settings')
+    // Force account selection
+    await GoogleSignin.signOut();
 
-    } catch (error: any) {
-    if (error.code === 'DEVELOPER_ERROR') {
-      Alert.alert('Error', 'SHA-1 missing or wrong in Google Cloud Console');
-    } else {
-      Alert.alert('Google Login Failed', error.message);
-    }
+    const userInfo = await GoogleSignin.signIn();
+    const idToken = userInfo.data?.idToken;
+    if (!idToken) throw new Error('No idToken');
+
+    const credential = GoogleAuthProvider.credential(idToken);
+    const result = await signInWithCredential(auth, credential);
+
+    Alert.alert('Success', `Welcome ${result.user.displayName}!`);
+    router.push('/settings');
+  } catch (error: any) {
     console.log('Google error:', error);
-  
-};
+    Alert.alert('Google Login Failed', error.message);
   }
+};
 
 
 

@@ -8,6 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
+import "react-native-get-random-values";
 import { Provider } from "react-redux";
 import SplashScreen from "./splash";
 
@@ -17,10 +18,15 @@ export default function RootLayout() {
   // Google configure — safe outside Provider
   useEffect(() => {
     GoogleSignin.configure({
-     
       webClientId: process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID,
+      offlineAccess: true,
+      forceCodeForRefreshToken: true,
+      accountName: "",
+      hostedDomain: "",
+      iosClientId: "",
+      scopes: ["profile", "email"],
     });
-    console.log("webClientid" ,process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID )
+    console.log("webClientid", process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID);
   }, []);
 
   return (
@@ -41,8 +47,12 @@ export default function RootLayout() {
   );
 }
 
-// seperate component inside the provider now redux will work here 
-function AuthInitializer({ setInitializing }: { setInitializing: (v: boolean) => void }) {
+// seperate component inside the provider now redux will work here
+function AuthInitializer({
+  setInitializing,
+}: {
+  setInitializing: (v: boolean) => void;
+}) {
   const dispatch = useAppDispatch();
 
   useEffect(() => {

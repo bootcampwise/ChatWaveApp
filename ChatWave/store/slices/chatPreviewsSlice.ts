@@ -1,15 +1,15 @@
 import { auth, db } from "@/firebase/firebase";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
-    collection,
-    doc,
-    DocumentData,
-    getDoc,
-    onSnapshot,
-    orderBy,
-    query,
-    serverTimestamp,
-    writeBatch
+  collection,
+  doc,
+  DocumentData,
+  getDoc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  writeBatch
 } from "firebase/firestore";
 
 
@@ -95,7 +95,7 @@ export const createConversation = createAsyncThunk<
     // 1. Check if the conversation already exists (Idempotency Check)
     const convoSnap = await getDoc(convoRef);
     if (convoSnap.exists()) {
-      console.log(`[createConversation] Exists: ${conversationId}`);
+      // console.log(`[createConversation] Exists: ${conversationId}`);
       return conversationId;
     }
 
@@ -204,7 +204,7 @@ export const createGroupConversation = createAsyncThunk<
 
     await batch.commit();
 
-    console.log(`[createGroupConversation] Created: ${conversationId} with ${allMembers.length} members`);
+    // console.log(`[createGroupConversation] Created: ${conversationId} with ${allMembers.length} members`);
     return conversationId;
 
   } catch (err: any) {
@@ -273,9 +273,9 @@ export const listenToInbox = createAsyncThunk<
                 const photoURL = userData.photoURL;
                 otherUserPhoto = (photoURL && photoURL.trim() !== '') ? photoURL : undefined;
                 
-                console.log(`[listenToInbox] Direct chat ${otherUserId}: name=${otherUserName}, photo=${otherUserPhoto ? 'exists' : 'missing'}`);
+                // console.log(`[listenToInbox] Direct chat ${otherUserId}: name=${otherUserName}, photo=${otherUserPhoto ? 'exists' : 'missing'}`);
               } else {
-                console.log(`[listenToInbox] User not found: ${otherUserId}`);
+                // console.log(`[listenToInbox] User not found: ${otherUserId}`);
               }
             } catch (error) {
               console.error(`[listenToInbox] Failed to fetch user ${otherUserId}:`, error);
@@ -295,7 +295,7 @@ export const listenToInbox = createAsyncThunk<
           const groupPhoto = data.groupPhoto;
           const memberIds = data.memberIds || [];
           
-          console.log(`[listenToInbox] Group chat: ${groupName} with ${memberIds.length} members`);
+          // console.log(`[listenToInbox] Group chat: ${groupName} with ${memberIds.length} members`);
           
           return {
             ...basePreview,
