@@ -15,9 +15,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import PollMessage from "@/components/PollMessage";
 import ShareContentModal from "@/components/ShareContentModal";
 import TypingDots from "@/components/ui/TypingDots";
 import { auth, db } from "@/firebase/firebase";
@@ -34,7 +33,8 @@ import {
 import { doc, getDoc } from "firebase/firestore";
 
 export default function Conversation() {
-  const params = useLocalSearchParams(); // to get the params from the messages (openChat)
+  const params = useLocalSearchParams();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const conversationId = params.conversationId as string;
   const type = (params.type as string) || "direct"; // 'direct' or 'group'
@@ -110,7 +110,7 @@ export default function Conversation() {
       `(${type})`
     );
 
-    // CRITICAL: Set this conversation as active to trigger read receipts
+    //Set this conversation as active to trigger read receipts
     dispatch(setActiveConversation(conversationId));
 
     // Start listening to messages
@@ -121,14 +121,7 @@ export default function Conversation() {
 
     return () => {
       console.log("Conversation Screen Unmounted - Cleaning up");
-
-      // Stop typing if user was typing (using ref to access latest value without re-running effect)
-      // Note: We can't access the latest 'isTyping' state here if we remove it from deps,
-      // so we should ideally use a ref to track typing state for cleanup.
-      // However, simply dispatching stopTyping is safe even if not typing.
       dispatch(stopTyping({ conversationId }));
-
-      // clearMessages also resets activeConversationId to null and cleans up listeners
       dispatch(clearMessages());
     };
   }, [conversationId, type, otherUserId, dispatch]);
@@ -169,13 +162,10 @@ export default function Conversation() {
     }
   }, [type, memberIds]);
 
-  // Handle text change with typing indicator logic
   const handleTextChange = (newText: string) => {
     setText(newText);
-
-    // Don't send typing updates for empty text
     if (!newText.trim()) {
-      // If user cleared the text, stop typing
+
       if (isTyping) {
         dispatch(stopTyping({ conversationId }));
         setIsTyping(false);
@@ -183,7 +173,7 @@ export default function Conversation() {
       return;
     }
 
-    // Throttle: Send typing update max once per 3 seconds
+
     const now = Date.now();
     if (!isTyping || now - lastTypingUpdateRef.current > 3000) {
       dispatch(updateTypingStatus({ conversationId, isTyping: true }));
@@ -261,55 +251,81 @@ export default function Conversation() {
       typingTimeoutRef.current = null;
     }
 
-    try {
-      let attachmentUrl = null;
-      let attachmentType = null;
-      let attachmentName = null;
+    // OPTIMISTIC UPDATE: Clear input immediately for better UX
+    const messageText = text.trim();
+    const messageAttachment = uploadedAttachment || null;
+    const messageAttachmentUrl = messageAttachment?.url || null;
+    const messageAttachmentType = messageAttachment?.type || null;
+    const messageAttachmentName = messageAttachment?.name || null;
 
-      // Use the pre-uploaded attachment
-      if (uploadedAttachment) {
-        attachmentUrl = uploadedAttachment.url;
-        attachmentType = uploadedAttachment.type;
-        attachmentName = uploadedAttachment.name;
-      } else if (pendingAttachment && !uploadedAttachment) {
-        // Fallback: If for some reason upload didn't happen or failed silently but pending exists
-        // (Should be covered by isUploading check, but good for safety)
-        console.warn("Attachment pending but not uploaded. Retrying upload...");
-        setIsUploading(true);
-        const result = await uploadToCloudinary(
-          pendingAttachment.uri,
-          pendingAttachment.type
-        );
-        attachmentUrl = result.url;
-        attachmentType = pendingAttachment.type;
-        attachmentName = pendingAttachment.name;
-        setIsUploading(false);
+    // Store pending attachment for potential retry
+    const storedPendingAttachment = pendingAttachment;
+
+    // Clear input and attachments IMMEDIATELY (before sending)
+    setText("");
+    setPendingAttachment(null);
+    setUploadedAttachment(null);
+    (async () => {
+      try {
+        let attachmentUrl = messageAttachmentUrl;
+        let attachmentType = messageAttachmentType;
+        let attachmentName = messageAttachmentName;
+
+        if (storedPendingAttachment && !messageAttachmentUrl) {
+          setIsUploading(true);
+          try {
+            const result = await uploadToCloudinary(
+              storedPendingAttachment.uri,
+              storedPendingAttachment.type
+            );
+            attachmentUrl = result.url || null;
+            attachmentType = storedPendingAttachment.type || null;
+            attachmentName = storedPendingAttachment.name || null;
+          } catch (uploadError) {
+            console.error("Upload failed:", uploadError);
+            setText(messageText);
+            alert("Failed to upload attachment. Please try again.");
+            return;
+          } finally {
+            setIsUploading(false);
+          }
+        }
+
+        // Send message (non-blocking)
+        await dispatch(
+          sendMessage({
+            conversationId,
+            text: messageText,
+            receiverId: type === "direct" ? otherUserId : undefined,
+            attachmentUrl: attachmentUrl || null,
+            attachmentType: attachmentType || null,
+            attachmentName: attachmentName || null,
+          })
+        ).unwrap();
+      } catch (error) {
+        console.error("Failed to send message:", error);
+        // Restore input if send fails
+        setText(messageText);
+        if (messageAttachmentUrl) {
+          setUploadedAttachment(messageAttachment);
+        }
+        alert("Failed to send message. Please try again.");
       }
-
-      // Send message (receiverId is optional for group chats)
-      await dispatch(
-        sendMessage({
-          conversationId,
-          text: text.trim(),
-          receiverId: type === "direct" ? otherUserId : undefined,
-          attachmentUrl,
-          attachmentType,
-          attachmentName,
-        })
-      ).unwrap();
-
-      // Reset state
-      setText("");
-      setPendingAttachment(null);
-      setUploadedAttachment(null);
-    } catch (error) {
-      console.error("Failed to send message:", error);
-      // Optional: Show alert to user
-    }
+    })();
   };
 
   const renderMessage = ({ item }: any) => {
     const isMine = item.senderId === currentUserId;
+
+    // Debug log for location messages
+    if (item.type === "location") {
+      console.log("[Conversation] Location message:", {
+        type: item.type,
+        locationData: item.locationData,
+        text: item.text,
+        id: item.id,
+      });
+    }
 
     // For group chats, get sender info from userProfiles
     const senderProfile =
@@ -347,14 +363,71 @@ export default function Conversation() {
             <View>
               <Text style={styles.otherUserName}>{displayName}</Text>
 
-              {/* Poll Message */}
-              {item.type === "poll" && item.pollId ? (
-                <PollMessage
-                  pollId={item.pollId}
-                  conversationId={conversationId}
-                  question={item.text}
-                  isMine={isMine}
-                />
+              {/* Poll Message - Receiver */}
+              {item.type === "poll" && item.pollId && !isMine ? (
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    router.push({
+                      pathname: "/chat/poll-details",
+                      params: { conversationId, pollId: item.pollId, question: item.text }
+                    });
+                  }}
+                >
+                  <View style={styles.pollCardReceiver}>
+                    <Text style={styles.pollQuestionReceiver}>{item.text}</Text>
+                    {item.options?.map((opt: any, index: number) => {
+                      const percent = opt.votes ? Math.round((opt.votes / item.totalVotes) * 100) : 0;
+                      return (
+                        <TouchableOpacity
+                          key={index}
+                          activeOpacity={0.8}
+                          style={styles.pollOptionRow}
+                        >
+                          <View style={styles.pollOptionTextWrapper}>
+                            <Text style={styles.pollOptionTextReceiver}>{opt.text}</Text>
+                            {item.totalVotes > 0 && (
+                              <Text style={styles.pollPercentReceiver}>{percent}%</Text>
+                            )}
+                          </View>
+                          <View style={styles.pollProgressBackground}>
+                            <View
+                              style={[
+                                styles.pollProgressFillReceiver,
+                                { width: `${percent}%` },
+                              ]}
+                            />
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                    <Text style={styles.pollTotalVotesReceiver}>
+                      {item.totalVotes} votes
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ) : item.type === "location" && !isMine && item.locationData ? (
+                <TouchableOpacity
+                  style={styles.locationCardReceiver}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    const { latitude, longitude } = item.locationData || {};
+                    if (latitude && longitude) {
+                      const url = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+                      Linking.openURL(url).catch((err) => {
+                        console.error("[Conversation] Failed to open maps:", err);
+                      });
+                    }
+                  }}
+                >
+                  <View style={styles.locationIconContainerReceiver}>
+                    <Text style={styles.locationIcon}>📍</Text>
+                  </View>
+                  <View style={styles.locationContent}>
+                    <Text style={styles.locationLabel}>Shared Location</Text>
+                    <Text style={styles.locationText}>Tap to open in Maps</Text>
+                  </View>
+                </TouchableOpacity>
               ) : item.type === "contact" && item.contactData ? (
                 <View style={styles.contactCard}>
                   {/* Photo and Name in Row */}
@@ -375,7 +448,7 @@ export default function Conversation() {
                       <Text style={styles.contactName}>{item.contactData.name}</Text>
                     </View>
                   </View>
-                  
+
                   {/* Phone Number Below */}
                   {item.contactData.phoneNumbers && item.contactData.phoneNumbers.length > 0 && (
                     <TouchableOpacity
@@ -393,7 +466,7 @@ export default function Conversation() {
                       </Text>
                     </TouchableOpacity>
                   )}
-                  
+
                   {/* Email Below (if exists) */}
                   {item.contactData.emails && item.contactData.emails.length > 0 && (
                     <TouchableOpacity
@@ -461,14 +534,71 @@ export default function Conversation() {
 
         {isMine && (
           <View style={styles.myMessageWrapper}>
-            {/* Poll Message */}
-            {item.type === "poll" && item.pollId ? (
-              <PollMessage
-                pollId={item.pollId}
-                conversationId={conversationId}
-                question={item.text}
-                isMine={isMine}
-              />
+            {/* Poll Message - Sender */}
+            {item.type === "poll" && item.pollId && isMine ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  router.push({
+                    pathname: "/chat/poll-details",
+                    params: { conversationId, pollId: item.pollId, question: item.text }
+                  });
+                }}
+              >
+                <View style={styles.pollCardSender}>
+                  <Text style={styles.pollQuestionSender}>{item.text}</Text>
+                  {item.options?.map((opt: any, index: number) => {
+                    const percent = opt.votes ? Math.round((opt.votes / item.totalVotes) * 100) : 0;
+                    return (
+                      <TouchableOpacity
+                        key={index}
+                        activeOpacity={0.8}
+                        style={styles.pollOptionRow}
+                      >
+                        <View style={styles.pollOptionTextWrapper}>
+                          <Text style={styles.pollOptionTextSender}>{opt.text}</Text>
+                          {item.totalVotes > 0 && (
+                            <Text style={styles.pollPercentSender}>{percent}%</Text>
+                          )}
+                        </View>
+                        <View style={styles.pollProgressBackgroundSender}>
+                          <View
+                            style={[
+                              styles.pollProgressFillSender,
+                              { width: `${percent}%` },
+                            ]}
+                          />
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <Text style={styles.pollTotalVotesSender}>
+                    {item.totalVotes} votes
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ) : item.type === "location" && isMine && item.locationData ? (
+              <TouchableOpacity
+                style={styles.locationCardSender}
+                activeOpacity={0.85}
+                onPress={() => {
+                  const { latitude, longitude } = item.locationData || {};
+                  if (latitude && longitude) {
+                    const url = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+                    Linking.openURL(url).catch((err) => {
+                      console.error("[Conversation] Failed to open maps:", err);
+                    });
+                  }
+                }}
+              >
+                <View style={styles.locationIconContainerSender}>
+                  <Text style={styles.locationIconSender}>📍</Text>
+                </View>
+                <View style={styles.locationContentSender}>
+                  <Text style={styles.locationLabelSender}>Location</Text>
+                  <Text style={styles.locationTextSender}>Tap to open in Maps</Text>
+                </View>
+              </TouchableOpacity>
             ) : item.type === "contact" && item.contactData ? (
               <View style={styles.contactCard}>
                 {/* Photo and Name in Row */}
@@ -489,7 +619,7 @@ export default function Conversation() {
                     <Text style={styles.contactName}>{item.contactData.name}</Text>
                   </View>
                 </View>
-                
+
                 {/* Phone Number Below */}
                 {item.contactData.phoneNumbers && item.contactData.phoneNumbers.length > 0 && (
                   <TouchableOpacity
@@ -507,7 +637,7 @@ export default function Conversation() {
                     </Text>
                   </TouchableOpacity>
                 )}
-                
+
                 {/* Email Below (if exists) */}
                 {item.contactData.emails && item.contactData.emails.length > 0 && (
                   <TouchableOpacity
@@ -604,42 +734,71 @@ export default function Conversation() {
               />
             </TouchableOpacity>
 
-            <View style={styles.headerAvatar}>
-              <Image
-                source={{
-                  uri:
-                    type === "group"
-                      ? groupPhoto && groupPhoto.trim() !== ""
-                        ? groupPhoto
-                        : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                          groupName
-                        )}&size=120&background=8B4EFF&color=fff`
-                      : otherUserPhoto && otherUserPhoto.trim() !== ""
-                        ? otherUserPhoto
-                        : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                          otherUserName
-                        )}&size=120&background=8B4EFF&color=fff`,
+            {type === "direct" ? (
+              <TouchableOpacity
+                style={styles.headerTapArea}
+                activeOpacity={0.7}
+                onPress={() => {
+                  if (otherUserId) {
+                    router.push({
+                      pathname: "/chat/user-profile",
+                      params: {
+                        userId: otherUserId,
+                        userName: otherUserName,
+                        userPhoto: otherUserPhoto || "",
+                      },
+                    });
+                  }
                 }}
-                style={styles.headerAvatarImage}
-              />
-            </View>
+              >
+                <View style={styles.headerAvatar}>
+                  <Image
+                    source={{
+                      uri:
+                        otherUserPhoto && otherUserPhoto.trim() !== ""
+                          ? otherUserPhoto
+                          : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                            otherUserName
+                          )}&size=120&background=8B4EFF&color=fff`,
+                    }}
+                    style={styles.headerAvatarImage}
+                  />
+                </View>
 
-            <View style={styles.headerInfo}>
-              <Text style={styles.headerName}>
-                {type === "group" ? groupName : otherUserName}
-              </Text>
-              <Text style={styles.activeText}>
-                {type === "group"
-                  ? `${memberIds.length} members`
-                  : "Active now"}
-              </Text>
-            </View>
+                <View style={styles.headerInfo}>
+                  <Text style={styles.headerName}>{otherUserName}</Text>
+                  <Text style={styles.activeText}>Active now</Text>
+                </View>
+              </TouchableOpacity>
+            ) : (
+              <>
+                <View style={styles.headerAvatar}>
+                  <Image
+                    source={{
+                      uri:
+                        groupPhoto && groupPhoto.trim() !== ""
+                          ? groupPhoto
+                          : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                            groupName
+                          )}&size=120&background=8B4EFF&color=fff`,
+                    }}
+                    style={styles.headerAvatarImage}
+                  />
+                </View>
+
+                <View style={styles.headerInfo}>
+                  <Text style={styles.headerName}>{groupName}</Text>
+                  <Text style={styles.activeText}>{`${memberIds.length} members`}</Text>
+                </View>
+              </>
+            )}
           </View>
 
           {/* Messages List */}
           <FlatList
             data={messages}
             renderItem={renderMessage}
+            inverted
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.messagesList}
             showsVerticalScrollIndicator={false}
@@ -669,6 +828,7 @@ export default function Conversation() {
             styles.inputContainer,
             isInputFocused && styles.inputContainerFocused,
             pendingAttachment ? styles.inputContainerWithPreview : null,
+            { paddingBottom: isInputFocused ? 20 : Math.max(insets.bottom, 20) }
           ]}
         >
           {/* Attachment Preview Area */}
@@ -816,6 +976,11 @@ const styles = StyleSheet.create({
     tintColor: "#000E08",
     resizeMode: "contain",
   },
+  headerTapArea: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+  },
   headerAvatar: {
     width: 44,
     height: 44,
@@ -944,37 +1109,38 @@ const styles = StyleSheet.create({
 
   // Input Container
   inputContainer: {
-    height: 90,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    paddingHorizontal: 20,
     backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
     borderTopColor: "#EEFAF8",
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 10,
+    paddingTop: 10,
   },
   inputContainerFocused: {
-    height: 80,
     paddingTop: 20,
     paddingBottom: 20,
   },
   iconButton: {
     padding: 8,
+    paddingTop: 20
   },
   inputIcon: {
     width: 24,
     height: 24,
     resizeMode: "contain",
+
+    paddingTop: 20
   },
   inputWrapper: {
-    width: 236,
+    width: 216,
     height: 40,
     backgroundColor: "#F5F5F5",
     borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
+
+    marginTop: 20,
     paddingHorizontal: 16,
   },
   input: {
@@ -1000,9 +1166,10 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#43116A",
     justifyContent: "center",
-
     alignItems: "center",
     marginLeft: 4,
+
+    marginTop: 20
   },
   sendIcon: {
     width: 18,
@@ -1171,5 +1338,235 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#43116A",
     fontWeight: "400",
+  },
+
+
+  // RECEIVER LOCATION (LEFT)
+
+  locationCardReceiver: {
+    backgroundColor: "#F2F7FB",
+    borderRadius: 18,
+    padding: 16,
+    maxWidth: 250,
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: 6,
+    marginLeft: 4,
+    // Busy visual depth
+    borderWidth: 1,
+    borderColor: "rgba(67,17,106,0.15)",
+    shadowColor: "#43116A",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  locationIconContainerReceiver: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: "#43116A",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 14,
+    shadowColor: "#43116A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  locationIcon: {
+    fontSize: 28,
+    color: "#FFFFFF",
+  },
+  locationContent: {
+    flex: 1,
+  },
+  locationLabel: {
+    fontFamily: "Cairo_600SemiBold",
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#000E08",
+    marginBottom: 4,
+  },
+  locationText: {
+    fontFamily: "Circular Std",
+    fontSize: 14,
+    color: "#43116A",
+    opacity: 0.85,
+  },
+
+
+  // SENDER LOCATION (RIGHT)
+
+  locationCardSender: {
+    backgroundColor: "#43116A",
+    borderRadius: 18,
+    padding: 16,
+    maxWidth: 250,
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-end",
+    marginVertical: 6,
+    marginRight: 4,
+    // Busy luxury effect
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
+  },
+  locationIconContainerSender: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 14,
+  },
+  locationIconSender: {
+    fontSize: 28,
+    color: "#43116A",
+  },
+  locationContentSender: {
+    flex: 1,
+  },
+  locationLabelSender: {
+    fontFamily: "Cairo_600SemiBold",
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    marginBottom: 4,
+  },
+  locationTextSender: {
+    fontFamily: "Circular Std",
+    fontSize: 14,
+    color: "#FFFFFF",
+    opacity: 0.85,
+  },
+
+  // ======================================
+  // POLL — RECEIVER (LEFT)
+  // ======================================
+  pollCardReceiver: {
+    backgroundColor: "#F2F7FB",
+    borderRadius: 16,
+    padding: 14,
+    maxWidth: "85%",
+    marginVertical: 6,
+    borderWidth: 1,
+    borderColor: "rgba(67,17,106,0.12)",
+    shadowColor: "#43116A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  pollQuestionReceiver: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#000E08",
+    marginBottom: 10,
+    fontFamily: "Cairo_600SemiBold",
+  },
+  pollOptionRow: {
+    marginBottom: 10,
+  },
+  pollOptionTextWrapper: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 4,
+  },
+  pollOptionTextReceiver: {
+    fontSize: 14,
+    color: "#000E08",
+    fontWeight: "500",
+    fontFamily: "Circular Std",
+    flex: 1,
+  },
+  pollPercentReceiver: {
+    fontSize: 13,
+    color: "#43116A",
+    fontFamily: "Circular Std",
+    fontWeight: "600",
+    marginLeft: 8,
+  },
+  pollProgressBackground: {
+    height: 8,
+    backgroundColor: "#E0D5EC",
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  pollProgressFillReceiver: {
+    height: "100%",
+    backgroundColor: "#43116A",
+    borderRadius: 10,
+  },
+  pollTotalVotesReceiver: {
+    fontSize: 12,
+    color: "#6A5D7B",
+    marginTop: 4,
+    textAlign: "right",
+    fontFamily: "Circular Std",
+  },
+
+  // ======================================
+  // POLL — SENDER (RIGHT)
+  // ======================================
+  pollCardSender: {
+    backgroundColor: "#43116A",
+    borderRadius: 16,
+    padding: 14,
+    maxWidth: "85%",
+    alignSelf: "flex-end",
+    marginVertical: 6,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  pollQuestionSender: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    marginBottom: 10,
+    fontFamily: "Cairo_600SemiBold",
+  },
+  pollOptionTextSender: {
+    fontSize: 14,
+    color: "#FFFFFF",
+    fontWeight: "500",
+    fontFamily: "Circular Std",
+    flex: 1,
+  },
+  pollPercentSender: {
+    fontSize: 13,
+    color: "#FFFFFF",
+    opacity: 0.9,
+    fontFamily: "Circular Std",
+    fontWeight: "600",
+    marginLeft: 8,
+  },
+  pollProgressBackgroundSender: {
+    height: 8,
+    backgroundColor: "rgba(255,255,255,0.3)",
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  pollProgressFillSender: {
+    height: "100%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
+  },
+  pollTotalVotesSender: {
+    fontSize: 12,
+    color: "rgba(255,255,255,0.8)",
+    marginTop: 4,
+    textAlign: "right",
+    fontFamily: "Circular Std",
   },
 });

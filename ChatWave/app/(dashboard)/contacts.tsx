@@ -1,6 +1,7 @@
 import SearchContactsScreen from "@/components/SearchContactScreen";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { fetchContacts } from "@/store/slices/contactSlice";
+import { Cairo_500Medium, Cairo_600SemiBold, useFonts } from '@expo-google-fonts/cairo';
 import React, { useEffect } from "react";
 import {
   Image,
@@ -16,12 +17,31 @@ import { User } from "@/store/slices/authSlice";
 import { createConversation } from "@/store/slices/chatPreviewsSlice";
 import { useRouter } from "expo-router";
 
+// Helper function to get initials from name (e.g., "Muhammad Noman" → "MN")
+const getInitials = (name: string): string => {
+  if (!name) return "U";
+  const words = name.trim().split(/\s+/);
+  if (words.length === 0) return "U";
+  if (words.length === 1) {
+    return words[0].charAt(0).toUpperCase();
+  }
+  // Return first letter of first and last word
+  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
+};
+
 export default function Contacts() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { list } = useAppSelector((state) => state.contacts);
   const [showSearch, setShowSearch] = React.useState(false);
 
+  
+     const [fontsLoaded] = useFonts({
+      Cairo_500Medium,
+      Cairo_600SemiBold,
+    });
+  
+    
   useEffect(() => {
     dispatch(fetchContacts());
   }, [dispatch]);
@@ -90,29 +110,40 @@ export default function Contacts() {
 
       {/* White Card - Full Height */}
       <View style={styles.whiteCard}>
-        <Text style={styles.myContactLabel}>My Contacts</Text>
+        <Text style={styles.myContactLabel}>My Contact</Text>
 
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.uid}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              onPress={() => handleUserPress(item)}
-              activeOpacity={0.7}
-              style={styles.userRow}
-            >
-              <Image
-                source={{ uri: item.photoURL || "https://via.placeholder.com/60" }}
-                style={styles.avatar}
-              />
-              <View style={styles.userInfo}>
-                <Text style={styles.userName}>{item.userName}</Text>
-                <Text style={styles.status}>
-                  {item.bio || "Hey there! I am using ChatWave"}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          )}
+          renderItem={({ item }) => {
+            const hasPhoto = item.photoURL && item.photoURL.trim() !== "";
+            const initials = getInitials(item.userName);
+            
+            return (
+              <TouchableOpacity
+                onPress={() => handleUserPress(item)}
+                activeOpacity={0.7}
+                style={styles.userRow}
+              >
+                {hasPhoto ? (
+                  <Image
+                    source={{ uri: item.photoURL }}
+                    style={styles.avatar}
+                  />
+                ) : (
+                  <View style={styles.avatarPlaceholder}>
+                    <Text style={styles.avatarInitials}>{initials}</Text>
+                  </View>
+                )}
+                <View style={styles.userInfo}>
+                  <Text style={styles.userName}>{item.userName}</Text>
+                  <Text style={styles.status}>
+                    {item.bio || "Hey there! I am using ChatWave"}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
           renderSectionHeader={({ section }) => (
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionLetter}>{section.title}</Text>
@@ -133,13 +164,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#000",
   },
   header: {
-    height: 130,
+    height: 135,
     backgroundColor: "#000",
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 24,
-    paddingTop: 40,
+    marginTop: 20,
   },
   iconCircle: {
     width: 44,
@@ -158,31 +189,36 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: "#fff",
     fontSize: 20,
-    fontWeight: "600",
+    fontFamily:"Cairo_500Medium",
+    fontWeight: "bold",
+    lineHeight:20
   },
   whiteCard: {
     flex: 1,
     backgroundColor: "#fff",
-    borderTopLeftRadius: 34,
-    borderTopRightRadius: 34,
+    borderTopLeftRadius: 40,
+    borderTopRightRadius: 40,
   },
   myContactLabel: {
     paddingHorizontal: 24,
-    paddingVertical: 16,
-    fontSize: 13,
-    color: "#888",
-    fontWeight: "600",
+    paddingVertical: 24,
+    fontSize: 16,
+    color: "#000E08",
+    fontFamily:'Cairo_500Medium',
+    fontWeight: "bold",
     textTransform: "uppercase",
   },
   sectionHeader: {
     paddingHorizontal: 24,
     paddingVertical: 8,
-    backgroundColor: "#f5f5f5",
+    
   },
   sectionLetter: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "bold",
-    color: "#666",
+    fontFamily:'Cairo_500Medium',
+    color: "#000E08",
+    lineHeight:16
   },
   userRow: {
     flexDirection: "row",
@@ -191,22 +227,40 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   avatar: {
-    width: 48,
-    height: 48,
+    width: 52,
+    height: 52,
     borderRadius: 24,
     marginRight: 16,
+  },
+  avatarPlaceholder: {
+    width: 52,
+    height: 52,
+    borderRadius: 24,
+    marginRight: 16,
+    backgroundColor: "#8B4EFF",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  avatarInitials: {
+    fontSize: 18,
+    fontFamily: "Cairo_600SemiBold",
+    fontWeight: "bold",
+    color: "#FFFFFF",
   },
   userInfo: {
     flex: 1,
   },
   userName: {
-    fontSize: 17,
-    fontWeight: "500",
-    color: "#000",
+    fontSize: 18,
+    lineHeight:18,
+    fontFamily:'Cairo_500Medium',
+    fontWeight: "bold",
+    color: "#000E08",
   },
   status: {
-    fontSize: 14,
-    color: "#666",
-    marginTop: 2,
+    fontSize: 12,
+    lineHeight:12,
+    color:"#797C7B",
+    marginTop: 5,
   },
 });

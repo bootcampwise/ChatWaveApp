@@ -2,7 +2,6 @@ import { db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { doLogout, setUser } from "@/store/slices/authSlice";
 import { Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
-import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { doc, setDoc } from "firebase/firestore";
@@ -19,12 +18,12 @@ export default function Settings() {
   if (!fontsLoaded) return null;
 
   const menuItems = [
-    { icon: "key-outline", title: "Account", subtitle: "Privacy, security, change number" },
-    { icon: "chatbubble-outline", title: "Chat", subtitle: "Chat history, theme, wallpapers" },
-    { icon: "notifications-outline", title: "Notifications", subtitle: "Messages, groups and others" },
-    { icon: "help-circle-outline", title: "Help", subtitle: "Help center, contact us, privacy policy" },
-    { icon: "cloud-outline", title: "Storage and data", subtitle: "Network usage, storage usage" },
-    { icon: "people-outline", title: "Invite a friend" },
+    { image: require("../../assets/images/account.png"), title: "Account", subtitle: "Privacy, security, change number", route: "/accountSettings" },
+    { image: require("../../assets/images/Message.png"), title: "Chat", subtitle: "Chat history, theme, wallpapers", route: null },
+    { image: require("../../assets/images/Notification.png"), title: "Notifications", subtitle: "Messages, groups and others", route: null },
+    { image: require("../../assets/images/Help.png"), title: "Help", subtitle: "Help center, contact us, privacy policy", route: null },
+    { image: require("../../assets/images/Data.png"), title: "Storage and data", subtitle: "Network usage, storage usage", route: null },
+    { image: require("../../assets/images/friend.png"), title: "Invite a friend", route: null },
   ];
 
   const handleProfileUpload = async () => {
@@ -98,7 +97,10 @@ export default function Settings() {
       <SafeAreaView style={styles.headerSafeArea}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={28} color="white" />
+            <Image
+              source={require("../../assets/images/arrow.png")}
+              style={styles.backIcon}
+            />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Settings</Text>
           <View style={{ width: 50 }} />
@@ -118,7 +120,10 @@ export default function Settings() {
               <Text style={styles.userStatus}>Tap to change profile picture</Text>
             </View>
             <View style={styles.rightIcons}>
-              <Ionicons name="qr-code-outline" size={24} color="#777" />
+              <Image
+                source={require("../../assets/images/qrcode.png")}
+                style={styles.qrIcon}
+              />
             </View>
           </TouchableOpacity>
             <TouchableOpacity onPress={()=>dispatch(doLogout())} >
@@ -126,8 +131,24 @@ export default function Settings() {
           {/* Menu Items */}
           <View style={styles.menuContainer}>
             {menuItems.map((item, index) => (
-              <TouchableOpacity key={index} style={styles.menuItem}>
-                <Ionicons name={item.icon as any} size={24} color="#777" />
+              <TouchableOpacity
+                key={index}
+                style={styles.menuItem}
+                onPress={() => {
+                  if (item.route) {
+                    router.push({
+                      pathname: item.route as any,
+                    });
+                  }
+                }}
+              >
+                <View style={styles.iconContainer}>
+                  <Image
+                    source={item.image}
+                    style={styles.menuIcon}
+                    resizeMode="contain"
+                  />
+                </View>
                 <View style={styles.menuTextContainer}>
                   <Text style={styles.menuTitle}>{item.title}</Text>
                   {item.subtitle && <Text style={styles.menuSubtitle}>{item.subtitle}</Text>}
@@ -146,6 +167,7 @@ const styles = StyleSheet.create({
   headerSafeArea: { backgroundColor: "#000" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 30, position: "relative" },
   backButton: { position: "absolute", top: 28, left: 8 },
+  backIcon: { width: 20, height: 20, tintColor: "#FFFFFF", resizeMode: "contain" },
   headerTitle: { fontSize: 20, lineHeight: 20, fontFamily: "Cairo_500Medium", fontWeight: "bold", color: "#fff" },
   whiteCard: { flex: 1, backgroundColor: "#fff", borderTopLeftRadius: 40, borderTopRightRadius: 40, overflow: "hidden", marginTop: 10 },
   userCard: { flexDirection: "row", alignItems: "center", paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24, backgroundColor: "#fff" },
@@ -154,9 +176,28 @@ const styles = StyleSheet.create({
   userName: { fontSize: 18, fontWeight: "600", color: "#111" },
   userStatus: { fontSize: 14, color: "#666", marginTop: 4 },
   rightIcons: { flexDirection: "row", alignItems: "center" },
+  qrIcon: { width: 24, height: 24 },
   menuContainer: { paddingTop: 8 },
   menuItem: { flexDirection: "row", alignItems: "center", paddingHorizontal: 24, paddingVertical: 16 },
+  iconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#F2F8F7",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  menuIcon: {
+    width: 24,
+    height: 24,
+  },
   menuTextContainer: { marginLeft: 20, flex: 1 },
-  menuTitle: { fontSize: 16, fontWeight: "500", color: "#111" },
+  menuTitle: {
+    fontFamily: "Caros",
+    fontSize: 16,
+    fontWeight: "500",
+    lineHeight: 16,
+    color: "#000E08",
+  },
   menuSubtitle: { fontSize: 13, color: "#888", marginTop: 2 },
 });

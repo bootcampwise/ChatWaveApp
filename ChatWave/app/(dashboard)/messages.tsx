@@ -2,16 +2,19 @@ import TypingDots from "@/components/ui/TypingDots";
 import { auth } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { listenToInbox, listenToTypingForPreview } from "@/store/slices/chatPreviewsSlice";
+import { Cairo_500Medium, Cairo_600SemiBold, useFonts } from '@expo-google-fonts/cairo';
 import { useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import {
-    FlatList,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Animated,
+  FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -24,28 +27,118 @@ const mockStatuses = [
   { id: "5", name: "Max", image: "https://randomuser.me/api/portraits/men/86.jpg", hasStory: true },
 ];
 
-// Helper function to format the timestamp (e.g., "10:30 AM" or "Yesterday")
+// Helper function to format the timestamp (e.g., "2 min ago" or "Yesterday")
 const formatTime = (isoString: string | null): string => {
   if (!isoString) return "";
   try {
     const date = new Date(isoString);
     const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
 
-    if (date.toDateString() === now.toDateString()) {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (diffMins < 1) {
+      return "Just now";
+    } else if (diffMins < 60) {
+      return `${diffMins} min ago`;
+    } else if (diffHours < 24) {
+      return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    } else if (diffDays === 1) {
+      return "Yesterday";
+    } else if (diffDays < 7) {
+      return `${diffDays} days ago`;
+    } else {
+      return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
     }
-    // Simple date format for older messages
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
   } catch {
     return "";
   }
 };
 
+// Beautiful Skeleton Loader Component
+const SkeletonLoader = () => {
+  const shimmerAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimmerAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shimmerAnim, {
+          toValue: 0,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, [shimmerAnim]);
+
+  const opacity = shimmerAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.3, 0.7],
+  });
+
+  return (
+    <View style={styles.skeletonContainer}>
+      {[1, 2, 3, 4, 5].map((item) => (
+        <View key={item} style={styles.skeletonRow}>
+          {/* Avatar skeleton */}
+          <Animated.View
+            style={[
+              styles.skeletonAvatar,
+              { opacity }
+            ]}
+          />
+          
+          {/* Content skeleton */}
+          <View style={styles.skeletonContent}>
+            <Animated.View
+              style={[
+                styles.skeletonLine,
+                styles.skeletonTitle,
+                { opacity }
+              ]}
+            />
+            <Animated.View
+              style={[
+                styles.skeletonLine,
+                styles.skeletonSubtitle,
+                { opacity }
+              ]}
+            />
+          </View>
+          
+          {/* Time skeleton */}
+          <View style={styles.skeletonTimeContainer}>
+            <Animated.View
+              style={[
+                styles.skeletonTime,
+                { opacity }
+              ]}
+            />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+};
+
 export default function Messages() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  // We use `previews` from the chatPreview slice to power the inbox list
-  const { previews } = useAppSelector((state) => state.chatPreview);
+
+   const [fontsLoaded] = useFonts({
+    Cairo_500Medium,
+    Cairo_600SemiBold,
+  });
+
+  // We use `previews` and `loading` from the chatPreview slice to power the inbox list
+  const { previews, loading } = useAppSelector((state) => state.chatPreview);
+  const currentUser = useAppSelector((state) => state.auth.user);
   const currentUserId = auth.currentUser?.uid;
 
   // 1. LISTENING TO INBOX
@@ -107,40 +200,63 @@ export default function Messages() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* HEADER */}
-      <View style={styles.header}>
-        <TouchableOpacity>
-          <Image source={require("../../assets/images/search.png")} style={styles.searchIcon} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Home</Text>
-        <Image
-          source={{ uri: auth.currentUser?.photoURL || "https://via.placeholder.com/60" }}
-          style={styles.profilePic}
-        />
-      </View>
+      {/* BLACK SECTION (Header + Status) */}
+      <View style={styles.blackSection}>
+        {/* HEADER */}
+        <View style={styles.headerContainer}>
+          <TouchableOpacity style={styles.searchButton}>
+            <Image source={require("../../assets/images/search.png")} style={styles.searchIcon} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Home</Text>
+          <View style={styles.profilePicContainer}>
+            <Image
+              source={{ 
+                uri: (currentUser?.photoURL && currentUser.photoURL.trim() !== "")
+                  ? currentUser.photoURL
+                  : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      currentUser?.userName || "User"
+                    )}&size=44&background=8B4EFF&color=fff&bold=true`
+              }}
+              style={styles.profilePic}
+            />
+          </View>
+        </View>
 
-      {/* STATUS BAR */}
-      <View style={styles.statusBar}>
-        <ScrollView horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.statusScroll}>
-          {mockStatuses.map((item) => (
-            <TouchableOpacity key={item.id} style={styles.statusItem}>
-              <View style={styles.ring}>
-                {item.hasStory && <View style={styles.purpleRing} />}
-                <Image source={{ uri: item.image }} style={styles.statusImage} />
-              </View>
-              <Text style={styles.statusName} numberOfLines={1}>
-                {item.name}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        {/* STATUS BAR */}
+        <View style={styles.statusBar}>
+          <ScrollView 
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.statusScrollContent}
+          >
+            {mockStatuses.map((item) => (
+              <TouchableOpacity key={item.id} style={styles.statusItem}>
+                <View style={styles.statusPhotoContainer}>
+                  {item.hasStory && <View style={styles.purpleRing} />}
+                  <Image source={{ uri: item.image }} style={styles.statusImage} />
+                </View>
+                <Text style={styles.statusName} numberOfLines={1}>
+                  {item.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
       </View>
 
       {/* CHAT LIST */}
       <View style={styles.chatContainer}>
-        {previews.length === 0 ? (
+        {!fontsLoaded ? (
+          // Wait for fonts to load before rendering
+          <View style={styles.emptyContainer}>
+            <ActivityIndicator size="large" color="#8B4EFF" />
+            <Text style={styles.emptyText}>Loading...</Text>
+          </View>
+        ) : loading && previews.length === 0 ? (
+          // Show beautiful skeleton loader while fetching messages
+          <SkeletonLoader />
+        ) : previews.length === 0 ? (
+          // Show empty state only when not loading and no messages
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>No messages yet</Text>
             <Text style={styles.emptySub}>Start a conversation!</Text>
@@ -163,17 +279,6 @@ export default function Messages() {
               // Check if anyone is typing
               const typingUsers = item.typingUsers || [];
               const isTyping = typingUsers.length > 0;
-              
-              // Debug log to see what data we have
-              console.log('[Messages] Rendering chat:', {
-                conversationId: item.conversationId,
-                type: item.type,
-                displayName,
-                displayPhoto,
-                hasPhoto: !!displayPhoto,
-                isTyping,
-                typingCount: typingUsers.length
-              });
 
               return (
                 <TouchableOpacity 
@@ -251,61 +356,180 @@ export default function Messages() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#000" },
-  header: {
-    height: 100,
+
+  // Increased top padding so header items have more margin from top
+  blackSection: {
+    height: 257,
     backgroundColor: "#000",
+    paddingTop: 30,  
+    paddingHorizontal:24,
+    
+  },
+
+  headerContainer: {
+    width: 327,
+    height: 44,
+    alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 10,
   },
-  searchIcon: { width: 24, height: 24, tintColor: "#999" },
-  title: { color: "#fff", fontSize: 22, fontWeight: "600" },
-  profilePic: { width: 40, height: 40, borderRadius: 20 },
-
-  statusBar: { 
-    paddingVertical: 16, 
-    backgroundColor: "#000",
-    paddingTop: 8,
-    paddingBottom: 12,
-  },
-  statusScroll: { paddingHorizontal: 16 },
-  statusItem: { alignItems: "center", marginRight: 20, width: 80 },
-
-  ring: { 
-    position: "relative",
-    width: 64,
-    height: 64,
+  searchButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.06)",
     justifyContent: "center",
     alignItems: "center",
   },
+  searchIcon: { 
+    width: 18, 
+    height: 18, 
+    tintColor: "#fff"
+  },
+  title: { 
+    fontFamily: "Cairo_500Medium",
+    color: "#fff", 
+    fontSize: 20,
+    fontWeight: "bold",
+    fontStyle: "normal",
+    lineHeight: 20,
+    letterSpacing: 0,
+    textAlign: "center",
+    position: "absolute",
+    top: 8,
+    left: 0,
+    right: 0,
+  },
+  profilePicContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    overflow: "hidden",
+  },
+  profilePic: { 
+    width: 44, 
+    height: 44, 
+    borderRadius: 22,
+  },
+
+  statusBar: { 
+    width: 359,
+    height: 92,
+    marginTop:40 
+  
+  },
+  statusScrollContent: { 
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    alignItems: "flex-start",
+  },
+  statusItem: { 
+    alignItems: "center", 
+    marginRight: 16,
+    width: 64,
+    
+  },
+
+  statusPhotoContainer: { 
+    position: "relative",
+    width: 58,
+    height: 58,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  // Ring sits behind the avatar and is slightly larger than the image
   purpleRing: {
     position: "absolute",
-    top: -4,
-    left: -4,
-    right: -4,
-    bottom: -4,
-    borderRadius: 38,
+    top: -6,
+    left: -6,
+    right: -6,
+    bottom: -6,
+    borderRadius: 36,
     borderWidth: 3,
     borderColor: "#8B4EFF",
-    zIndex: 1,
+    zIndex: 0, 
   },
-  statusImage: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: "#000" },
-  statusName: { color: "#ccc", fontSize: 12, marginTop: 6, maxWidth: 70 },
+
+  statusImage: { 
+    width: 58, 
+    height: 58, 
+    borderRadius: 29,   
+    zIndex: 1,
+  
+  },
+  statusName: { 
+    color: "#ccc", 
+    fontSize: 14,
+    fontFamily:"Cairo_500Medium",
+    fontWeight:'bold', 
+    marginTop: 4,
+    textAlign: "center",
+    width: 64,
+  },
 
   chatContainer: {
     flex: 1,
     backgroundColor: "#fff",
     borderTopLeftRadius: 34,
     borderTopRightRadius: 34,
-    paddingTop: 8,
+    marginTop: -20,
+    paddingTop: 28,
     overflow: "hidden",
   },
 
   emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-  emptyText: { fontSize: 18, color: "#999", fontWeight: "600" },
+  emptyText: { fontSize: 18, color: "#999", fontWeight: "600", marginTop: 12 },
   emptySub: { fontSize: 14, color: "#aaa", marginTop: 8 },
+
+  // Skeleton Loader Styles
+  skeletonContainer: {
+    flex: 1,
+    paddingTop: 8,
+  },
+  skeletonRow: {
+    flexDirection: "row",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    alignItems: "center",
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#eee",
+  },
+  skeletonAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#E0E0E0",
+  },
+  skeletonContent: {
+    flex: 1,
+    marginLeft: 16,
+    justifyContent: "center",
+  },
+  skeletonLine: {
+    backgroundColor: "#E0E0E0",
+    borderRadius: 4,
+    marginBottom: 8,
+  },
+  skeletonTitle: {
+    width: "60%",
+    height: 16,
+  },
+  skeletonSubtitle: {
+    width: "80%",
+    height: 12,
+    marginBottom: 0,
+  },
+  skeletonTimeContainer: {
+    alignItems: "flex-end",
+  },
+  skeletonTime: {
+    width: 50,
+    height: 12,
+    backgroundColor: "#E0E0E0",
+    borderRadius: 4,
+  },
 
   chatRow: {
     flexDirection: "row",

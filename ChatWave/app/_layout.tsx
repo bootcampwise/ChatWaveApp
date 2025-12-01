@@ -20,6 +20,7 @@ export default function RootLayout() {
      
       webClientId: process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID,
     });
+    console.log("webClientid" ,process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID )
   }, []);
 
   return (

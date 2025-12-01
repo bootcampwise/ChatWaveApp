@@ -2,21 +2,21 @@ import { useAppDispatch } from "@/hooks/redux";
 import { useChatMedia } from "@/hooks/useChatMedia";
 import { sendContact } from "@/store/slices/messagesSlice";
 import {
-    Cairo_500Medium,
-    Cairo_600SemiBold,
-    useFonts,
+  Cairo_500Medium,
+  Cairo_600SemiBold,
+  useFonts,
 } from "@expo-google-fonts/cairo";
 import * as Contacts from "expo-contacts";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    FlatList,
-    Image,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  FlatList,
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 

@@ -1,4 +1,6 @@
+import { useAppDispatch } from "@/hooks/redux";
 import { useChatMedia } from "@/hooks/useChatMedia";
+import { sendLocation } from "@/store/slices/messagesSlice";
 import {
   Cairo_500Medium,
   Cairo_600SemiBold,
@@ -57,6 +59,7 @@ export default function ShareContentModal({
   } = useChatMedia();
 
   const router = useRouter();
+  const dispatch = useAppDispatch();
 
   if (!fontsLoaded) return null;
 
@@ -112,10 +115,26 @@ export default function ShareContentModal({
 
   const handleLocation = async () => {
     onClose();
-    const location = await getLocation();
-    if (location) {
-      console.log("Location:", location.coords);
-      // Send location message
+    try {
+      const location = await getLocation();
+      if (location) {
+        const locationData = {
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude,
+        };
+
+        // Send location immediately
+        await dispatch(
+          sendLocation({
+            conversationId,
+            locationData,
+            receiverId: type === "direct" ? otherUserId : undefined,
+          })
+        ).unwrap();
+      }
+    } catch (error) {
+      console.error("Failed to send location:", error);
+      Alert.alert("Error", "Failed to share location. Please try again.");
     }
   };
 

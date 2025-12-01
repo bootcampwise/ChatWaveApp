@@ -7,20 +7,20 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Dimensions,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Dimensions,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import Animated, {
-    Easing,
-    useAnimatedStyle,
-    useSharedValue,
-    withTiming,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -32,6 +32,7 @@ type PollOption = {
 type PollData = {
   question: string;
   options: Record<string, PollOption>;
+  optionOrder?: string[]; // Array of option IDs in creation order
   creatorId: string;
   totalVotes: number;
   isActive: boolean;
@@ -59,17 +60,25 @@ const PollOptionItem = ({
   onPress: () => void;
 }) => {
   const voteCount = option.votes.length;
+  // Calculate percentage: ensure we use the actual totalVotes from poll data
+  // If totalVotes is 0 or invalid, percentage should be 0
+  // If there's only 1 vote total and this option has it, it should be 100%
   const percentage =
-    totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
+    totalVotes > 0 && voteCount > 0
+      ? Math.round((voteCount / totalVotes) * 100)
+      : 0;
+
+  // Ensure percentage doesn't exceed 100% (safety check)
+  const finalPercentage = Math.min(100, Math.max(0, percentage));
 
   const widthValue = useSharedValue(0);
 
   useEffect(() => {
-    widthValue.value = withTiming(percentage, {
+    widthValue.value = withTiming(finalPercentage, {
       duration: 500,
       easing: Easing.out(Easing.quad),
     });
-  }, [percentage]);
+  }, [finalPercentage]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     width: `${widthValue.value}%`,
@@ -111,7 +120,7 @@ const PollOptionItem = ({
                 isSelected && styles.percentageTextSelected,
               ]}
             >
-              {percentage}% ({voteCount} votes)
+              {finalPercentage}% ({voteCount} votes)
             </Text>
           )}
         </View>
@@ -283,7 +292,20 @@ export default function PollDetailsPage() {
       </SafeAreaView>
     );
 
-  const optionKeys = Object.keys(pollData.options);
+  // Get option keys in the correct order (use optionOrder if available, otherwise sort by order field)
+  let optionKeys: string[];
+  if ((pollData as any).optionOrder && Array.isArray((pollData as any).optionOrder)) {
+    // Use stored order array
+    optionKeys = (pollData as any).optionOrder.filter((key: string) => pollData.options[key]);
+  } else {
+    // Fallback: sort by order field if it exists, otherwise use Object.keys (not guaranteed order)
+    optionKeys = Object.keys(pollData.options).sort((a, b) => {
+      const orderA = (pollData.options[a] as any).order ?? 999;
+      const orderB = (pollData.options[b] as any).order ?? 999;
+      return orderA - orderB;
+    });
+  }
+
   const allVoters = optionKeys.flatMap((key) => pollData.options[key].votes);
   const uniqueVoters = Array.from(new Set(allVoters));
 
@@ -306,21 +328,21 @@ export default function PollDetailsPage() {
         <Text style={styles.question}>{pollData.question}</Text>
 
         <View style={styles.optionsContainer}>
-       {optionKeys.map((key) => {
-  const option = pollData.options[key];
-  const isSelected = votedOptionKey === key;
+          {optionKeys.map((key) => {
+            const option = pollData.options[key];
+            const isSelected = votedOptionKey === key;
 
-  return (
-    <PollOptionItem
-      key={key}            
-      optionKey={key}      
-      option={option}      
-      totalVotes={pollData.totalVotes}
-      isSelected={isSelected}
-      onPress={() => handleVote(key)}
-    />
-  );
-})}
+            return (
+              <PollOptionItem
+                key={key}
+                optionKey={key}
+                option={option}
+                totalVotes={pollData.totalVotes}
+                isSelected={isSelected}
+                onPress={() => handleVote(key)}
+              />
+            );
+          })}
 
         </View>
 

@@ -1,8 +1,10 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { initializeApp } from "firebase/app";
-import * as firebaseAuth from "firebase/auth"; // ← Import the whole module
-import { getFirestore } from "firebase/firestore";
+import * as firebaseAuth from "firebase/auth";
+
+
+import { initializeFirestore } from "firebase/firestore";
 
 // Your Firebase config
 const firebaseConfig = {
@@ -14,6 +16,7 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
+console.log("firebse config" , firebaseConfig)
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
@@ -25,8 +28,11 @@ const auth = firebaseAuth.initializeAuth(app, {
   persistence: getReactNativePersistence(AsyncStorage),
 });
 
-// Initialize Firestore
-const db = getFirestore(app);
+// const db = getFirestore(app);
+const db = initializeFirestore(app ,{
+  experimentalAutoDetectLongPolling: true
+})
+// export const db = getFirestore(a)
 
 export { app, auth, db };
 

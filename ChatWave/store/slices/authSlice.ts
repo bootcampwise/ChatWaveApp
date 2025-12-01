@@ -14,6 +14,9 @@ export interface User {
   userName: string;
   email: string;
   photoURL?: string | null;
+  phoneNumber?: string | null;
+  address?: string | null;
+  bio?: string | null;
   createdAt?: any;
 }
 
@@ -125,6 +128,44 @@ export const doLogout = createAsyncThunk(
   }
 );
 
+export interface UpdateProfileData {
+  userName?: string;
+  phoneNumber?: string | null;
+  address?: string | null;
+  bio?: string | null;
+}
+
+export const updateProfile = createAsyncThunk(
+  "auth/updateProfile",
+  async (
+    { userId, profileData }: { userId: string; profileData: UpdateProfileData },
+    { rejectWithValue, getState }
+  ) => {
+    try {
+      const auth = getAuth();
+      const currentUser = auth.currentUser;
+      if (!currentUser || currentUser.uid !== userId) {
+        throw new Error("Unauthorized");
+      }
+
+      // Update Firestore
+      const userRef = doc(db, "users", userId);
+      await setDoc(userRef, profileData, { merge: true });
+
+      // Fetch updated user data
+      const userDoc = await getDoc(userRef);
+      if (!userDoc.exists()) {
+        throw new Error("User not found after update");
+      }
+
+      const updatedUser = userDoc.data() as User;
+      return updatedUser;
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message : "Failed to update profile");
+    }
+  }
+);
+
 // Slice
 const authSlice = createSlice({
   name: "auth",
@@ -180,6 +221,24 @@ const authSlice = createSlice({
       state.isLoggedIn = false;
       state.user = null;
       state.isLoading = false;
+    });
+
+    // Update Profile
+    builder.addCase(updateProfile.pending, (state) => {
+      state.isLoading = true;
+      state.isError = false;
+      state.errorMessage = null;
+    });
+    builder.addCase(updateProfile.fulfilled, (state, action) => {
+      state.isLoading = false;
+      state.user = action.payload;
+      state.isError = false;
+      state.errorMessage = null;
+    });
+    builder.addCase(updateProfile.rejected, (state, action) => {
+      state.isLoading = false;
+      state.isError = true;
+      state.errorMessage = action.payload as string;
     });
   },
 });

@@ -1,21 +1,21 @@
 import { auth, db } from "@/firebase/firebase";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
-  arrayRemove,
-  arrayUnion,
-  collection,
-  deleteDoc,
-  doc,
-  DocumentData,
-  getDoc,
-  increment,
-  onSnapshot,
-  orderBy,
-  query,
-  runTransaction,
-  serverTimestamp,
-  setDoc,
-  writeBatch,
+    arrayRemove,
+    arrayUnion,
+    collection,
+    deleteDoc,
+    doc,
+    DocumentData,
+    getDoc,
+    increment,
+    onSnapshot,
+    orderBy,
+    query,
+    runTransaction,
+    serverTimestamp,
+    setDoc,
+    writeBatch,
 } from "firebase/firestore";
 
 import { v4 as uuidv4 } from "uuid";
@@ -29,6 +29,12 @@ export type ContactData = {
   imageUri: string | null;
 };
 
+export type LocationData = {
+  latitude: number;
+  longitude: number;
+  address?: string;
+};
+
 export type Message = {
   id: string;
   senderId: string;
@@ -38,9 +44,10 @@ export type Message = {
   attachmentName?: string | null;
   createdAt: string | null;
   readBy: string[];
-  type: "text" | "image" | "file" | "poll" | "contact";
+  type: "text" | "image" | "file" | "poll" | "contact" | "location";
   pollId?: string;
   contactData?: ContactData | null;
+  locationData?: LocationData | null;
 };
 
 export type TypingUser = {
@@ -76,7 +83,7 @@ const safeToISOString = (ts: any): string | null => {
   }
 };
 
-// ==================== SEND POLL THUNK====================
+//  SEND POLL THUNK
 
 export const sendPoll = createAsyncThunk(
   "messages/sendPoll",
@@ -260,21 +267,17 @@ export const voteOnPoll = createAsyncThunk(
 
         const pollData = pollDoc.data();
 
-        // Step 2: Validate that the poll is still active
-        // This prevents voting on closed polls
+
         if (pollData.isActive === false) {
           throw new Error("This poll is closed and no longer accepting votes");
         }
 
-        // Step 3: Validate that the option key exists
-        // This prevents voting on invalid options (e.g., "opt99" when only 3 options exist)
         const options = pollData.options;
         if (!options || !options[optionKey]) {
           throw new Error("Invalid poll option selected");
         }
 
-        // Step 4: Find if user has already voted on any option
-        // We check all options to see where the user's ID appears
+
         let previousOptionKey: string | null = null;
         Object.keys(options).forEach((key) => {
           if (options[key].votes && options[key].votes.includes(userId)) {
@@ -282,19 +285,17 @@ export const voteOnPoll = createAsyncThunk(
           }
         });
 
-        // Step 5: Prepare the updates based on voting scenario
-        // We use a typed object instead of 'any' for better code safety
+
         const updates: {
           [key: string]: any;
         } = {};
 
         if (previousOptionKey === optionKey) {
-          // Scenario 1: User clicks the same option again (deselect/unvote)
+
           updates[`options.${optionKey}.votes`] = arrayRemove(userId);
           updates.totalVotes = increment(-1);
         } else if (previousOptionKey) {
-          // Scenario 2: User switches from one option to another
-          // Remove vote from the old option
+
           updates[`options.${previousOptionKey}.votes`] = arrayRemove(userId);
           // Add vote to the new option
           updates[`options.${optionKey}.votes`] = arrayUnion(userId);
@@ -443,6 +444,142 @@ export const sendContact = createAsyncThunk(
       };
     } catch (err: any) {
       console.error("sendContact error:", err);
+      return rejectWithValue(err.message);
+    }
+  }
+);
+
+// ==================== SEND LOCATION THUNK ====================
+
+export const sendLocation = createAsyncThunk(
+  "messages/sendLocation",
+  async (
+    {
+      conversationId,
+      locationData,
+      receiverId,
+    }: {
+      conversationId: string;
+      locationData: LocationData;
+      receiverId?: string;
+    },
+    { rejectWithValue }
+  ) => {
+    try {
+      const currentUser = auth.currentUser;
+      if (!currentUser) throw new Error("Login required");
+      const userId = currentUser.uid;
+
+      // Read conversation to determine type and members
+      const convoRef = doc(db, "conversations", conversationId);
+      const convoSnap = await getDoc(convoRef);
+      if (!convoSnap.exists()) throw new Error("Conversation not found");
+
+      const convoData = convoSnap.data();
+      const conversationType = convoData.type || "direct";
+      const members = convoData.members || [userId, receiverId];
+
+      const batch = writeBatch(db);
+
+      // Create message with type: "location"
+      const messageRef = doc(
+        collection(db, "conversations", conversationId, "messages")
+      );
+      const previewText = locationData.address || "📍 Location shared";
+      const messageData = {
+        type: "location" as const,
+        locationData,
+        text: previewText,
+        senderId: userId,
+        createdAt: serverTimestamp(),
+        readBy: [userId],
+        attachmentUrl: null,
+        attachmentType: null,
+        attachmentName: null,
+      };
+      console.log("[sendLocation] Saving location message:", messageData);
+      batch.set(messageRef, messageData);
+
+      // Update chat previews
+      if (conversationType === "direct") {
+        // Sender's preview
+        const myPreviewRef = doc(
+          db,
+          "users",
+          userId,
+          "chat_previews",
+          conversationId
+        );
+        batch.set(
+          myPreviewRef,
+          {
+            lastMessageText: previewText,
+            lastMessageBy: userId,
+            lastMessageTime: serverTimestamp(),
+            unreadCount: 0,
+          },
+          { merge: true }
+        );
+
+        // Receiver's preview
+        const otherUserId = members.find(
+          (memberId: string) => memberId !== userId
+        );
+        if (otherUserId) {
+          const theirPreviewRef = doc(
+            db,
+            "users",
+            otherUserId,
+            "chat_previews",
+            conversationId
+          );
+          batch.set(
+            theirPreviewRef,
+            {
+              lastMessageText: previewText,
+              lastMessageBy: userId,
+              lastMessageTime: serverTimestamp(),
+              unreadCount: increment(1),
+            },
+            { merge: true }
+          );
+        }
+      } else {
+        // GROUP CHAT: Update all members
+        members.forEach((memberId: string) => {
+          const previewRef = doc(
+            db,
+            "users",
+            memberId,
+            "chat_previews",
+            conversationId
+          );
+          batch.set(
+            previewRef,
+            {
+              lastMessageText: previewText,
+              lastMessageBy: userId,
+              lastMessageTime: serverTimestamp(),
+              unreadCount: memberId === userId ? 0 : increment(1),
+            },
+            { merge: true }
+          );
+        });
+      }
+
+      await batch.commit();
+
+      return {
+        id: messageRef.id,
+        type: "location",
+        locationData,
+        text: previewText,
+        senderId: userId,
+        createdAt: new Date().toISOString(),
+        readBy: [userId],
+      };
+    } catch (err: any) {
+      console.error("sendLocation error:", err);
       return rejectWithValue(err.message);
     }
   }
@@ -629,7 +766,7 @@ export const listenToMessages = createAsyncThunk(
         "messages"
       );
       // Query ordered by creation time to ensure messages appear chronologically
-      const q = query(messagesRef, orderBy("createdAt", "asc"));
+      const q = query(messagesRef, orderBy("createdAt", "desc"));
 
       messagesUnsubscribe = onSnapshot(q, (snapshot) => {
         const currentUserId = currentUser.uid;
@@ -638,6 +775,17 @@ export const listenToMessages = createAsyncThunk(
         // 1. Map Firestore documents to Redux Message type
         snapshot.forEach((docSnap) => {
           const d = docSnap.data() as DocumentData;
+
+          // Debug log for location messages
+          if (d.type === "location") {
+            console.log("[listenToMessages] Location message found:", {
+              id: docSnap.id,
+              type: d.type,
+              locationData: d.locationData,
+              text: d.text,
+            });
+          }
+
           const message: Message = {
             id: docSnap.id,
             senderId: d.senderId,
@@ -647,9 +795,10 @@ export const listenToMessages = createAsyncThunk(
             attachmentName: d.attachmentName ?? null,
             createdAt: safeToISOString(d.createdAt),
             readBy: (d.readBy as string[]) ?? [],
-            type: (d.type as "text" | "image" | "file" | "poll" | "contact") || "text",
+            type: (d.type as "text" | "image" | "file" | "poll" | "contact" | "location") || "text",
             pollId: d.pollId ?? undefined,
             contactData: d.contactData || null,
+            locationData: d.locationData || null,
           };
           list.push(message);
         });
