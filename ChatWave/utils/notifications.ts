@@ -3,7 +3,8 @@ import * as Notification from "expo-notifications";
 import { Alert, Platform } from "react-native";
 //  save token 
 import { auth, db } from "@/firebase/firebase";
-import { doc, setDoc } from 'firebase/firestore';
+import { router } from "expo-router";
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 
 export async function registerForPushNotificationsAsync(){
@@ -47,10 +48,109 @@ export async function saveTokenToFirestore(token: string) {
     await setDoc(
       doc(db, 'users', user.uid),
       { expoPushToken: token },
-      { merge: true } // merge so we don’t overwrite other user data
+      { merge: true } // merge so we don't overwrite other user data
     );
     console.log("Push token saved for user:", user.uid);
   } catch (error) {
     console.log("Error saving push token:", error);
   }
+}
+
+// Configure notification behavior
+export function configureNotificationHandlers() {
+  // Handle notifications received while app is in foreground
+  Notification.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+
+  // Handle notification received in foreground
+  const foregroundSubscription = Notification.addNotificationReceivedListener(
+    (notification) => {
+      console.log("Notification received in foreground:", notification);
+      // You can show a custom in-app notification here if needed
+    }
+  );
+
+  // Handle notification tap (when user taps on notification)
+  const responseSubscription = Notification.addNotificationResponseReceivedListener(
+    async (response) => {
+      const data = response.notification.request.content.data;
+      console.log("Notification tapped:", data);
+
+      // Check if user is authenticated
+      if (!auth.currentUser) {
+        console.warn("User not authenticated, cannot navigate to conversation");
+        return;
+      }
+
+      // Navigate to conversation if conversationId is present
+      if (data?.conversationId) {
+        const conversationId = data.conversationId as string;
+        
+        try {
+          // Fetch conversation details from Firestore
+          const conversationDocRef = doc(db, "conversations", conversationId);
+          const conversationDoc = await getDoc(conversationDocRef);
+          
+          if (conversationDoc.exists()) {
+            const conversationData = conversationDoc.data();
+            const conversationType = conversationData.type || "direct";
+            const currentUserId = auth.currentUser.uid;
+
+            if (conversationType === "direct") {
+              // For direct chat, get the other user's ID
+              const members = conversationData.members || [];
+              const otherUserId = members.find((id: string) => id !== currentUserId);
+              
+              if (otherUserId) {
+                // Fetch other user's details
+                const otherUserDocRef = doc(db, "users", otherUserId);
+                const otherUserDoc = await getDoc(otherUserDocRef);
+                const otherUserData = otherUserDoc.exists() ? otherUserDoc.data() : {};
+                
+                router.push({
+                  pathname: "/chat/conversation",
+                  params: {
+                    conversationId,
+                    type: "direct",
+                    otherUserId: otherUserId,
+                    otherUserName: (otherUserData.userName as string) || "User",
+                    otherUserPhoto: (otherUserData.photoURL as string) || "",
+                  },
+                });
+              }
+            } else {
+              // For group chat
+              router.push({
+                pathname: "/chat/conversation",
+                params: {
+                  conversationId,
+                  type: "group",
+                  groupName: (conversationData.name as string) || "Group",
+                  groupPhoto: (conversationData.photoURL as string) || "",
+                  memberIds: (conversationData.members || []).join(","),
+                },
+              });
+            }
+          } else {
+            console.warn("Conversation not found:", conversationId);
+          }
+        } catch (error) {
+          console.error("Error navigating to conversation:", error);
+        }
+      }
+    }
+  );
+
+  // Return cleanup function
+  return () => {
+    foregroundSubscription.remove();
+    responseSubscription.remove();
+  };
 }

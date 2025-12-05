@@ -2,7 +2,11 @@ import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch } from "@/hooks/redux";
 import { setUser } from "@/store/slices/authSlice";
 import { store } from "@/store/store";
-import { registerForPushNotificationsAsync, saveTokenToFirestore } from "@/utils/notifications";
+import {
+  configureNotificationHandlers,
+  registerForPushNotificationsAsync,
+  saveTokenToFirestore,
+} from "@/utils/notifications";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -30,18 +34,11 @@ export default function RootLayout() {
     // console.log("webClientid", process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID);
   }, []);
 
-  // store the logged in user token in the firebase 
-useEffect(() => {
-  async function setupNotifications() {
-    const token = await registerForPushNotificationsAsync();
-    if (token) {
-      await saveTokenToFirestore(token);
-    }
-  }
-
-  setupNotifications();
-}, []);
-
+  // Configure notification handlers on app start
+  useEffect(() => {
+    const cleanup = configureNotificationHandlers();
+    return cleanup;
+  }, []);
 
   return (
     <Provider store={store}>
@@ -63,7 +60,11 @@ useEffect(() => {
 
 
 // seperate component inside the provider now redux will work here
-function AuthInitializer({ setInitializing,}: {setInitializing: (v: boolean) => void;}) {
+function AuthInitializer({
+  setInitializing,
+}: {
+  setInitializing: (v: boolean) => void;
+}) {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
@@ -72,6 +73,15 @@ function AuthInitializer({ setInitializing,}: {setInitializing: (v: boolean) => 
         const userDoc = await getDoc(doc(db, "users", firebaseUser.uid));
         if (userDoc.exists()) {
           dispatch(setUser({ uid: firebaseUser.uid, ...userDoc.data() }));
+
+          // Register for push notifications after user is authenticated
+          async function setupNotifications() {
+            const token = await registerForPushNotificationsAsync();
+            if (token) {
+              await saveTokenToFirestore(token);
+            }
+          }
+          setupNotifications();
         } else {
           dispatch(setUser(null));
         }
