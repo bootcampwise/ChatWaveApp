@@ -9,8 +9,8 @@ ChatWave/.env
 .env
 *.env
 .env*
-google-services .json
-ChatWave/google-services .json
+# google-services .json
+# ChatWave/google-services .json
 # Expo
 .expo/
 dist/

@@ -1,8 +1,8 @@
-import CurrentUserProfile from "@/components/CurrentUserProfile";
 import { db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { doLogout, setUser } from "@/store/slices/authSlice";
 import { Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
+import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { doc, setDoc } from "firebase/firestore";
@@ -53,6 +53,32 @@ export default function Settings() {
     { image: require("../../assets/images/Data.png"), title: "Storage and data", subtitle: "Network usage, storage usage", route: null },
     { image: require("../../assets/images/friend.png"), title: "Invite a friend", route: null },
   ];
+
+  const handleLogout = async () => {
+    Alert.alert(
+      "Logout",
+      "Are you sure you want to logout?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Logout",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await dispatch(doLogout()).unwrap();
+              // Navigate to root which will redirect to welcome screen
+              router.replace("/");
+            } catch (error) {
+              Alert.alert("Error", "Failed to logout. Please try again.");
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const handleProfileUpload = async () => {
     if (!user) {
@@ -139,17 +165,53 @@ export default function Settings() {
         <ScrollView showsVerticalScrollIndicator={false}>
           {/* User Card */}
           <View style={styles.userCard}>
-            <CurrentUserProfile
-              size="medium"
-              showName={true}
-              showStatus={true}
-              showQRCode={true}
-              onPress={handleProfileUpload}
-              containerStyle={styles.userCardContent}
-            />
+            <View style={styles.userCardContent}>
+              <View style={styles.profileSection}>
+                {/* Profile Picture with Edit Icon */}
+                <TouchableOpacity
+                  onPress={handleProfileUpload}
+                  style={styles.profileImageContainer}
+                  activeOpacity={0.7}
+                >
+                  {user?.photoURL ? (
+                    <Image
+                      source={{ uri: user.photoURL }}
+                      style={styles.profileImage}
+                    />
+                  ) : (
+                    <View style={styles.profileImagePlaceholder}>
+                      <Text style={styles.profileImageInitial}>
+                        {user?.userName?.charAt(0).toUpperCase() || "U"}
+                      </Text>
+                    </View>
+                  )}
+                  {/* Edit Icon Overlay */}
+                  <View style={styles.editIconContainer}>
+                    <MaterialIcons name="edit" size={12} color="#000000" />
+                  </View>
+                </TouchableOpacity>
+
+                {/* User Info */}
+                <View style={styles.userInfoContainer}>
+                  <Text style={styles.userName} numberOfLines={1}>
+                    {user?.userName || "Your Name"}
+                  </Text>
+                  <Text style={styles.userStatus}>
+                    Tap edit icon to change profile picture
+                  </Text>
+                </View>
+
+                {/* QR Code Icon */}
+                <View style={styles.qrCodeContainer}>
+                  <Image
+                    source={require("../../assets/images/qrcode.png")}
+                    style={styles.qrIcon}
+                    resizeMode="contain"
+                  />
+                </View>
+              </View>
+            </View>
           </View>
-            <TouchableOpacity onPress={()=>dispatch(doLogout())} >
-              <Text>Logout</Text></TouchableOpacity>
           {/* Menu Items */}
           <View style={styles.menuContainer}>
             {menuItems.map((item, index) => (
@@ -179,6 +241,30 @@ export default function Settings() {
                 </View>
               </TouchableOpacity>
             ))}
+            
+            {/* Logout Item */}
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={handleLogout}
+            >
+              <View style={styles.logoutIconContainer}>
+                {user?.photoURL ? (
+                  <Image
+                    source={{ uri: user.photoURL }}
+                    style={styles.logoutUserImage}
+                  />
+                ) : (
+                  <View style={styles.logoutUserPlaceholder}>
+                    <Text style={styles.logoutUserInitial}>
+                      {user?.userName?.charAt(0).toUpperCase() || "U"}
+                    </Text>
+                  </View>
+                )}
+              </View>
+              <View style={styles.menuTextContainer}>
+                <Text style={styles.menuTitle}>Logout</Text>
+              </View>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </View>
@@ -196,6 +282,77 @@ const styles = StyleSheet.create({
   whiteCard: { flex: 1, backgroundColor: "#fff", borderTopLeftRadius: 40, borderTopRightRadius: 40, overflow: "hidden", marginTop: 10 },
   userCard: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24, backgroundColor: "#fff" },
   userCardContent: { width: "100%" },
+  profileSection: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+  },
+  profileImageContainer: {
+    position: "relative",
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    overflow: "hidden",
+  },
+  profileImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    resizeMode: "cover",
+  },
+  profileImagePlaceholder: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "#43116A",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  profileImageInitial: {
+    color: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: "600",
+    fontFamily: "Caros",
+  },
+  editIconContainer: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#000000",
+  },
+  userInfoContainer: {
+    marginLeft: 16,
+    flex: 1,
+    justifyContent: "center",
+  },
+  userName: {
+    fontFamily: "Caros",
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#111",
+    lineHeight: 22,
+  },
+  userStatus: {
+    fontFamily: "Circular Std",
+    fontSize: 14,
+    color: "#666",
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  qrCodeContainer: {
+    marginLeft: 12,
+  },
+  qrIcon: {
+    width: 24,
+    height: 24,
+  },
   menuContainer: { paddingTop: 8 },
   menuItem: { flexDirection: "row", alignItems: "center", paddingHorizontal: 24, paddingVertical: 16 },
   iconContainer: {
@@ -219,4 +376,32 @@ const styles = StyleSheet.create({
     color: "#000E08",
   },
   menuSubtitle: { fontSize: 13, color: "#888", marginTop: 2 },
+  logoutIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#F2F8F7",
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "hidden",
+  },
+  logoutUserImage: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+  },
+  logoutUserPlaceholder: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#43116A",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  logoutUserInitial: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "600",
+    fontFamily: "Caros",
+  },
 });

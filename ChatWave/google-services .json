@@ -1,0 +1,43 @@
+{
+  "project_info": {
+    "project_number": "583537009162",
+    "project_id": "chatwave-dcf71",
+    "storage_bucket": "chatwave-dcf71.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:583537009162:android:0576723415e7832edf75f3",
+        "android_client_info": {
+          "package_name": "com.anonymous.ChatWave"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "583537009162-8aai338llpukmm0mfju6l2lbqhjtv55o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anonymous.ChatWave",
+            "certificate_hash": "5468fc48714406b0b663a96c4809470d4599b22f"
+          }
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtXZmjIlNxbbWKuvYm0ixyVx8uZj1QAM0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "583537009162-773428to48d2omcvtvtrmt3k5tjfusio.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
