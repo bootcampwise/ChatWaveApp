@@ -7,7 +7,7 @@ export default function Home() {
   const { isLoggedIn } = useAppSelector((state) => state.auth);
 
   if (isLoggedIn) {
-    return <Redirect href="/(dashboard)/contacts" />;
+    return <Redirect href="/(dashboard)/messages" />;
   }
 
   return <WelcomeScreen />;   

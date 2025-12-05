@@ -1,3 +1,4 @@
+import CurrentUserProfile from "@/components/CurrentUserProfile";
 import { db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { doLogout, setUser } from "@/store/slices/authSlice";
@@ -16,6 +17,33 @@ export default function Settings() {
   const user = useAppSelector((state) => state.auth.user);
 
   if (!fontsLoaded) return null;
+
+  const handleMenuItemPress = (title: string) => {
+  switch (title) {
+    case "Help":
+      router.push("/ChangePassword");
+      break;
+
+    case "Chat":
+      router.push("/(dashboard)/messages");
+      break;
+
+    case "Storage and data":
+      router.push("/(dashboard)/messages");
+      break;
+
+    case "Invite a friend":
+      Alert.alert(
+        "Invite a Friend",
+        "Share ChatWave with your friends! This feature will be available soon.",
+        [{ text: "OK" }]
+      );
+      break;
+
+    default:
+      break;
+  }
+};
 
   const menuItems = [
     { image: require("../../assets/images/account.png"), title: "Account", subtitle: "Privacy, security, change number", route: "/accountSettings" },
@@ -110,22 +138,16 @@ export default function Settings() {
       <View style={styles.whiteCard}>
         <ScrollView showsVerticalScrollIndicator={false}>
           {/* User Card */}
-          <TouchableOpacity style={styles.userCard} onPress={handleProfileUpload}>
-            <Image
-              source={{ uri: user?.photoURL || "https://via.placeholder.com/64" }}
-              style={styles.avatar}
+          <View style={styles.userCard}>
+            <CurrentUserProfile
+              size="medium"
+              showName={true}
+              showStatus={true}
+              showQRCode={true}
+              onPress={handleProfileUpload}
+              containerStyle={styles.userCardContent}
             />
-            <View style={styles.userInfo}>
-              <Text style={styles.userName}>{user?.userName || "Your Name"}</Text>
-              <Text style={styles.userStatus}>Tap to change profile picture</Text>
-            </View>
-            <View style={styles.rightIcons}>
-              <Image
-                source={require("../../assets/images/qrcode.png")}
-                style={styles.qrIcon}
-              />
-            </View>
-          </TouchableOpacity>
+          </View>
             <TouchableOpacity onPress={()=>dispatch(doLogout())} >
               <Text>Logout</Text></TouchableOpacity>
           {/* Menu Items */}
@@ -139,6 +161,8 @@ export default function Settings() {
                     router.push({
                       pathname: item.route as any,
                     });
+                  } else {
+                    handleMenuItemPress(item.title);
                   }
                 }}
               >
@@ -170,13 +194,8 @@ const styles = StyleSheet.create({
   backIcon: { width: 20, height: 20, tintColor: "#FFFFFF", resizeMode: "contain" },
   headerTitle: { fontSize: 20, lineHeight: 20, fontFamily: "Cairo_500Medium", fontWeight: "bold", color: "#fff" },
   whiteCard: { flex: 1, backgroundColor: "#fff", borderTopLeftRadius: 40, borderTopRightRadius: 40, overflow: "hidden", marginTop: 10 },
-  userCard: { flexDirection: "row", alignItems: "center", paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24, backgroundColor: "#fff" },
-  avatar: { width: 64, height: 64, borderRadius: 32 },
-  userInfo: { marginLeft: 16, flex: 1 },
-  userName: { fontSize: 18, fontWeight: "600", color: "#111" },
-  userStatus: { fontSize: 14, color: "#666", marginTop: 4 },
-  rightIcons: { flexDirection: "row", alignItems: "center" },
-  qrIcon: { width: 24, height: 24 },
+  userCard: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24, backgroundColor: "#fff" },
+  userCardContent: { width: "100%" },
   menuContainer: { paddingTop: 8 },
   menuItem: { flexDirection: "row", alignItems: "center", paddingHorizontal: 24, paddingVertical: 16 },
   iconContainer: {

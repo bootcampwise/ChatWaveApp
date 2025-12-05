@@ -2,6 +2,7 @@ import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch } from "@/hooks/redux";
 import { setUser } from "@/store/slices/authSlice";
 import { store } from "@/store/store";
+import { registerForPushNotificationsAsync, saveTokenToFirestore } from "@/utils/notifications";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -26,14 +27,26 @@ export default function RootLayout() {
       iosClientId: "",
       scopes: ["profile", "email"],
     });
-    console.log("webClientid", process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID);
+    // console.log("webClientid", process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID);
   }, []);
+
+  // store the logged in user token in the firebase 
+useEffect(() => {
+  async function setupNotifications() {
+    const token = await registerForPushNotificationsAsync();
+    if (token) {
+      await saveTokenToFirestore(token);
+    }
+  }
+
+  setupNotifications();
+}, []);
+
 
   return (
     <Provider store={store}>
       <AuthInitializer setInitializing={setInitializing} />
       <StatusBar style="auto" />
-
       {initializing ? (
         <SplashScreen />
       ) : (
@@ -47,12 +60,10 @@ export default function RootLayout() {
   );
 }
 
+
+
 // seperate component inside the provider now redux will work here
-function AuthInitializer({
-  setInitializing,
-}: {
-  setInitializing: (v: boolean) => void;
-}) {
+function AuthInitializer({ setInitializing,}: {setInitializing: (v: boolean) => void;}) {
   const dispatch = useAppDispatch();
 
   useEffect(() => {

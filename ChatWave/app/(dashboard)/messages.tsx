@@ -1,3 +1,5 @@
+import CurrentUserProfile from "@/components/CurrentUserProfile";
+import OtherUserProfile, { OtherUserProfileData } from "@/components/OtherUserProfile";
 import TypingDots from "@/components/ui/TypingDots";
 import { auth } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
@@ -209,16 +211,7 @@ export default function Messages() {
           </TouchableOpacity>
           <Text style={styles.title}>Home</Text>
           <View style={styles.profilePicContainer}>
-            <Image
-              source={{ 
-                uri: (currentUser?.photoURL && currentUser.photoURL.trim() !== "")
-                  ? currentUser.photoURL
-                  : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                      currentUser?.userName || "User"
-                    )}&size=44&background=8B4EFF&color=fff&bold=true`
-              }}
-              style={styles.profilePic}
-            />
+            <CurrentUserProfile size="small" showName={false} />
           </View>
         </View>
 
@@ -280,27 +273,44 @@ export default function Messages() {
               const typingUsers = item.typingUsers || [];
               const isTyping = typingUsers.length > 0;
 
+              // Prepare user data for OtherUserProfile component
+              const userProfileData: OtherUserProfileData | null = isGroup
+                ? null // Groups don't have a single user profile
+                : {
+                    userId: item.otherUserId || "",
+                    userName: item.otherUserName || displayName || "",
+                    photoURL: displayPhoto || null,
+                  };
+
               return (
                 <TouchableOpacity 
                   style={styles.chatRow} 
                   onPress={() => handleOpenChat(item)}
                 >
                   {/* AVATAR */}
-                  <View style={styles.avatarWrapper}>
-                    <Image
-                      source={{ 
-                        uri: (displayPhoto && displayPhoto.trim() !== '') 
-                          ? displayPhoto 
-                          : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName ||"")}&size=120&background=8B4EFF&color=fff`
-                      }} 
-                      style={styles.avatar}
+                  {isGroup ? (
+                    <View style={styles.avatarWrapper}>
+                      <Image
+                        source={{ 
+                          uri: (displayPhoto && displayPhoto.trim() !== '') 
+                            ? displayPhoto 
+                            : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName ||"")}&size=120&background=8B4EFF&color=fff`
+                        }} 
+                        style={styles.avatar}
+                      />
+                    </View>
+                  ) : (
+                    <OtherUserProfile
+                      user={userProfileData}
+                      size="medium"
+                      showName={false}
+                      showOnlineDot={true}
                     />
-                    {!isGroup && <View style={styles.onlineDot} />}
-                  </View>
+                  )}
 
                   {/* NAME + LAST MESSAGE OR TYPING INDICATOR */}
                   <View style={styles.chatInfo}>
-                    <Text style={styles.chatName}>{displayName }</Text>
+                    <Text style={styles.chatName}>{displayName}</Text>
                     
                     {isTyping ? (
                       <View style={styles.typingRow}>
@@ -541,17 +551,6 @@ const styles = StyleSheet.create({
   },
   avatarWrapper: { position: "relative" },
   avatar: { width: 56, height: 56, borderRadius: 28 },
-  onlineDot: {
-    width: 14,
-    height: 14,
-    backgroundColor: "#4CAF50",
-    borderRadius: 7,
-    borderWidth: 3,
-    borderColor: "#fff",
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-  },
   chatInfo: { flex: 1, marginLeft: 16 },
   chatName: { fontSize: 17, fontWeight: "600", color: "#000" },
   lastMsg: { fontSize: 14, color: "#666", marginTop: 4 },

@@ -1,22 +1,7 @@
-import { uploadToCloudinary } from "@/utils/cloudinary";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
-
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  KeyboardAvoidingView,
-  Linking,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-
+import CurrentUserProfile from "@/components/CurrentUserProfile";
+import OtherUserProfile, {
+  OtherUserProfileData,
+} from "@/components/OtherUserProfile";
 import ShareContentModal from "@/components/ShareContentModal";
 import TypingDots from "@/components/ui/TypingDots";
 import { auth, db } from "@/firebase/firebase";
@@ -30,7 +15,33 @@ import {
   stopTyping,
   updateTypingStatus,
 } from "@/store/slices/messagesSlice";
-import { doc, getDoc } from "firebase/firestore";
+import { uploadToCloudinary } from "@/utils/cloudinary";
+import { Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
+import { MaterialIcons } from "@expo/vector-icons";
+import { ResizeMode, Video } from "expo-av"; // for video integration
+import * as FileSystem from "expo-file-system/legacy";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 export default function Conversation() {
   const params = useLocalSearchParams();
@@ -39,6 +50,9 @@ export default function Conversation() {
   const conversationId = params.conversationId as string;
   const type = (params.type as string) || "direct"; // 'direct' or 'group'
 
+  const fontLoaded = useFonts({
+    Cairo_500Medium,
+  });
   // Direct chat params
   const otherUserId = params.otherUserId as string;
   const otherUserPhoto = (params.otherUserPhoto as string) || "";
@@ -56,11 +70,27 @@ export default function Conversation() {
 
   const [text, setText] = useState("");
   const [isInputFocused, setIsInputFocused] = useState(false);
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [userProfiles, setUserProfiles] = useState<
     Record<string, { userName: string; photoURL: string | null }>
   >({});
+  const [currentUserProfile, setCurrentUserProfile] = useState<{
+    userName: string;
+    photoURL: string | null;
+  } | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [pollDataMap, setPollDataMap] = useState<
+    Record<
+      string,
+      {
+        options: Record<string, { text: string; votes: string[] }>;
+        optionOrder?: string[];
+        totalVotes: number;
+        maxSelections?: number;
+      }
+    >
+  >({});
 
   // Attachment State
   const [pendingAttachment, setPendingAttachment] = useState<{
@@ -74,21 +104,12 @@ export default function Conversation() {
     name?: string;
   } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [downloadingDocId, setDownloadingDocId] = useState<string | null>(null);
 
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingUpdateRef = useRef<number>(0);
 
   const currentUserId = auth.currentUser?.uid;
-
-  // Debug log to check conversation type and data
-  console.log("[Conversation] Info:", {
-    type,
-    conversationId,
-    isGroup: type === "group",
-    groupName: type === "group" ? groupName : "N/A",
-    otherUserName: type === "direct" ? otherUserName : "N/A",
-    memberCount: type === "group" ? memberIds.length : "N/A",
-  });
 
   useEffect(() => {
     if (!conversationId) {
@@ -120,11 +141,59 @@ export default function Conversation() {
     dispatch(listenToTypingStatus({ conversationId }));
 
     return () => {
-      console.log("Conversation Screen Unmounted - Cleaning up");
       dispatch(stopTyping({ conversationId }));
       dispatch(clearMessages());
     };
-  }, [conversationId, type, otherUserId, dispatch]);
+  }, [conversationId, type, otherUserId]);
+
+  // Track keyboard visibility
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener("keyboardDidShow", () => {
+      setIsKeyboardVisible(true);
+    });
+    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => {
+      setIsKeyboardVisible(false);
+      // Stop typing when keyboard closes
+      if (isTyping) {
+        dispatch(stopTyping({ conversationId }));
+        setIsTyping(false);
+      }
+      // Clear any pending typing timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, [isTyping, conversationId, dispatch]);
+
+  // Fetch current user profile for group chats
+  useEffect(() => {
+    if (type === "group" && currentUserId) {
+      const fetchCurrentUserProfile = async () => {
+        try {
+          const userDocRef = doc(db, "users", currentUserId);
+          const userDocSnap = await getDoc(userDocRef);
+
+          if (userDocSnap.exists()) {
+            const userData = userDocSnap.data();
+            setCurrentUserProfile({
+              userName: userData.userName || "You",
+              photoURL: userData.photoURL || null,
+            });
+          }
+        } catch (error) {
+          console.error("Failed to fetch current user profile:", error);
+        }
+      };
+
+      fetchCurrentUserProfile();
+    }
+  }, [type, currentUserId]);
 
   // Fetch user profiles for group members
   useEffect(() => {
@@ -162,17 +231,76 @@ export default function Conversation() {
     }
   }, [type, memberIds]);
 
+  // Fetch poll data for all poll messages
+  useEffect(() => {
+    if (!conversationId) return;
+
+    const pollIds = messages
+      .filter((msg: any) => msg.type === "poll" && msg.pollId)
+      .map((msg: any) => msg.pollId)
+      .filter(
+        (id: string, index: number, self: string[]) =>
+          self.indexOf(id) === index
+      ); // Remove duplicates
+
+    // Only log if there are poll IDs to fetch
+    if (pollIds.length > 0) {
+      console.log("[Conversation] Poll IDs to fetch:", pollIds);
+    }
+
+    const unsubscribes: (() => void)[] = [];
+
+    pollIds.forEach((pollId: string) => {
+      if (!pollId) return;
+
+      const pollRef = doc(db, "conversations", conversationId, "polls", pollId);
+      const unsubscribe = onSnapshot(
+        pollRef,
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const data = snapshot.data();
+            console.log(`[Conversation] Poll data received for ${pollId}:`, {
+              hasOptions: !!data.options,
+              optionsCount: data.options ? Object.keys(data.options).length : 0,
+              optionOrder: data.optionOrder,
+              totalVotes: data.totalVotes,
+            });
+            setPollDataMap((prev) => ({
+              ...prev,
+              [pollId]: {
+                options: data.options || {},
+                optionOrder: data.optionOrder || [],
+                totalVotes: data.totalVotes || 0,
+                maxSelections: data.maxSelections,
+              },
+            }));
+          } else {
+            console.log(
+              `[Conversation] Poll ${pollId} does not exist in database`
+            );
+          }
+        },
+        (error) => {
+          console.error(`[Conversation] Error fetching poll ${pollId}:`, error);
+        }
+      );
+      unsubscribes.push(unsubscribe);
+    });
+
+    return () => {
+      unsubscribes.forEach((unsub) => unsub());
+    };
+  }, [messages, conversationId]);
+
   const handleTextChange = (newText: string) => {
     setText(newText);
     if (!newText.trim()) {
-
       if (isTyping) {
         dispatch(stopTyping({ conversationId }));
         setIsTyping(false);
       }
       return;
     }
-
 
     const now = Date.now();
     if (!isTyping || now - lastTypingUpdateRef.current > 3000) {
@@ -218,6 +346,112 @@ export default function Conversation() {
       setPendingAttachment(null); // Clear preview on failure
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleDocumentDownload = async (attachmentUrl: string, attachmentName: string | undefined, messageId: string) => {
+    if (downloadingDocId) return; // Prevent multiple downloads
+
+    if (!attachmentUrl || !attachmentUrl.trim()) {
+      alert("Invalid document URL");
+      return;
+    }
+
+    setDownloadingDocId(messageId);
+
+    try {
+      // Generate filename
+      const fileName = attachmentName || `document_${Date.now()}`;
+      const fileExtension = attachmentName?.split('.').pop() || 'pdf';
+      const fullFileName = fileName.includes('.') ? fileName : `${fileName}.${fileExtension}`;
+
+      // Get directory - use documentDirectory if available, otherwise cacheDirectory
+      const directory = (FileSystem as any).documentDirectory || (FileSystem as any).cacheDirectory;
+      
+      if (!directory) {
+        throw new Error("No file system directory available");
+      }
+
+      // Clean filename - remove invalid characters
+      const cleanFileName = fullFileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const fileUri = `${directory}${cleanFileName}`;
+
+      console.log("Downloading document:", {
+        url: attachmentUrl,
+        fileUri,
+        fileName: cleanFileName,
+        directory,
+      });
+
+      // Download file using legacy API
+      const downloadResult = await FileSystem.downloadAsync(attachmentUrl, fileUri);
+
+      console.log("Download result:", {
+        status: downloadResult.status,
+        uri: downloadResult.uri,
+        headers: downloadResult.headers,
+      });
+
+      // Check if download was successful (200-299 status codes)
+      if (downloadResult.status >= 200 && downloadResult.status < 300) {
+        Alert.alert("Downloaded", `Document downloaded successfully!\nSaved as: ${cleanFileName}`);
+      } else if (downloadResult.status === 401 || downloadResult.status === 403) {
+        // 401/403 - Access denied
+        Alert.alert(
+          "Download Restricted",
+          "This document cannot be downloaded directly. Would you like to open it in your browser instead?",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Open in Browser",
+              onPress: () => {
+                Linking.openURL(attachmentUrl).catch((err) => {
+                  console.error("Failed to open URL:", err);
+                  Alert.alert("Error", "Failed to open document in browser");
+                });
+              },
+            },
+          ]
+        );
+      } else {
+        throw new Error(`Download failed with status: ${downloadResult.status}`);
+      }
+    } catch (error: any) {
+      console.error("Document download error:", error);
+      const errorMessage = error?.message || error?.toString() || "Unknown error occurred";
+      console.error("Error details:", {
+        message: errorMessage,
+        stack: error?.stack,
+        url: attachmentUrl,
+        name: attachmentName,
+      });
+      
+      // If it's a 401/403 or access error, offer to open in browser
+      if (errorMessage.includes("401") || errorMessage.includes("403") || 
+          errorMessage.includes("Unauthorized") || errorMessage.includes("Forbidden") ||
+          errorMessage.includes("deny") || errorMessage.includes("ACL") ||
+          errorMessage.includes("untrusted") || errorMessage.includes("Customer is marked")) {
+        Alert.alert(
+          "Download Restricted",
+          "This document cannot be downloaded directly. Would you like to open it in your browser instead?",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Open in Browser",
+              onPress: () => {
+                Linking.openURL(attachmentUrl).catch((err) => {
+                  console.error("Failed to open URL:", err);
+                  Alert.alert("Error", "Failed to open document in browser");
+                });
+              },
+            },
+          ]
+        );
+      } else {
+        Alert.alert("Download Failed", `Unable to download document.\n\n${errorMessage}`);
+      }
+    } finally {
+      setDownloadingDocId(null);
     }
   };
 
@@ -314,18 +548,217 @@ export default function Conversation() {
     })();
   };
 
-  const renderMessage = ({ item }: any) => {
-    const isMine = item.senderId === currentUserId;
+  // Helper component to render video with proper loading
+  const VideoPlayer = React.memo(({ videoUrl, isSender }: { videoUrl: string; isSender: boolean }) => {
+    const videoRef = useRef<Video>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [hasError, setHasError] = useState(false);
 
-    // Debug log for location messages
-    if (item.type === "location") {
-      console.log("[Conversation] Location message:", {
-        type: item.type,
-        locationData: item.locationData,
-        text: item.text,
-        id: item.id,
+    const handleLoadStart = () => {
+      setIsLoading(true);
+      setHasError(false);
+    };
+
+    const handleLoad = () => {
+      setIsLoading(false);
+    };
+
+    const handleError = (error: any) => {
+      console.error("Video error:", error);
+      setIsLoading(false);
+      setHasError(true);
+    };
+
+    return (
+      <View style={isSender ? styles.videoContainerSender : styles.videoContainerReceiver}>
+        <Video
+          ref={videoRef}
+          style={styles.video}
+          source={{ uri: videoUrl }}
+          useNativeControls
+          resizeMode={ResizeMode.CONTAIN}
+          isLooping={false}
+          shouldPlay={false}
+          onLoadStart={handleLoadStart}
+          onLoad={handleLoad}
+          onError={handleError}
+        />
+        {isLoading && !hasError && (
+          <View style={styles.videoLoadingOverlay}>
+            <ActivityIndicator size="large" color={isSender ? "#FFFFFF" : "#43116A"} />
+          </View>
+        )}
+        {hasError && (
+          <View style={styles.videoErrorOverlay}>
+            <Text style={styles.videoErrorText}>Unable to load video</Text>
+          </View>
+        )}
+      </View>
+    );
+  });
+
+  // Helper function to render poll options
+  const renderPollOptions = (
+    pollData: any,
+    isSender: boolean,
+    pollId?: string
+  ) => {
+    // Debug logging
+    if (pollId) {
+      console.log(`[renderPollOptions] Poll ID: ${pollId}`, {
+        hasPollData: !!pollData,
+        hasOptions: !!pollData?.options,
+        optionsKeys: pollData?.options ? Object.keys(pollData.options) : [],
+        optionOrder: pollData?.optionOrder,
+        isSender,
       });
     }
+
+    if (!pollData) {
+      console.log(`[renderPollOptions] No poll data for pollId: ${pollId}`);
+      return (
+        <View style={styles.pollLoadingContainer}>
+          <ActivityIndicator
+            size="small"
+            color={isSender ? "#FFFFFF" : "#43116A"}
+          />
+        </View>
+      );
+    }
+
+    if (!pollData.options || typeof pollData.options !== "object") {
+      console.log(
+        `[renderPollOptions] No options object for pollId: ${pollId}`,
+        pollData
+      );
+      return (
+        <View style={styles.pollLoadingContainer}>
+          <ActivityIndicator
+            size="small"
+            color={isSender ? "#FFFFFF" : "#43116A"}
+          />
+        </View>
+      );
+    }
+
+    // Build options array - prefer optionOrder if available, otherwise use all options
+    let optionsArray: any[] = [];
+
+    if (
+      pollData.optionOrder &&
+      Array.isArray(pollData.optionOrder) &&
+      pollData.optionOrder.length > 0
+    ) {
+      // Use optionOrder if available
+      optionsArray = pollData.optionOrder
+        .filter(
+          (key: string) => pollData.options[key] && pollData.options[key].text
+        ) // Filter out missing or invalid options
+        .map((key: string) => {
+          const opt = pollData.options[key];
+          return {
+            key,
+            text: opt.text || "",
+            votes: Array.isArray(opt.votes) ? opt.votes : [],
+            ...opt,
+          };
+        });
+    } else {
+      // Fallback to all options in the object
+      optionsArray = Object.entries(pollData.options)
+        .filter(
+          ([key, opt]: [string, any]) =>
+            opt && typeof opt === "object" && opt.text
+        ) // Filter out invalid options
+        .map(([key, opt]: [string, any]) => ({
+          key,
+          text: opt.text || "",
+          votes: Array.isArray(opt.votes) ? opt.votes : [],
+          ...opt,
+        }));
+    }
+
+    if (optionsArray.length === 0) {
+      console.log(
+        `[renderPollOptions] Empty options array for pollId: ${pollId}`,
+        {
+          optionOrder: pollData.optionOrder,
+          optionsKeys: Object.keys(pollData.options),
+        }
+      );
+      return (
+        <View style={styles.pollLoadingContainer}>
+          <ActivityIndicator
+            size="small"
+            color={isSender ? "#FFFFFF" : "#43116A"}
+          />
+        </View>
+      );
+    }
+
+    return (
+      <>
+        {optionsArray.map((opt: any, index: number) => {
+          const voteCount = Array.isArray(opt.votes)
+            ? opt.votes.length
+            : opt.votes || 0;
+          const percent =
+            pollData.totalVotes > 0
+              ? Math.round((voteCount / pollData.totalVotes) * 100)
+              : 0;
+          const voterIds = Array.isArray(opt.votes) ? opt.votes : [];
+          const isSelected = voterIds.includes(currentUserId || "");
+
+          const checkboxStyle = isSender
+            ? styles.pollCheckboxSender
+            : styles.pollCheckboxReceiver;
+          const checkboxSelectedStyle = isSender
+            ? styles.pollCheckboxSelectedSender
+            : styles.pollCheckboxSelectedReceiver;
+          const checkmarkStyle = isSender
+            ? styles.pollCheckmarkSender
+            : styles.pollCheckmarkReceiver;
+          const optionTextStyle = isSender
+            ? styles.pollOptionTextSender
+            : styles.pollOptionTextReceiver;
+          const optionRowStyle = isSender
+            ? styles.pollOptionRowSender
+            : styles.pollOptionRowReceiver;
+          const progressBackgroundStyle = isSender
+            ? styles.pollProgressBackgroundSender
+            : styles.pollProgressBackgroundReceiver;
+          const progressFillStyle = isSender
+            ? styles.pollProgressFillSender
+            : styles.pollProgressFillReceiver;
+          const voteCountStyle = isSender
+            ? styles.pollVoteCountSender
+            : styles.pollVoteCount;
+
+          return (
+            <View key={opt.key || index} style={optionRowStyle}>
+              <View style={styles.pollOptionContent}>
+                <View
+                  style={[checkboxStyle, isSelected && checkboxSelectedStyle]}
+                >
+                  {isSelected && <View style={checkmarkStyle} />}
+                </View>
+                <Text style={optionTextStyle}>{opt.text}</Text>
+              </View>
+              <View style={styles.pollProgressRow}>
+                <View style={progressBackgroundStyle}>
+                  <View style={[progressFillStyle, { width: `${percent}%` }]} />
+                </View>
+                <Text style={voteCountStyle}>{voteCount}</Text>
+              </View>
+            </View>
+          );
+        })}
+      </>
+    );
+  };
+
+  const renderMessage = useCallback(({ item }: any) => {
+    const isMine = item.senderId === currentUserId;
 
     // For group chats, get sender info from userProfiles
     const senderProfile =
@@ -333,79 +766,75 @@ export default function Conversation() {
         ? userProfiles[item.senderId]
         : null;
 
+    // Prepare user profile data for components
+    const otherUserData: OtherUserProfileData | null = isMine
+      ? null
+      : type === "group" && senderProfile
+      ? {
+          userId: item.senderId,
+          userName: senderProfile.userName,
+          photoURL: senderProfile.photoURL,
+        }
+      : {
+          userId: otherUserId || "",
+          userName: otherUserName,
+          photoURL: otherUserPhoto || null,
+        };
+
     const displayName =
       type === "group" && senderProfile
         ? senderProfile.userName
         : otherUserName;
 
-    const displayPhoto =
-      type === "group" && senderProfile
-        ? senderProfile.photoURL ||
-        `https://ui-avatars.com/api/?name=${encodeURIComponent(
-          displayName
-        )}&size=120&background=8B4EFF&color=fff`
-        : otherUserPhoto && otherUserPhoto.trim() !== ""
-          ? otherUserPhoto
-          : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-            otherUserName
-          )}&size=120&background=8B4EFF&color=fff`;
-
     return (
       <View style={styles.messageContainer}>
         {!isMine && (
           <View style={styles.otherUserInfo}>
-            <View style={styles.messageAvatar}>
-              <Image
-                source={{ uri: displayPhoto }}
-                style={styles.messageAvatarImage}
-              />
-            </View>
-            <View>
+            <OtherUserProfile
+              user={otherUserData}
+              size="small"
+              showName={false}
+              avatarSize={40}
+            />
+            <View style={styles.otherUserMessageContainer}>
               <Text style={styles.otherUserName}>{displayName}</Text>
 
               {/* Poll Message - Receiver */}
               {item.type === "poll" && item.pollId && !isMine ? (
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={() => {
-                    router.push({
-                      pathname: "/chat/poll-details",
-                      params: { conversationId, pollId: item.pollId, question: item.text }
-                    });
-                  }}
-                >
-                  <View style={styles.pollCardReceiver}>
-                    <Text style={styles.pollQuestionReceiver}>{item.text}</Text>
-                    {item.options?.map((opt: any, index: number) => {
-                      const percent = opt.votes ? Math.round((opt.votes / item.totalVotes) * 100) : 0;
-                      return (
-                        <TouchableOpacity
-                          key={index}
-                          activeOpacity={0.8}
-                          style={styles.pollOptionRow}
-                        >
-                          <View style={styles.pollOptionTextWrapper}>
-                            <Text style={styles.pollOptionTextReceiver}>{opt.text}</Text>
-                            {item.totalVotes > 0 && (
-                              <Text style={styles.pollPercentReceiver}>{percent}%</Text>
-                            )}
-                          </View>
-                          <View style={styles.pollProgressBackground}>
-                            <View
-                              style={[
-                                styles.pollProgressFillReceiver,
-                                { width: `${percent}%` },
-                              ]}
-                            />
-                          </View>
-                        </TouchableOpacity>
-                      );
-                    })}
-                    <Text style={styles.pollTotalVotesReceiver}>
-                      {item.totalVotes} votes
-                    </Text>
-                  </View>
-                </TouchableOpacity>
+                <View style={styles.pollCardReceiver}>
+                  <Text style={styles.pollQuestionReceiver}>{item.text}</Text>
+                  {(() => {
+                    const pollData = pollDataMap[item.pollId];
+                    const maxSelections = pollData?.maxSelections;
+                    return (
+                      <Text style={styles.pollSubtitleReceiver}>
+                        {maxSelections
+                          ? `Select up to ${maxSelections}`
+                          : "Select one or more"}
+                      </Text>
+                    );
+                  })()}
+                  {renderPollOptions(
+                    pollDataMap[item.pollId],
+                    false,
+                    item.pollId
+                  )}
+                  <TouchableOpacity
+                    onPress={() => {
+                      router.push({
+                        pathname: "/chat/poll-details",
+                        params: {
+                          conversationId,
+                          pollId: item.pollId,
+                          question: item.text,
+                        },
+                      });
+                    }}
+                    style={styles.pollViewVotesContainer}
+                  >
+                    <Text style={styles.pollViewVotesText}>View votes</Text>
+                  </TouchableOpacity>
+                </View>
               ) : item.type === "location" && !isMine && item.locationData ? (
                 <TouchableOpacity
                   style={styles.locationCardReceiver}
@@ -415,7 +844,10 @@ export default function Conversation() {
                     if (latitude && longitude) {
                       const url = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
                       Linking.openURL(url).catch((err) => {
-                        console.error("[Conversation] Failed to open maps:", err);
+                        console.error(
+                          "[Conversation] Failed to open maps:",
+                          err
+                        );
                       });
                     }
                   }}
@@ -445,45 +877,49 @@ export default function Conversation() {
                       </View>
                     )}
                     <View style={styles.contactNameContainer}>
-                      <Text style={styles.contactName}>{item.contactData.name}</Text>
+                      <Text style={styles.contactName}>
+                        {item.contactData.name}
+                      </Text>
                     </View>
                   </View>
 
                   {/* Phone Number Below */}
-                  {item.contactData.phoneNumbers && item.contactData.phoneNumbers.length > 0 && (
-                    <TouchableOpacity
-                      style={styles.contactPhoneRow}
-                      activeOpacity={0.7}
-                      onPress={() => {
-                        const phone = item.contactData.phoneNumbers[0];
-                        Linking.openURL(`tel:${phone}`).catch((err) =>
-                          console.error("Failed to open phone:", err)
-                        );
-                      }}
-                    >
-                      <Text style={styles.contactPhoneText}>
-                        {item.contactData.phoneNumbers[0]}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
+                  {item.contactData.phoneNumbers &&
+                    item.contactData.phoneNumbers.length > 0 && (
+                      <TouchableOpacity
+                        style={styles.contactPhoneRow}
+                        activeOpacity={0.7}
+                        onPress={() => {
+                          const phone = item.contactData.phoneNumbers[0];
+                          Linking.openURL(`tel:${phone}`).catch((err) =>
+                            console.error("Failed to open phone:", err)
+                          );
+                        }}
+                      >
+                        <Text style={styles.contactPhoneText}>
+                          {item.contactData.phoneNumbers[0]}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
 
                   {/* Email Below (if exists) */}
-                  {item.contactData.emails && item.contactData.emails.length > 0 && (
-                    <TouchableOpacity
-                      style={styles.contactEmailRow}
-                      activeOpacity={0.7}
-                      onPress={() => {
-                        const email = item.contactData.emails[0];
-                        Linking.openURL(`mailto:${email}`).catch((err) =>
-                          console.error("Failed to open email:", err)
-                        );
-                      }}
-                    >
-                      <Text style={styles.contactEmailText}>
-                        {item.contactData.emails[0]}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
+                  {item.contactData.emails &&
+                    item.contactData.emails.length > 0 && (
+                      <TouchableOpacity
+                        style={styles.contactEmailRow}
+                        activeOpacity={0.7}
+                        onPress={() => {
+                          const email = item.contactData.emails[0];
+                          Linking.openURL(`mailto:${email}`).catch((err) =>
+                            console.error("Failed to open email:", err)
+                          );
+                        }}
+                      >
+                        <Text style={styles.contactEmailText}>
+                          {item.contactData.emails[0]}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
                 </View>
               ) : (
                 <>
@@ -497,27 +933,36 @@ export default function Conversation() {
                   )}
 
                   {item.attachmentUrl && item.attachmentType === "video" && (
-                    <View style={styles.documentPreview}>
-                      <Image
-                        source={require("../../assets/images/media.png")}
-                        style={styles.documentIcon}
-                      />
-                      <Text style={styles.documentName} numberOfLines={1}>
-                        {item.attachmentName || "Video"}
-                      </Text>
-                    </View>
+                    <VideoPlayer videoUrl={item.attachmentUrl} isSender={false} />
                   )}
 
                   {item.attachmentUrl && item.attachmentType === "document" && (
-                    <View style={styles.documentPreview}>
+                    <TouchableOpacity
+                      style={styles.documentPreview}
+                      onPress={() => handleDocumentDownload(item.attachmentUrl, item.attachmentName, item.id)}
+                      disabled={downloadingDocId === item.id}
+                      activeOpacity={0.7}
+                    >
                       <Image
                         source={require("../../assets/images/document.png")}
                         style={styles.documentIcon}
                       />
-                      <Text style={styles.documentName} numberOfLines={1}>
-                        {item.attachmentName || "Document"}
-                      </Text>
-                    </View>
+                      <View style={styles.documentTextContainer}>
+                        <Text style={styles.documentName} numberOfLines={1}>
+                          {item.attachmentName || "Document"}
+                        </Text>
+                        <Text style={styles.documentDownloadText}>Tap to download</Text>
+                      </View>
+                      {downloadingDocId === item.id ? (
+                        <ActivityIndicator
+                          size="small"
+                          color="#43116A"
+                          style={styles.documentLoadingIndicator}
+                        />
+                      ) : (
+                        <MaterialIcons name="download" size={20} color="#43116A" />
+                      )}
+                    </TouchableOpacity>
                   )}
 
                   {/* Text Message */}
@@ -534,131 +979,147 @@ export default function Conversation() {
 
         {isMine && (
           <View style={styles.myMessageWrapper}>
-            {/* Poll Message - Sender */}
-            {item.type === "poll" && item.pollId && isMine ? (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => {
-                  router.push({
-                    pathname: "/chat/poll-details",
-                    params: { conversationId, pollId: item.pollId, question: item.text }
-                  });
-                }}
-              >
+            {/* Show profile picture for current user in group chats */}
+            {type === "group" && (
+              <View style={styles.myUserInfo}>
+                <Text style={styles.myUserLabel}>You</Text>
+                <CurrentUserProfile
+                  size="small"
+                  showName={false}
+                  avatarSize={40}
+                />
+              </View>
+            )}
+            <View style={styles.myMessageContent}>
+              {/* Poll Message - Sender */}
+              {item.type === "poll" && item.pollId && isMine ? (
                 <View style={styles.pollCardSender}>
                   <Text style={styles.pollQuestionSender}>{item.text}</Text>
-                  {item.options?.map((opt: any, index: number) => {
-                    const percent = opt.votes ? Math.round((opt.votes / item.totalVotes) * 100) : 0;
+                  {(() => {
+                    const pollData = pollDataMap[item.pollId];
+                    const maxSelections = pollData?.maxSelections;
                     return (
-                      <TouchableOpacity
-                        key={index}
-                        activeOpacity={0.8}
-                        style={styles.pollOptionRow}
-                      >
-                        <View style={styles.pollOptionTextWrapper}>
-                          <Text style={styles.pollOptionTextSender}>{opt.text}</Text>
-                          {item.totalVotes > 0 && (
-                            <Text style={styles.pollPercentSender}>{percent}%</Text>
-                          )}
-                        </View>
-                        <View style={styles.pollProgressBackgroundSender}>
-                          <View
-                            style={[
-                              styles.pollProgressFillSender,
-                              { width: `${percent}%` },
-                            ]}
-                          />
-                        </View>
-                      </TouchableOpacity>
+                      <Text style={styles.pollSubtitleSender}>
+                        {maxSelections
+                          ? `Select up to ${maxSelections}`
+                          : "Select one or more"}
+                      </Text>
                     );
-                  })}
-                  <Text style={styles.pollTotalVotesSender}>
-                    {item.totalVotes} votes
-                  </Text>
+                  })()}
+                  {renderPollOptions(
+                    pollDataMap[item.pollId],
+                    true,
+                    item.pollId
+                  )}
+                  <TouchableOpacity
+                    onPress={() => {
+                      router.push({
+                        pathname: "/chat/poll-details",
+                        params: {
+                          conversationId,
+                          pollId: item.pollId,
+                          question: item.text,
+                        },
+                      });
+                    }}
+                    style={styles.pollViewVotesContainerSender}
+                  >
+                    <Text style={styles.pollViewVotesTextSender}>
+                      View votes
+                    </Text>
+                  </TouchableOpacity>
                 </View>
-              </TouchableOpacity>
-            ) : item.type === "location" && isMine && item.locationData ? (
-              <TouchableOpacity
-                style={styles.locationCardSender}
-                activeOpacity={0.85}
-                onPress={() => {
-                  const { latitude, longitude } = item.locationData || {};
-                  if (latitude && longitude) {
-                    const url = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
-                    Linking.openURL(url).catch((err) => {
-                      console.error("[Conversation] Failed to open maps:", err);
-                    });
-                  }
-                }}
-              >
-                <View style={styles.locationIconContainerSender}>
-                  <Text style={styles.locationIconSender}>📍</Text>
-                </View>
-                <View style={styles.locationContentSender}>
-                  <Text style={styles.locationLabelSender}>Location</Text>
-                  <Text style={styles.locationTextSender}>Tap to open in Maps</Text>
-                </View>
-              </TouchableOpacity>
-            ) : item.type === "contact" && item.contactData ? (
-              <View style={styles.contactCard}>
-                {/* Photo and Name in Row */}
-                <View style={styles.contactCardHeader}>
-                  {item.contactData.imageUri ? (
-                    <Image
-                      source={{ uri: item.contactData.imageUri }}
-                      style={styles.contactAvatar}
-                    />
-                  ) : (
-                    <View style={styles.contactAvatarPlaceholder}>
-                      <Text style={styles.contactAvatarText}>
-                        {item.contactData.name.charAt(0).toUpperCase()}
+              ) : item.type === "location" && isMine && item.locationData ? (
+                <TouchableOpacity
+                  style={styles.locationCardSender}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    const { latitude, longitude } = item.locationData || {};
+                    if (latitude && longitude) {
+                      const url = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+                      Linking.openURL(url).catch((err) => {
+                        console.error(
+                          "[Conversation] Failed to open maps:",
+                          err
+                        );
+                      });
+                    }
+                  }}
+                >
+                  <View style={styles.locationIconContainerSender}>
+                    <Text style={styles.locationIconSender}>📍</Text>
+                  </View>
+                  <View style={styles.locationContentSender}>
+                    <Text style={styles.locationLabelSender}>Location</Text>
+                    <Text style={styles.locationTextSender}>
+                      Tap to open in Maps
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ) : item.type === "contact" && item.contactData ? (
+                <View style={styles.contactCard}>
+                  {/* Photo and Name in Row */}
+                  <View style={styles.contactCardHeader}>
+                    {item.contactData.imageUri ? (
+                      <Image
+                        source={{ uri: item.contactData.imageUri }}
+                        style={styles.contactAvatar}
+                      />
+                    ) : (
+                      <View style={styles.contactAvatarPlaceholder}>
+                        <Text style={styles.contactAvatarText}>
+                          {item.contactData.name.charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
+                    <View style={styles.contactNameContainer}>
+                      <Text style={styles.contactName}>
+                        {item.contactData.name}
                       </Text>
                     </View>
-                  )}
-                  <View style={styles.contactNameContainer}>
-                    <Text style={styles.contactName}>{item.contactData.name}</Text>
                   </View>
+
+                  {/* Phone Number Below */}
+                  {item.contactData.phoneNumbers &&
+                    item.contactData.phoneNumbers.length > 0 && (
+                      <TouchableOpacity
+                        style={styles.contactPhoneRow}
+                        activeOpacity={0.7}
+                        onPress={() => {
+                          const phone = item.contactData.phoneNumbers[0];
+                          Linking.openURL(`tel:${phone}`).catch((err) =>
+                            console.error("Failed to open phone:", err)
+                          );
+                        }}
+                      >
+                        <Text style={styles.contactPhoneText}>
+                          {item.contactData.phoneNumbers[0]}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+
+                  {/* Email Below (if exists) */}
+                  {item.contactData.emails &&
+                    item.contactData.emails.length > 0 && (
+                      <TouchableOpacity
+                        style={styles.contactEmailRow}
+                        activeOpacity={0.7}
+                        onPress={() => {
+                          const email = item.contactData.emails[0];
+                          Linking.openURL(`mailto:${email}`).catch((err) =>
+                            console.error("Failed to open email:", err)
+                          );
+                        }}
+                      >
+                        <Text style={styles.contactEmailText}>
+                          {item.contactData.emails[0]}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
                 </View>
-
-                {/* Phone Number Below */}
-                {item.contactData.phoneNumbers && item.contactData.phoneNumbers.length > 0 && (
-                  <TouchableOpacity
-                    style={styles.contactPhoneRow}
-                    activeOpacity={0.7}
-                    onPress={() => {
-                      const phone = item.contactData.phoneNumbers[0];
-                      Linking.openURL(`tel:${phone}`).catch((err) =>
-                        console.error("Failed to open phone:", err)
-                      );
-                    }}
-                  >
-                    <Text style={styles.contactPhoneText}>
-                      {item.contactData.phoneNumbers[0]}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-
-                {/* Email Below (if exists) */}
-                {item.contactData.emails && item.contactData.emails.length > 0 && (
-                  <TouchableOpacity
-                    style={styles.contactEmailRow}
-                    activeOpacity={0.7}
-                    onPress={() => {
-                      const email = item.contactData.emails[0];
-                      Linking.openURL(`mailto:${email}`).catch((err) =>
-                        console.error("Failed to open email:", err)
-                      );
-                    }}
-                  >
-                    <Text style={styles.contactEmailText}>
-                      {item.contactData.emails[0]}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            ) : (
-              <>
-                {/* Attachment Preview */}
+              ) : (
+                <>
+                  {/* Attachment Preview */}
                 {item.attachmentUrl && item.attachmentType === "image" && (
                   <Image
                     source={{ uri: item.attachmentUrl }}
@@ -668,27 +1129,36 @@ export default function Conversation() {
                 )}
 
                 {item.attachmentUrl && item.attachmentType === "video" && (
-                  <View style={styles.documentPreview}>
-                    <Image
-                      source={require("../../assets/images/media.png")}
-                      style={styles.documentIcon}
-                    />
-                    <Text style={styles.documentName} numberOfLines={1}>
-                      {item.attachmentName || "Video"}
-                    </Text>
-                  </View>
+                  <VideoPlayer videoUrl={item.attachmentUrl} isSender={true} />
                 )}
 
                 {item.attachmentUrl && item.attachmentType === "document" && (
-                  <View style={styles.documentPreview}>
+                  <TouchableOpacity
+                    style={[styles.documentPreview, styles.documentPreviewSender]}
+                    onPress={() => handleDocumentDownload(item.attachmentUrl, item.attachmentName, item.id)}
+                    disabled={downloadingDocId === item.id}
+                    activeOpacity={0.7}
+                  >
                     <Image
                       source={require("../../assets/images/document.png")}
                       style={styles.documentIcon}
                     />
-                    <Text style={styles.documentName} numberOfLines={1}>
-                      {item.attachmentName || "Document"}
-                    </Text>
-                  </View>
+                    <View style={styles.documentTextContainer}>
+                      <Text style={[styles.documentName, styles.documentNameSender]} numberOfLines={1}>
+                        {item.attachmentName || "Document"}
+                      </Text>
+                      <Text style={styles.documentDownloadTextSender}>Tap to download</Text>
+                    </View>
+                    {downloadingDocId === item.id ? (
+                      <ActivityIndicator
+                        size="small"
+                        color="#FFFFFF"
+                        style={styles.documentLoadingIndicator}
+                      />
+                    ) : (
+                      <MaterialIcons name="download" size={20} color="#FFFFFF" />
+                    )}
+                  </TouchableOpacity>
                 )}
 
                 {/* Text Message */}
@@ -699,27 +1169,27 @@ export default function Conversation() {
                 )}
               </>
             )}
+            </View>
           </View>
         )}
 
         <Text style={[isMine ? styles.myTimeText : styles.theirTimeText]}>
           {item.createdAt
             ? new Date(item.createdAt).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
+                hour: "2-digit",
+                minute: "2-digit",
+              })
             : ""}
         </Text>
       </View>
     );
-  };
+  }, [currentUserId, type, otherUserId, otherUserName, otherUserPhoto, userProfiles, pollDataMap, conversationId, router]);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={{ flex: 1, backgroundColor: "#FFFFFF" }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
       >
         <View style={{ flex: 1 }}>
           {/* Header */}
@@ -751,20 +1221,17 @@ export default function Conversation() {
                   }
                 }}
               >
-                <View style={styles.headerAvatar}>
-                  <Image
-                    source={{
-                      uri:
-                        otherUserPhoto && otherUserPhoto.trim() !== ""
-                          ? otherUserPhoto
-                          : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            otherUserName
-                          )}&size=120&background=8B4EFF&color=fff`,
-                    }}
-                    style={styles.headerAvatarImage}
-                  />
-                </View>
-
+                <OtherUserProfile
+                  user={{
+                    userId: otherUserId || "",
+                    userName: otherUserName,
+                    photoURL: otherUserPhoto || null,
+                  }}
+                  size="small"
+                  showName={false}
+                  avatarSize={44}
+                  containerStyle={styles.headerAvatarContainer}
+                />
                 <View style={styles.headerInfo}>
                   <Text style={styles.headerName}>{otherUserName}</Text>
                   <Text style={styles.activeText}>Active now</Text>
@@ -779,8 +1246,8 @@ export default function Conversation() {
                         groupPhoto && groupPhoto.trim() !== ""
                           ? groupPhoto
                           : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            groupName
-                          )}&size=120&background=8B4EFF&color=fff`,
+                              groupName
+                            )}&size=120&background=8B4EFF&color=fff`,
                     }}
                     style={styles.headerAvatarImage}
                   />
@@ -788,7 +1255,9 @@ export default function Conversation() {
 
                 <View style={styles.headerInfo}>
                   <Text style={styles.headerName}>{groupName}</Text>
-                  <Text style={styles.activeText}>{`${memberIds.length} members`}</Text>
+                  <Text
+                    style={styles.activeText}
+                  >{`${memberIds.length} members`}</Text>
                 </View>
               </>
             )}
@@ -802,6 +1271,11 @@ export default function Conversation() {
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.messagesList}
             showsVerticalScrollIndicator={false}
+            removeClippedSubviews={true}
+            maxToRenderPerBatch={10}
+            windowSize={10}
+            initialNumToRender={15}
+            updateCellsBatchingPeriod={50}
             ListFooterComponent={
               typingUsers.length > 0 ? (
                 <View style={styles.typingIndicatorContainer}>
@@ -809,11 +1283,12 @@ export default function Conversation() {
                     {type === "direct"
                       ? "typing"
                       : typingUsers.length === 1
-                        ? `${typingUsers[0].userName} is typing`
-                        : typingUsers.length === 2
-                          ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
-                          : `${typingUsers[0].userName}, ${typingUsers[1].userName
-                          } and ${typingUsers.length - 2} others are typing`}
+                      ? `${typingUsers[0].userName} is typing`
+                      : typingUsers.length === 2
+                      ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
+                      : `${typingUsers[0].userName}, ${
+                          typingUsers[1].userName
+                        } and ${typingUsers.length - 2} others are typing`}
                   </Text>
                   <TypingDots />
                 </View>
@@ -823,119 +1298,136 @@ export default function Conversation() {
         </View>
 
         {/* Message Input */}
-        <View
-          style={[
-            styles.inputContainer,
-            isInputFocused && styles.inputContainerFocused,
-            pendingAttachment ? styles.inputContainerWithPreview : null,
-            { paddingBottom: isInputFocused ? 20 : Math.max(insets.bottom, 20) }
-          ]}
-        >
-          {/* Attachment Preview Area */}
-          {pendingAttachment && (
-            <View style={styles.previewContainer}>
-              {pendingAttachment.type === "image" ? (
-                <Image
-                  source={{ uri: pendingAttachment.uri }}
-                  style={styles.previewImage}
-                />
-              ) : pendingAttachment.type === "video" ? (
-                <View style={styles.previewDocument}>
+        <View style={styles.inputContainerWrapper}>
+          <View
+            style={[
+              styles.inputContainer,
+              isInputFocused && styles.inputContainerFocused,
+              pendingAttachment ? styles.inputContainerWithPreview : null,
+            ]}
+          >
+            {/* Attachment Preview Area */}
+            {pendingAttachment && (
+              <View style={styles.previewContainer}>
+                {pendingAttachment.type === "image" ? (
                   <Image
-                    source={require("../../assets/images/media.png")}
-                    style={styles.previewDocIcon}
+                    source={{ uri: pendingAttachment.uri }}
+                    style={styles.previewImage}
                   />
-                  <Text style={styles.previewDocName} numberOfLines={1}>
-                    {pendingAttachment.name || "Video"}
-                  </Text>
-                </View>
-              ) : (
-                <View style={styles.previewDocument}>
+                ) : pendingAttachment.type === "video" ? (
+                  <View style={styles.previewDocument}>
+                    <Image
+                      source={require("../../assets/images/media.png")}
+                      style={styles.previewDocIcon}
+                    />
+                    <Text style={styles.previewDocName} numberOfLines={1}>
+                      {pendingAttachment.name || "Video"}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.previewDocument}>
+                    <Image
+                      source={require("../../assets/images/document.png")}
+                      style={styles.previewDocIcon}
+                    />
+                    <Text style={styles.previewDocName} numberOfLines={1}>
+                      {pendingAttachment.name || "Document"}
+                    </Text>
+                  </View>
+                )}
+                <TouchableOpacity
+                  style={styles.removePreviewButton}
+                  onPress={() => {
+                    setPendingAttachment(null);
+                    setUploadedAttachment(null);
+                    setIsUploading(false); // Cancel loading state if removed mid-upload
+                  }}
+                >
                   <Image
-                    source={require("../../assets/images/document.png")}
-                    style={styles.previewDocIcon}
+                    source={require("../../assets/images/cross.png")}
+                    style={styles.removeIcon}
                   />
-                  <Text style={styles.previewDocName} numberOfLines={1}>
-                    {pendingAttachment.name || "Document"}
-                  </Text>
-                </View>
-              )}
+                </TouchableOpacity>
+              </View>
+            )}
+
+            <View style={styles.inputRow}>
+              {/* Attachment icon */}
               <TouchableOpacity
-                style={styles.removePreviewButton}
-                onPress={() => {
-                  setPendingAttachment(null);
-                  setUploadedAttachment(null);
-                  setIsUploading(false); // Cancel loading state if removed mid-upload
-                }}
+                style={styles.iconButton}
+                onPress={() => setShowShareModal(true)}
+                disabled={isUploading}
               >
                 <Image
-                  source={require("../../assets/images/cross.png")}
-                  style={styles.removeIcon}
-                />
-              </TouchableOpacity>
-            </View>
-          )}
-
-          <View style={styles.inputRow}>
-            {/* Attachment icon */}
-            <TouchableOpacity
-              style={styles.iconButton}
-              onPress={() => setShowShareModal(true)}
-              disabled={isUploading}
-            >
-              <Image
-                source={require("../../assets/images/document.png")}
-                style={styles.inputIcon}
-              />
-            </TouchableOpacity>
-
-            {/* Input + copy icon inside */}
-            <View style={styles.inputWrapper}>
-              <TextInput
-                placeholder={
-                  pendingAttachment ? "Add a caption..." : "Write your message"
-                }
-                placeholderTextColor="#999"
-                style={styles.input}
-                value={text}
-                onChangeText={handleTextChange}
-                onFocus={() => setIsInputFocused(true)}
-                onBlur={() => setIsInputFocused(false)}
-                editable={!isUploading}
-              />
-              <TouchableOpacity style={styles.copyButton}>
-                <Image
-                  source={require("../../assets/images/copy.png")}
-                  style={styles.copyIcon}
-                />
-              </TouchableOpacity>
-            </View>
-
-            {/* Camera or Send or Loading */}
-            {isUploading ? (
-              <View style={styles.sendButton}>
-                <ActivityIndicator size="small" color="#FFF" />
-              </View>
-            ) : text.trim().length === 0 && !pendingAttachment ? (
-              <TouchableOpacity style={styles.iconButton}>
-                <Image
-                  source={require("../../assets/images/camera.png")}
+                  source={require("../../assets/images/document.png")}
                   style={styles.inputIcon}
                 />
               </TouchableOpacity>
-            ) : (
-              <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
-                <Image
-                  source={require("../../assets/images/sends.png")}
-                  style={styles.sendIcon}
+
+              {/* Input + copy icon inside */}
+              <View style={styles.inputWrapper}>
+                <TextInput
+                  placeholder={
+                    pendingAttachment
+                      ? "Add a caption..."
+                      : "Write your message"
+                  }
+                  placeholderTextColor="#999"
+                  style={styles.input}
+                  value={text}
+                  onChangeText={handleTextChange}
+                  onFocus={() => setIsInputFocused(true)}
+                  onBlur={() => {
+                    setIsInputFocused(false);
+                    // Stop typing when input loses focus
+                    if (isTyping) {
+                      dispatch(stopTyping({ conversationId }));
+                      setIsTyping(false);
+                    }
+                    // Clear any pending typing timeout
+                    if (typingTimeoutRef.current) {
+                      clearTimeout(typingTimeoutRef.current);
+                      typingTimeoutRef.current = null;
+                    }
+                  }}
+                  editable={!isUploading}
                 />
-              </TouchableOpacity>
-            )}
+                <TouchableOpacity style={styles.copyButton}>
+                  <Image
+                    source={require("../../assets/images/copy.png")}
+                    style={styles.copyIcon}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              {/* Camera or Send or Loading */}
+              {isUploading ? (
+                <View style={styles.sendButton}>
+                  <ActivityIndicator size="small" color="#FFF" />
+                </View>
+              ) : text.trim().length === 0 && !pendingAttachment ? (
+                <TouchableOpacity style={styles.iconButton}>
+                  <Image
+                    source={require("../../assets/images/camera.png")}
+                    style={styles.inputIcon}
+                  />
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={styles.sendButton}
+                  onPress={handleSend}
+                >
+                  <Image
+                    source={require("../../assets/images/sends.png")}
+                    style={styles.sendIcon}
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         </View>
       </KeyboardAvoidingView>
 
-      {/* Share Content Modal */}
       <ShareContentModal
         visible={showShareModal}
         onClose={() => setShowShareModal(false)}
@@ -954,6 +1446,56 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
 
+  // video styling
+  videoContainerReceiver: {
+    width: 250,
+    height: 200,
+    backgroundColor: "#000",
+    borderRadius: 12,
+    overflow: "hidden",
+    marginVertical: 8,
+    alignSelf: "flex-start",
+  },
+  videoContainerSender: {
+    width: 250,
+    height: 200,
+    backgroundColor: "#000",
+    borderRadius: 12,
+    overflow: "hidden",
+    marginVertical: 8,
+    alignSelf: "flex-end",
+  },
+  video: {
+    width: "100%",
+    height: "100%",
+  },
+  videoLoadingOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.7)",
+  },
+  videoErrorOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.8)",
+  },
+  videoErrorText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontFamily: "Circular Std",
+    textAlign: "center",
+  },
+
   // Header Styles
   header: {
     flexDirection: "row",
@@ -961,13 +1503,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     height: 60,
     paddingHorizontal: 20,
-    marginTop: 10,
   },
   backButton: {
     marginRight: 12,
     justifyContent: "center",
     alignItems: "center",
-    width: 24, // Touch target
+    width: 24,
     height: 24,
   },
   backIcon: {
@@ -1020,7 +1561,7 @@ const styles = StyleSheet.create({
   messagesList: {
     paddingHorizontal: 24,
     paddingTop: 20,
-    paddingBottom: 100,
+    paddingBottom: 50,
   },
   messageContainer: {
     marginBottom: 24,
@@ -1030,6 +1571,9 @@ const styles = StyleSheet.create({
   otherUserInfo: {
     flexDirection: "row",
     alignItems: "flex-start",
+    marginRight: "auto",
+    maxWidth: "85%",
+    width: "100%",
   },
   messageAvatar: {
     width: 44,
@@ -1045,34 +1589,42 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
   },
+  otherUserMessageContainer: {
+    flex: 1,
+    minWidth: 0,
+  },
   otherUserName: {
-    fontFamily: "Caros",
+    fontFamily: "Cairo_500Medium",
     fontSize: 14,
-    fontWeight: "700",
+    top: 10,
+    fontWeight: "bold",
     color: "#000E08",
-    marginBottom: 6,
+    marginBottom: 4,
+    marginLeft: 12,
     lineHeight: 14,
   },
   theirBubble: {
     backgroundColor: "#F2F7FB",
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 12, // Standard rounding
-    borderTopLeftRadius: 0, // Usually square for received
-    maxWidth: 250,
+    marginTop: 14,
+    borderRadius: 16,
+    borderTopLeftRadius: 0,
+    maxWidth: "100%",
+    alignSelf: "flex-start",
   },
   theirText: {
     fontFamily: "Circular Std",
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "400",
-    color: "#000E08", // Assuming black text on light blue
-    lineHeight: 16, // Adjusted for readability
+    color: "#000E08",
+    lineHeight: 20,
   },
   theirTimeText: {
     fontFamily: "Circular Std",
-    fontSize: 10,
+    fontSize: 11,
     color: "#797C7B",
-    marginTop: 4,
+    marginTop: 6,
     marginLeft: 56,
     textAlign: "left",
   },
@@ -1081,13 +1633,36 @@ const styles = StyleSheet.create({
   myMessageWrapper: {
     alignSelf: "flex-end",
     alignItems: "flex-end",
+    maxWidth: "80%",
+  },
+  myUserInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-end",
+    marginBottom: 4,
+    gap: 10,
+  },
+  myUserLabel: {
+    fontFamily: "Caros",
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#000E08",
+    marginRight: 4,
+  },
+  headerAvatarContainer: {
+    marginRight: 12,
+  },
+
+  myMessageContent: {
+    alignSelf: "flex-end",
+    alignItems: "flex-end",
   },
   myBubble: {
     backgroundColor: "#43116A",
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderRadius: 12,
-    borderBottomRightRadius: 0,
+    borderRadius: 15,
+    borderTopRightRadius: 0,
     maxWidth: 250,
   },
   myText: {
@@ -1107,30 +1682,34 @@ const styles = StyleSheet.create({
     alignSelf: "flex-end",
   },
 
+  // Input Container Wrapper (handles safe area)
+  inputContainerWrapper: {
+    // height:90,
+    marginBottom: 20,
+  },
   // Input Container
   inputContainer: {
     flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: 20,
     backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
     borderTopColor: "#EEFAF8",
-    paddingTop: 10,
+    paddingTop: 20,
+    paddingBottom: 10,
+    justifyContent: "space-between",
   },
   inputContainerFocused: {
-    paddingTop: 20,
-    paddingBottom: 20,
+    // height: 90,
   },
   iconButton: {
     padding: 8,
-    paddingTop: 20
+    justifyContent: "center",
+    alignItems: "center",
   },
   inputIcon: {
     width: 24,
     height: 24,
     resizeMode: "contain",
-
-    paddingTop: 20
   },
   inputWrapper: {
     width: 216,
@@ -1139,8 +1718,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
-
-    marginTop: 20,
     paddingHorizontal: 16,
   },
   input: {
@@ -1168,8 +1745,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 4,
-
-    marginTop: 20
   },
   sendIcon: {
     width: 18,
@@ -1206,23 +1781,54 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginBottom: 8,
     maxWidth: 250,
+    borderWidth: 1,
+    borderColor: "rgba(67,17,106,0.1)",
+  },
+  documentPreviewSender: {
+    backgroundColor: "#43116A",
+    alignSelf: "flex-end",
+    borderColor: "rgba(255,255,255,0.1)",
   },
   documentIcon: {
-    width: 24,
-    height: 24,
+    width: 32,
+    height: 32,
+    marginRight: 10,
+  },
+  documentTextContainer: {
+    flex: 1,
     marginRight: 8,
   },
   documentName: {
     fontSize: 14,
     color: "#000E08",
-    flex: 1,
+    fontWeight: "500",
+    fontFamily: "Circular Std",
+    marginBottom: 2,
+  },
+  documentNameSender: {
+    color: "#FFFFFF",
+  },
+  documentDownloadText: {
+    fontSize: 11,
+    color: "#797C7B",
+    fontFamily: "Circular Std",
+    fontStyle: "italic",
+  },
+  documentDownloadTextSender: {
+    color: "rgba(255,255,255,0.7)",
+  },
+  documentLoadingIndicator: {
+    marginLeft: 8,
   },
 
   // Preview Styles
   inputContainerWithPreview: {
     height: "auto",
+    minHeight: 80,
     flexDirection: "column",
     paddingTop: 12,
+    paddingBottom: 20,
+    justifyContent: "flex-start",
   },
   previewContainer: {
     flexDirection: "row",
@@ -1271,12 +1877,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
+    height: 40,
   },
 
   // Contact Card Styles
   contactCard: {
     backgroundColor: "#F2F7FB",
-    borderRadius: 12,
+    borderRadius: 16,
+    borderTopLeftRadius: 0,
     padding: 0,
     width: 250,
     overflow: "hidden",
@@ -1340,26 +1948,26 @@ const styles = StyleSheet.create({
     fontWeight: "400",
   },
 
-
   // RECEIVER LOCATION (LEFT)
 
   locationCardReceiver: {
     backgroundColor: "#F2F7FB",
-    borderRadius: 18,
+    borderRadius: 16,
+    borderTopLeftRadius: 0,
     padding: 16,
     maxWidth: 250,
     flexDirection: "row",
     alignItems: "center",
     marginVertical: 6,
     marginLeft: 4,
-    // Busy visual depth
-    borderWidth: 1,
-    borderColor: "rgba(67,17,106,0.15)",
-    shadowColor: "#43116A",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 3,
+    // // Busy visual depth
+    // // borderWidth: 1,
+    // borderColor: "rgba(67,17,106,0.15)",
+    // shadowColor: "#43116A",
+    // shadowOffset: { width: 0, height: 3 },
+    // shadowOpacity: 0.15,
+    // shadowRadius: 6,
+    // elevation: 3,
   },
   locationIconContainerReceiver: {
     width: 54,
@@ -1396,12 +2004,12 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
 
-
   // SENDER LOCATION (RIGHT)
 
   locationCardSender: {
     backgroundColor: "#43116A",
-    borderRadius: 18,
+    borderRadius: 16,
+    borderTopRightRadius: 0,
     padding: 16,
     maxWidth: 250,
     flexDirection: "row",
@@ -1409,14 +2017,6 @@ const styles = StyleSheet.create({
     alignSelf: "flex-end",
     marginVertical: 6,
     marginRight: 4,
-    // Busy luxury effect
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
   },
   locationIconContainerSender: {
     width: 54,
@@ -1448,37 +2048,66 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
 
-  // ======================================
   // POLL — RECEIVER (LEFT)
-  // ======================================
+
   pollCardReceiver: {
     backgroundColor: "#F2F7FB",
+    top: 14,
     borderRadius: 16,
     padding: 14,
-    maxWidth: "85%",
+    maxWidth: 320,
+    minWidth: 250,
     marginVertical: 6,
-    borderWidth: 1,
-    borderColor: "rgba(67,17,106,0.12)",
-    shadowColor: "#43116A",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 2,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginTop: 14,
+    borderTopLeftRadius: 0,
+    alignSelf: "flex-start",
   },
   pollQuestionReceiver: {
     fontSize: 16,
     fontWeight: "700",
     color: "#000E08",
-    marginBottom: 10,
-    fontFamily: "Cairo_600SemiBold",
-  },
-  pollOptionRow: {
-    marginBottom: 10,
-  },
-  pollOptionTextWrapper: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     marginBottom: 4,
+    fontFamily: "Cairo_500SemiBold",
+  },
+  pollSubtitleReceiver: {
+    fontSize: 12,
+    color: "#797C7B",
+    marginBottom: 12,
+    fontFamily: "Circular Std",
+  },
+  pollOptionRowReceiver: {
+    marginBottom: 12,
+  },
+  pollOptionContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  pollProgressRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+  },
+  pollCheckboxReceiver: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#43116A",
+    marginRight: 10,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  pollCheckboxSelectedReceiver: {
+    backgroundColor: "#43116A",
+  },
+  pollCheckmarkReceiver: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#FFFFFF",
   },
   pollOptionTextReceiver: {
     fontSize: 14,
@@ -1487,29 +2116,43 @@ const styles = StyleSheet.create({
     fontFamily: "Circular Std",
     flex: 1,
   },
-  pollPercentReceiver: {
-    fontSize: 13,
-    color: "#43116A",
-    fontFamily: "Circular Std",
-    fontWeight: "600",
-    marginLeft: 8,
-  },
-  pollProgressBackground: {
-    height: 8,
+  pollProgressBackgroundReceiver: {
+    height: 2,
     backgroundColor: "#E0D5EC",
-    borderRadius: 10,
+    borderRadius: 1,
     overflow: "hidden",
+    flex: 1,
+    marginRight: 8,
   },
   pollProgressFillReceiver: {
     height: "100%",
     backgroundColor: "#43116A",
-    borderRadius: 10,
+    borderRadius: 1,
   },
-  pollTotalVotesReceiver: {
-    fontSize: 12,
-    color: "#6A5D7B",
-    marginTop: 4,
+  pollVoteCount: {
+    fontSize: 14,
+    color: "#43116A",
+    fontWeight: "500",
+    fontFamily: "Circular Std",
+    minWidth: 20,
     textAlign: "right",
+  },
+  pollLoadingContainer: {
+    padding: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pollViewVotesContainer: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(67,17,106,0.1)",
+    alignItems: "center",
+  },
+  pollViewVotesText: {
+    fontSize: 12,
+    color: "#43116A",
+    fontWeight: "500",
     fontFamily: "Circular Std",
   },
 
@@ -1520,7 +2163,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#43116A",
     borderRadius: 16,
     padding: 14,
-    maxWidth: "85%",
+    maxWidth: 320,
+    minWidth: 250,
     alignSelf: "flex-end",
     marginVertical: 6,
     shadowColor: "#000",
@@ -1533,8 +2177,36 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: "#FFFFFF",
-    marginBottom: 10,
+    marginBottom: 4,
     fontFamily: "Cairo_600SemiBold",
+  },
+  pollSubtitleSender: {
+    fontSize: 12,
+    color: "rgba(255,255,255,0.7)",
+    marginBottom: 12,
+    fontFamily: "Circular Std",
+  },
+  pollOptionRowSender: {
+    marginBottom: 12,
+  },
+  pollCheckboxSender: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    marginRight: 10,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  pollCheckboxSelectedSender: {
+    backgroundColor: "#FFFFFF",
+  },
+  pollCheckmarkSender: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#43116A",
   },
   pollOptionTextSender: {
     fontSize: 14,
@@ -1543,30 +2215,38 @@ const styles = StyleSheet.create({
     fontFamily: "Circular Std",
     flex: 1,
   },
-  pollPercentSender: {
-    fontSize: 13,
-    color: "#FFFFFF",
-    opacity: 0.9,
-    fontFamily: "Circular Std",
-    fontWeight: "600",
-    marginLeft: 8,
-  },
   pollProgressBackgroundSender: {
-    height: 8,
+    height: 2,
     backgroundColor: "rgba(255,255,255,0.3)",
-    borderRadius: 10,
+    borderRadius: 1,
     overflow: "hidden",
+    flex: 1,
+    marginRight: 8,
   },
   pollProgressFillSender: {
     height: "100%",
     backgroundColor: "#FFFFFF",
-    borderRadius: 10,
+    borderRadius: 1,
   },
-  pollTotalVotesSender: {
-    fontSize: 12,
-    color: "rgba(255,255,255,0.8)",
-    marginTop: 4,
+  pollVoteCountSender: {
+    fontSize: 14,
+    color: "#FFFFFF",
+    fontWeight: "500",
+    fontFamily: "Circular Std",
+    minWidth: 20,
     textAlign: "right",
+  },
+  pollViewVotesContainerSender: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+  },
+  pollViewVotesTextSender: {
+    fontSize: 12,
+    color: "#FFFFFF",
+    fontWeight: "500",
     fontFamily: "Circular Std",
   },
 });

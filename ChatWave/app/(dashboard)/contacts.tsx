@@ -229,13 +229,13 @@ const styles = StyleSheet.create({
   avatar: {
     width: 52,
     height: 52,
-    borderRadius: 24,
+    borderRadius: 31,
     marginRight: 16,
   },
   avatarPlaceholder: {
     width: 52,
     height: 52,
-    borderRadius: 24,
+    borderRadius: 31,
     marginRight: 16,
     backgroundColor: "#8B4EFF",
     justifyContent: "center",

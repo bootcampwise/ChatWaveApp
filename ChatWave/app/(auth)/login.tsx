@@ -22,10 +22,7 @@ const loginSchema = z.object({
 type loginFromValues = z.infer<typeof loginSchema>;
 
 export default function Login() {
-  const {
-    control,
-    handleSubmit,
-  } = useForm<loginFromValues>({
+  const { control,handleSubmit  } = useForm<loginFromValues>({
     resolver: zodResolver(loginSchema),
     mode: "onChange",
   });
@@ -37,7 +34,7 @@ export default function Login() {
 
 
   const onSubmit = async (loginData: loginFromValues) => {
-    const result = await dispatch(doLogin(loginData));
+    const result = await dispatch(doLogin(loginData)).unwrap();
     if (doLogin.fulfilled.match(result)) {
       console.log("Login SUCCESS!", result.payload);
       router.replace("/(dashboard)/contacts");
@@ -92,7 +89,7 @@ export default function Login() {
   )}
   </View>
 
-        <Link href="/register" asChild>
+        <Link href='/fogotPassword' asChild>
              <Text style={styles.forgotPassword}>
               Forgot password?
               </Text>

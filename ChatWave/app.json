@@ -39,6 +39,7 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.ChatWave",
+      "googelServicesFile":"./google-services .json",
       "permissions": [
         "android.permission.INTERNET"
       ]
@@ -53,9 +54,9 @@
       [
         "react-native-fbsdk-next",
         {
-          "appID": "729229063556765",
-          "clientToken": "1c8581d8c232c7af5577bf7a707dc328",
-          "displayName": "ChatWave"
+          "appID": "1157995879788966",
+          "clientToken": "377fde6f9be4646f6b140f75310f8883",
+          "displayName": "ChatApplication"
         }
       ],
       [
@@ -89,3 +90,4 @@
     "owner": "nomanbaghoor"
   }
 }
+
