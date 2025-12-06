@@ -1,9 +1,9 @@
+import { Molle_400Regular_Italic, useFonts } from '@expo-google-fonts/molle';
 import { Image, StyleSheet, Text, View } from "react-native";
-import { useFonts, Molle_400Regular_Italic } from '@expo-google-fonts/molle';
 
 const WelcomeHeader = () => {
     const [fontLoaded] = useFonts({
-         Molle_400Regular_Italic
+        Molle_400Regular_Italic
     });
 
     if (!fontLoaded) return null;
@@ -15,7 +15,7 @@ const WelcomeHeader = () => {
                 style={styles.logo}
                 resizeMode="contain"
             />
-            <Text style={styles.text}>Chatbox</Text>
+            <Text style={styles.text}>ChatWave</Text>
         </View>
     );
 };
@@ -27,7 +27,9 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        marginTop: 60,
+        marginTop: 30,
+        height:20,
+        paddingHorizontal: 20,
     },
     logo: {
         width: 29,
@@ -37,7 +39,7 @@ const styles = StyleSheet.create({
     text: {
         color: "#FFFFFF",
         fontSize: 14,
-        fontFamily: "Molle_400Regular_Italic",   
+        fontFamily: "Molle_400Regular_Italic",
         lineHeight: 14,
         letterSpacing: 0,
     },

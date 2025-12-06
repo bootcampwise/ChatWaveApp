@@ -1,4 +1,6 @@
+// app/(dashboard)/contacts.tsx
 import SearchContactsScreen from "@/components/SearchContactScreen";
+import LoadingScreen from "@/components/ui/LoadingScreen";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { fetchContacts } from "@/store/slices/contactSlice";
 import { Cairo_500Medium, Cairo_600SemiBold, useFonts } from '@expo-google-fonts/cairo';
@@ -32,23 +34,23 @@ const getInitials = (name: string): string => {
 export default function Contacts() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { list } = useAppSelector((state) => state.contacts);
+  const { list, isLoading } = useAppSelector((state) => state.contacts);
   const [showSearch, setShowSearch] = React.useState(false);
 
-  
-     const [fontsLoaded] = useFonts({
-      Cairo_500Medium,
-      Cairo_600SemiBold,
-    });
-  
-    
+
+  const [fontsLoaded] = useFonts({
+    Cairo_500Medium,
+    Cairo_600SemiBold,
+  });
+
+
   useEffect(() => {
     dispatch(fetchContacts());
   }, [dispatch]);
 
   // A-Z Grouped Contacts use sectionList 
   const sections = React.useMemo(() => {
-    const groups: Record<string, any[]> = {}; 
+    const groups: Record<string, any[]> = {};
     list.forEach((user) => {
       const letter = user.userName.charAt(0).toUpperCase();
       // agar groups m kuch nhi h to phir ik ke add krdo
@@ -91,6 +93,11 @@ export default function Contacts() {
     return <SearchContactsScreen onClose={() => setShowSearch(false)} />;
   }
 
+  // Show loading screen if loading and list is empty
+  if (isLoading && list.length === 0) {
+    return <LoadingScreen />;
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* Black Header */}
@@ -118,7 +125,7 @@ export default function Contacts() {
           renderItem={({ item }) => {
             const hasPhoto = item.photoURL && item.photoURL.trim() !== "";
             const initials = getInitials(item.userName);
-            
+
             return (
               <TouchableOpacity
                 onPress={() => handleUserPress(item)}
@@ -189,9 +196,9 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: "#fff",
     fontSize: 20,
-    fontFamily:"Cairo_500Medium",
+    fontFamily: "Cairo_500Medium",
     fontWeight: "bold",
-    lineHeight:20
+    lineHeight: 20
   },
   whiteCard: {
     flex: 1,
@@ -204,21 +211,21 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
     fontSize: 16,
     color: "#000E08",
-    fontFamily:'Cairo_500Medium',
+    fontFamily: 'Cairo_500Medium',
     fontWeight: "bold",
     textTransform: "uppercase",
   },
   sectionHeader: {
     paddingHorizontal: 24,
     paddingVertical: 8,
-    
+
   },
   sectionLetter: {
     fontSize: 16,
     fontWeight: "bold",
-    fontFamily:'Cairo_500Medium',
+    fontFamily: 'Cairo_500Medium',
     color: "#000E08",
-    lineHeight:16
+    lineHeight: 16
   },
   userRow: {
     flexDirection: "row",
@@ -252,15 +259,15 @@ const styles = StyleSheet.create({
   },
   userName: {
     fontSize: 18,
-    lineHeight:18,
-    fontFamily:'Cairo_500Medium',
+    lineHeight: 18,
+    fontFamily: 'Cairo_500Medium',
     fontWeight: "bold",
     color: "#000E08",
   },
   status: {
     fontSize: 12,
-    lineHeight:12,
-    color:"#797C7B",
+    lineHeight: 12,
+    color: "#797C7B",
     marginTop: 5,
   },
 });

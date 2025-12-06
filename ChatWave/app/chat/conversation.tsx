@@ -772,12 +772,12 @@ export default function Conversation() {
       : type === "group" && senderProfile
       ? {
           userId: item.senderId,
-          userName: senderProfile.userName,
+          userName: senderProfile.userName || "Unknown User",
           photoURL: senderProfile.photoURL,
         }
       : {
           userId: otherUserId || "",
-          userName: otherUserName,
+          userName: otherUserName || "User",
           photoURL: otherUserPhoto || null,
         };
 

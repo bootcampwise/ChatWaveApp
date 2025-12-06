@@ -102,7 +102,7 @@ export default function OtherUserProfile({
           user.userName || "User"
         )}&size=${avatarSizeValue * 2}&background=${avatarBackgroundColor.replace("#", "")}&color=fff&bold=true`;
 
-  const userName = user.userName ;
+  const userName = user.userName || "User";
   const userBio = user.bio || "";
   const username = `@${userName.toLowerCase().replace(/\s+/g, "")}`;
 

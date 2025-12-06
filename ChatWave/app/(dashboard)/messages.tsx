@@ -1,5 +1,6 @@
 import CurrentUserProfile from "@/components/CurrentUserProfile";
 import OtherUserProfile, { OtherUserProfileData } from "@/components/OtherUserProfile";
+import LoadingScreen from "@/components/ui/LoadingScreen";
 import TypingDots from "@/components/ui/TypingDots";
 import { auth } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
@@ -95,7 +96,7 @@ const SkeletonLoader = () => {
               { opacity }
             ]}
           />
-          
+
           {/* Content skeleton */}
           <View style={styles.skeletonContent}>
             <Animated.View
@@ -113,7 +114,7 @@ const SkeletonLoader = () => {
               ]}
             />
           </View>
-          
+
           {/* Time skeleton */}
           <View style={styles.skeletonTimeContainer}>
             <Animated.View
@@ -133,7 +134,7 @@ export default function Messages() {
   const dispatch = useAppDispatch();
   const router = useRouter();
 
-   const [fontsLoaded] = useFonts({
+  const [fontsLoaded] = useFonts({
     Cairo_500Medium,
     Cairo_600SemiBold,
   });
@@ -147,7 +148,7 @@ export default function Messages() {
   useEffect(() => {
     // Start the real-time listener for the user's inbox/previews list
     dispatch(listenToInbox());
-    
+
     // The cleanup is handled within listenToInbox itself (it kills the previous listener)
     // but the clearInbox reducer should be dispatched if the component unmounts entirely (e.g., app closes)
     return () => {
@@ -172,7 +173,7 @@ export default function Messages() {
       conversationId: item.conversationId,
       isGroup: item.type === 'group'
     });
-    
+
     if (item.type === 'group') {
       // Navigate to group conversation
       router.push({
@@ -180,7 +181,7 @@ export default function Messages() {
         params: {
           conversationId: item.conversationId,
           type: 'group',
-          groupName: item.groupName ,
+          groupName: item.groupName,
           groupPhoto: item.groupPhoto || "",
           memberIds: (item.memberIds || []).join(","),
         },
@@ -193,12 +194,16 @@ export default function Messages() {
           conversationId: item.conversationId,
           type: 'direct',
           otherUserId: item.otherUserId,
-          otherUserName: item.otherUserName ,
-          otherUserPhoto: item.otherUserPhoto ,
+          otherUserName: item.otherUserName,
+          otherUserPhoto: item.otherUserPhoto,
         },
       });
     }
   };
+
+  if (!fontsLoaded || (loading && previews.length === 0)) {
+    return <LoadingScreen />;
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -217,7 +222,7 @@ export default function Messages() {
 
         {/* STATUS BAR */}
         <View style={styles.statusBar}>
-          <ScrollView 
+          <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.statusScrollContent}
@@ -263,12 +268,12 @@ export default function Messages() {
               const unread = item.unreadCount;
               const isMine = item.lastMessageBy === currentUserId;
               const timeDisplay = formatTime(item.lastMessageTime);
-              
+
               // Determine display name and photo based on chat type
               const isGroup = item.type === 'group';
               const displayName = isGroup ? item.groupName : (item.otherUserName || item.otherUserId);
               const displayPhoto = isGroup ? item.groupPhoto : item.otherUserPhoto;
-              
+
               // Check if anyone is typing
               const typingUsers = item.typingUsers || [];
               const isTyping = typingUsers.length > 0;
@@ -277,25 +282,25 @@ export default function Messages() {
               const userProfileData: OtherUserProfileData | null = isGroup
                 ? null // Groups don't have a single user profile
                 : {
-                    userId: item.otherUserId || "",
-                    userName: item.otherUserName || displayName || "",
-                    photoURL: displayPhoto || null,
-                  };
+                  userId: item.otherUserId || "",
+                  userName: item.otherUserName || displayName || "",
+                  photoURL: displayPhoto || null,
+                };
 
               return (
-                <TouchableOpacity 
-                  style={styles.chatRow} 
+                <TouchableOpacity
+                  style={styles.chatRow}
                   onPress={() => handleOpenChat(item)}
                 >
                   {/* AVATAR */}
                   {isGroup ? (
                     <View style={styles.avatarWrapper}>
                       <Image
-                        source={{ 
-                          uri: (displayPhoto && displayPhoto.trim() !== '') 
-                            ? displayPhoto 
-                            : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName ||"")}&size=120&background=8B4EFF&color=fff`
-                        }} 
+                        source={{
+                          uri: (displayPhoto && displayPhoto.trim() !== '')
+                            ? displayPhoto
+                            : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName || "")}&size=120&background=8B4EFF&color=fff`
+                        }}
                         style={styles.avatar}
                       />
                     </View>
@@ -311,7 +316,7 @@ export default function Messages() {
                   {/* NAME + LAST MESSAGE OR TYPING INDICATOR */}
                   <View style={styles.chatInfo}>
                     <Text style={styles.chatName}>{displayName}</Text>
-                    
+
                     {isTyping ? (
                       <View style={styles.typingRow}>
                         <Text style={styles.typingIndicatorText}>
@@ -319,15 +324,15 @@ export default function Messages() {
                             ? typingUsers.length === 1
                               ? `${typingUsers[0].userName} is typing`
                               : typingUsers.length === 2
-                              ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
-                              : `${typingUsers[0].userName}, ${typingUsers[1].userName} and ${typingUsers.length - 2} others are typing`
+                                ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
+                                : `${typingUsers[0].userName}, ${typingUsers[1].userName} and ${typingUsers.length - 2} others are typing`
                             : "typing"}
                         </Text>
                         <TypingDots />
                       </View>
                     ) : (
-                      <Text 
-                        style={[styles.lastMsg, unread > 0 && styles.unreadMessageText]} 
+                      <Text
+                        style={[styles.lastMsg, unread > 0 && styles.unreadMessageText]}
                         numberOfLines={1}
                       >
                         {isMine && "You: "}
@@ -335,7 +340,7 @@ export default function Messages() {
                       </Text>
                     )}
                   </View>
-                  
+
                   {/* TIME & UNREAD COUNT */}
                   <View style={styles.timeAndBadge}>
                     <Text style={styles.timeText}>{timeDisplay}</Text>
@@ -353,9 +358,9 @@ export default function Messages() {
       </View>
 
       {/* Floating Action Button for Creating Group */}
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.fab}
-        onPress={() => router.push('/groups/create' )}
+        onPress={() => router.push('/groups/create')}
         activeOpacity={0.8}
       >
         <Text style={styles.fabIcon}>+</Text>
@@ -371,9 +376,9 @@ const styles = StyleSheet.create({
   blackSection: {
     height: 257,
     backgroundColor: "#000",
-    paddingTop: 30,  
-    paddingHorizontal:24,
-    
+    paddingTop: 30,
+    paddingHorizontal: 24,
+
   },
 
   headerContainer: {
@@ -392,14 +397,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  searchIcon: { 
-    width: 18, 
-    height: 18, 
+  searchIcon: {
+    width: 18,
+    height: 18,
     tintColor: "#fff"
   },
-  title: { 
+  title: {
     fontFamily: "Cairo_500Medium",
-    color: "#fff", 
+    color: "#fff",
     fontSize: 20,
     fontWeight: "bold",
     fontStyle: "normal",
@@ -417,31 +422,31 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     overflow: "hidden",
   },
-  profilePic: { 
-    width: 44, 
-    height: 44, 
+  profilePic: {
+    width: 44,
+    height: 44,
     borderRadius: 22,
   },
 
-  statusBar: { 
+  statusBar: {
     width: 359,
     height: 92,
-    marginTop:40 
-  
+    marginTop: 40
+
   },
-  statusScrollContent: { 
+  statusScrollContent: {
     paddingHorizontal: 8,
     paddingVertical: 6,
     alignItems: "flex-start",
   },
-  statusItem: { 
-    alignItems: "center", 
+  statusItem: {
+    alignItems: "center",
     marginRight: 16,
     width: 64,
-    
+
   },
 
-  statusPhotoContainer: { 
+  statusPhotoContainer: {
     position: "relative",
     width: 58,
     height: 58,
@@ -459,21 +464,21 @@ const styles = StyleSheet.create({
     borderRadius: 36,
     borderWidth: 3,
     borderColor: "#8B4EFF",
-    zIndex: 0, 
+    zIndex: 0,
   },
 
-  statusImage: { 
-    width: 58, 
-    height: 58, 
-    borderRadius: 29,   
+  statusImage: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     zIndex: 1,
-  
+
   },
-  statusName: { 
-    color: "#ccc", 
+  statusName: {
+    color: "#ccc",
     fontSize: 14,
-    fontFamily:"Cairo_500Medium",
-    fontWeight:'bold', 
+    fontFamily: "Cairo_500Medium",
+    fontWeight: 'bold',
     marginTop: 4,
     textAlign: "center",
     width: 64,
@@ -555,22 +560,22 @@ const styles = StyleSheet.create({
   chatName: { fontSize: 17, fontWeight: "600", color: "#000" },
   lastMsg: { fontSize: 14, color: "#666", marginTop: 4 },
   unreadMessageText: { fontWeight: "bold", color: "#000" }, // Highlight unread messages
-  
+
   // Typing Indicator
-  typingRow: { 
-    flexDirection: "row", 
-    alignItems: "center", 
-    marginTop: 4 
+  typingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 4
   },
-  typingIndicatorText: { 
-    fontSize: 14, 
-    color: "#797C7B", 
-    fontStyle: "italic" 
+  typingIndicatorText: {
+    fontSize: 14,
+    color: "#797C7B",
+    fontStyle: "italic"
   },
 
   timeAndBadge: { alignItems: "flex-end" },
   timeText: { fontSize: 12, color: "#999", marginBottom: 4 },
-  
+
   unreadBadge: {
     backgroundColor: "#E91E63",
     minWidth: 20,
@@ -582,7 +587,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   unreadText: { color: "#fff", fontSize: 11, fontWeight: "bold" },
-  
+
   // Floating Action Button
   fab: {
     position: "absolute",

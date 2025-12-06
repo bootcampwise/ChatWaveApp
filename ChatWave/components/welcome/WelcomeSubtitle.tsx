@@ -1,19 +1,20 @@
+import { Cairo_400Regular, Cairo_600SemiBold, useFonts } from "@expo-google-fonts/cairo";
 import { StyleSheet, Text, View } from "react-native";
-import { useFonts, Cairo_400Regular, Cairo_600SemiBold } from "@expo-google-fonts/cairo";
 
 const WelcomeSubtitle = () => {
   const [fontLoaded] = useFonts({
     Cairo_400Regular,
     Cairo_600SemiBold,
   });
+  
 
   if (!fontLoaded) return null;
 
   return (
     <View style={styles.container}>
       <Text style={styles.main}>
-        Connect friends
-        <Text style={styles.second}> easily & quickly</Text>
+        Connect friends{"\n"}
+        <Text style={styles.second}>easily & quickly</Text>
       </Text>
 
       <Text style={styles.description}>
@@ -27,33 +28,33 @@ export default WelcomeSubtitle;
 
 const styles = StyleSheet.create({
   container: {
-    width: 338,
-    height: 312,
-    marginTop: 40,
-    left: 24,
-
+    width: "90%",
+    alignSelf: "flex-start",
+    paddingTop: 25, 
+    paddingHorizontal: 24,
     opacity: 1,
   },
   main: {
     fontFamily: "Cairo_400Regular",
     fontSize: 68,
-    lineHeight: 78,
+    lineHeight: 65,
     letterSpacing: 0,
     color: "#FFFFFF",
+    flexWrap: "wrap",
   },
   second: {
     fontFamily: "Cairo_600SemiBold",
     fontSize: 68,
     lineHeight: 78,
+    fontWeight:'bold',
     letterSpacing: 0,
     color: "#FFFFFF",
   },
   description: {
-    width: 284,
-    height: 52,
-    marginTop:15,  
-    left: 24,       
-    fontSize: 14,
+    width: "100%",
+    // maxWidth: 284,
+    marginTop: 15,
+    fontSize: 16,
     lineHeight: 26,
     letterSpacing: 0,
     color: "#B9C1BE",

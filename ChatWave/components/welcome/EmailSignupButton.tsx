@@ -1,7 +1,7 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useFonts, Cairo_500Medium } from "@expo-google-fonts/cairo";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
 import { Link } from "expo-router";
+import { StyleSheet, Text, TouchableOpacity } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const EmailSignupSection = () => {
   const [fontsLoaded] = useFonts({ Cairo_500Medium });
@@ -12,11 +12,10 @@ const EmailSignupSection = () => {
     <SafeAreaView style={styles.container}>
       {/* Sign up with mail Button */}
       <Link href='/register' asChild>
-      <TouchableOpacity style={styles.emailButton}>
-        <Text style={styles.emailText}>Sign up with mail</Text>
-      </TouchableOpacity>
+        <TouchableOpacity style={styles.emailButton}>
+          <Text style={styles.emailText}>Sign up with mail</Text>
+        </TouchableOpacity>
       </Link>
-      
     </SafeAreaView>
   );
 };
@@ -28,12 +27,11 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     paddingHorizontal: 30,
-    // marginTop: 15,
   },
 
-
   emailButton: {
-    width: 300,
+    width: "100%",
+    maxWidth: 327,
     height: 48,
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
@@ -43,9 +41,8 @@ const styles = StyleSheet.create({
 
   emailText: {
     fontFamily: "Cairo_500Medium",
-    fontSize: 14,
-    lineHeight: 16,
+    fontSize: 16,
+    lineHeight: 20,
     color: "#000E08",
-
   },
 });

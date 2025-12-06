@@ -6,72 +6,67 @@ import { auth } from "@/firebase/firebase";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 
-
-
 // facebook login imports
 import { FacebookAuthProvider } from 'firebase/auth';
 import { AccessToken, LoginManager } from 'react-native-fbsdk-next';
 
-
 type Props = {
-  iconTheme?: "light" | "dark";   
+  iconTheme?: "light" | "dark";
 };
 
 const SocialButtons = ({ iconTheme }: Props) => {
   // show the icon based on the theme
-  const appleIcon = iconTheme === "light" 
+  const appleIcon = iconTheme === "light"
     ? require("../../assets/images/black.png")
     : require("../../assets/images/apple.png");
 
-    const router = useRouter();
+  const router = useRouter();
 
   // GOOGLE AUTH
-const googleLogin = async () => {
-  try {
-    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+  const googleLogin = async () => {
+    try {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
 
-    // Force account selection
-    await GoogleSignin.signOut();
+      // Force account selection
+      await GoogleSignin.signOut();
 
-    const userInfo = await GoogleSignin.signIn();
-    const idToken = userInfo.data?.idToken;
-    if (!idToken) throw new Error('No idToken');
+      const userInfo = await GoogleSignin.signIn();
+      const idToken = userInfo.data?.idToken;
+      if (!idToken) throw new Error('No idToken');
 
-    const credential = GoogleAuthProvider.credential(idToken);
-    const result = await signInWithCredential(auth, credential);
+      const credential = GoogleAuthProvider.credential(idToken);
+      const result = await signInWithCredential(auth, credential);
 
-    Alert.alert('Success', `Welcome ${result.user.displayName}!`);
-    router.push('/settings');
-  } catch (error: any) {
-    console.log('Google error:', error);
-    Alert.alert('Google Login Failed', error.message);
-  }
-};
-
-
+      Alert.alert('Success', `Welcome ${result.user.displayName}!`);
+      router.push('/settings');
+    } catch (error: any) {
+      console.log('Google error:', error);
+      Alert.alert('Google Login Failed', error.message);
+    }
+  };
 
   // Facebook Login
-const facebookLogin = async () => {
-  try {
-    const result = await LoginManager.logInWithPermissions(['public_profile', 'email']);
+  const facebookLogin = async () => {
+    try {
+      const result = await LoginManager.logInWithPermissions(['public_profile', 'email']);
 
-    if (result.isCancelled) {
-      throw new Error('User cancelled');
+      if (result.isCancelled) {
+        throw new Error('User cancelled');
+      }
+
+      const data = await AccessToken.getCurrentAccessToken();
+      if (!data) throw new Error('No access token');
+
+      const credential = FacebookAuthProvider.credential(data.accessToken);
+      const userCredential = await signInWithCredential(auth, credential);
+
+      Alert.alert('Success ', `Welcome ${userCredential.user.displayName}!`);
+      router.push('/settings');
+    } catch (error: any) {
+      Alert.alert('Facebook Login Failed', error.message);
+      console.log("facebook login failed", error.message)
     }
-
-    const data = await AccessToken.getCurrentAccessToken();
-    if (!data) throw new Error('No access token');
-
-    const credential = FacebookAuthProvider.credential(data.accessToken);
-    const userCredential = await signInWithCredential(auth, credential);
-
-    Alert.alert('Success ', `Welcome ${userCredential.user.displayName}!`);
-    router.push('/settings');
-  } catch (error: any) {
-    Alert.alert('Facebook Login Failed', error.message);
-    console.log("facebook login failed" , error.message)
-  }
-};
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -110,16 +105,17 @@ const facebookLogin = async () => {
 
 export default SocialButtons;
 
-// Your styles stay exactly the same
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    width: 184,
-    left: 95,
+    justifyContent: "center",
+    width: "100%",
+    gap: 20,
   },
-  button: { width: 48, height: 48 },
+  button: { 
+    width: 48,
+    height: 48 },
   outerCircle: {
     width: 48,
     height: 48,
@@ -137,7 +133,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  facebookIcon: { width: 10, height: 19 },
-  appleIcon: { width: 20.22, height: 24 },
-  googleIcon: { width: 23, height: 23 },
+  facebookIcon: {
+     width: 10,
+    height: 19
+   },
+  appleIcon: { 
+    width: 20.22,
+    height: 24 
+  },
+  googleIcon: {
+     width: 23,
+    height: 23 
+  },
 });

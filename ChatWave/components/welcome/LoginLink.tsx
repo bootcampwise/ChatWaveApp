@@ -1,6 +1,6 @@
 import { Cairo_400Regular, Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
 import { Link } from "expo-router";
-import { TouchableOpacity as RNTouchableOpacity, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 const LoginLink = () => {
   const [fontsLoaded] = useFonts({
@@ -11,37 +11,40 @@ const LoginLink = () => {
   if (!fontsLoaded) return null;
 
   return (
-    <RNTouchableOpacity style={styles.container} activeOpacity={0.7}>
-   <Text style={styles.normalText}>
-     Existing account?
-  <Link href="/login" asChild>
-    <Text style={styles.boldText}> Log in</Text>
-  </Link>
-</Text>
-    </RNTouchableOpacity>
+    <View style={styles.container}>
+      <Text style={styles.normalText}>
+        Existing account?{" "}
+        <Link href="/login" asChild>
+          <Text style={styles.boldText}>Log in</Text>
+        </Link>
+      </Text>
+    </View>
   );
 };
 
 export default LoginLink;
 
 const styles = StyleSheet.create({
-container: {
-  width: 157,
-  height: 14,     
-  left: 109,
-  marginTop: 30,
-  
-},
-  normalText: { 
-     fontSize: 14, 
-    lineHeight:14,
-     letterSpacing: 0.1, 
-     color: "#8A8A8A"
+  container: {
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 15,
+    marginBottom:10,
+    paddingHorizontal: 20,
   },
-  boldText: { 
-     fontSize: 14,
+  normalText: {
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: "#8A8A8A",
+    textAlign: "center",
+  },
+  boldText: {
+    fontSize: 14,
     lineHeight: 14,
-     letterSpacing: 0.1, 
-     color: "#FFFFFF" 
-    },
+    letterSpacing: 0.1,
+    color: "#FFFFFF",
+    fontFamily: "Cairo_500Medium",
+  },
 });

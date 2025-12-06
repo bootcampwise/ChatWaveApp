@@ -1,10 +1,11 @@
+// app/(auth)/login.tsx
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 // components
-import AuthHeader from "@/components/ui/AuthHeader";
+import BackButton from "@/components/ui/BackButton";
 import LabeledInput from "@/components/ui/LabeledInput";
 import OrSeperator from "@/components/ui/OrSeparator";
 import UiButton from "@/components/ui/UIButton";
@@ -22,13 +23,13 @@ const loginSchema = z.object({
 type loginFromValues = z.infer<typeof loginSchema>;
 
 export default function Login() {
-  const { control,handleSubmit  } = useForm<loginFromValues>({
+  const { control, handleSubmit } = useForm<loginFromValues>({
     resolver: zodResolver(loginSchema),
     mode: "onChange",
   });
 
   // redux state 
-  const {isLoading , errorMessage } = useAppSelector((state) => state.auth);
+  const { isLoading, errorMessage } = useAppSelector((state) => state.auth);
   const dispatch = useAppDispatch();
   const router = useRouter();
 
@@ -42,59 +43,76 @@ export default function Login() {
       console.log("Login FAILED:", result.payload);
     }
   };
-  
+
 
   return (
     <SafeAreaView style={styles.container}>
-      <AuthHeader
-        title="Log in to Chatbox"
-        highlight="Log in"
-        description="Get chatting with friends and family today by signing up for our chat app!"
-      />
+      <BackButton />
 
-      <SocialButtons iconTheme="light" />
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
+      >
+        {/* Inline Header */}
+        <View style={styles.headerContainer}>
+          <View style={styles.headerTitleRow}>
+            <View>
+              <View style={styles.headerUnderline} />
+              <Text style={[styles.headerTitle, styles.headerHighlight]}>Log in</Text>
+            </View>
+            <Text style={styles.headerTitle}> to Chatbox</Text>
+          </View>
+          <Text style={styles.headerDescription}>
+            Get chatting with friends and family today by signing up for our chat app!
+          </Text>
+        </View>
 
-      <View style={{ marginHorizontal: 24 }}>
-        <OrSeperator />
-      </View>
+        <SocialButtons iconTheme="light" />
 
-      <View style={styles.form}>
-        <LabeledInput
-          control={control}
-          name="email"
-          label="Your email"
-          placeholder="example@gmail.com"
-        />
-        <LabeledInput
-          control={control}
-          name="password"
-          label="Password"
-          placeholder="••••••••"
-          secureTextEntry
-        />
+        <View style={styles.separatorContainer}>
+          <OrSeperator />
+        </View>
 
-        {/* Big space before the button */}
-       <View style={{ marginTop: 110 }}>
-        <UiButton
-          title="Log in"
-          onPress={handleSubmit(onSubmit)}
-          disabled={isLoading}
-          loading={isLoading}
-        />
-        {/* Show Firebase error */}
-        {errorMessage && (
-          <Text style={{ color: "red", textAlign: "center", marginTop: 10, fontSize: 14 }}>
-          {errorMessage}
-        </Text>
-  )}
-  </View>
+        <View style={styles.form}>
+          <LabeledInput
+            control={control}
+            name="email"
+            label="Your email"
+            placeholder="example@gmail.com"
+          />
+          <LabeledInput
+            control={control}
+            name="password"
+            label="Password"
+            placeholder="••••••••"
+            secureTextEntry
+          />
 
-        <Link href='/fogotPassword' asChild>
-             <Text style={styles.forgotPassword}>
-              Forgot password?
+          <View style={styles.buttonContainer}>
+            <UiButton
+              title="Log in"
+              onPress={handleSubmit(onSubmit)}
+              disabled={isLoading}
+              loading={isLoading}
+            />
+            {/* Show Firebase error */}
+            {errorMessage && (
+              <Text style={styles.errorText}>
+                {errorMessage}
               </Text>
-             </Link>
-      </View>
+            )}
+          </View>
+
+          <Link href='/fogotPassword' asChild>
+            <Text style={styles.forgotPassword}>
+              Forgot password?
+            </Text>
+          </Link>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -104,16 +122,72 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFFFFF",
   },
-  form: {
+  scrollView: {
     flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 40,
+  },
+  headerContainer: {
+    alignItems: "center",
+    marginTop: 60,
+    paddingHorizontal: 30,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontFamily: "Cairo_700Bold",
+    fontSize: 22,
+    color: "#000000",
+    textAlign: "center",
+    lineHeight: 32,
+  },
+  headerHighlight: {
+    color: "#000000",
+    zIndex: 2,
+  },
+  headerUnderline: {
+    position: "absolute",
+    bottom: 4,
+    left: -2,
+    right: -2,
+    height: 8,
+    backgroundColor: "#9F4CE0",
+    borderRadius: 1,
+    zIndex: -1,
+  },
+  headerDescription: {
+    marginTop: 15,
+    fontSize: 14,
+    lineHeight: 20,
+    color: "#666666",
+    textAlign: "center",
+    fontFamily: "Cairo_400Regular",
+  },
+  separatorContainer: {
+    marginHorizontal: 24,
+  },
+  form: {
     paddingHorizontal: 24,
     marginTop: 25,
   },
-  forgotPassword:{
-  fontSize: 14,
-  lineHeight: 40, 
-  textAlign: "center",
-  color: "#43116A",
-
+  buttonContainer: {
+    marginTop: 110,
+  },
+  errorText: {
+    color: "red",
+    textAlign: "center",
+    marginTop: 10,
+    fontSize: 14,
+  },
+  forgotPassword: {
+    fontSize: 14,
+    lineHeight: 40,
+    textAlign: "center",
+    color: "#43116A",
   }
 });

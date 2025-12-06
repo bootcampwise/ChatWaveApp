@@ -3,22 +3,29 @@ import { useAppDispatch } from "@/hooks/redux";
 import { setUser } from "@/store/slices/authSlice";
 import { store } from "@/store/store";
 import {
+  cleanupClientNotifications,
+  initializeClientNotifications,
+} from "@/utils/clientNotifications";
+import {
   configureNotificationHandlers,
   registerForPushNotificationsAsync,
   saveTokenToFirestore,
 } from "@/utils/notifications";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import "react-native-get-random-values";
 import { Provider } from "react-redux";
-import SplashScreen from "./splash";
+
+// Prevent the splash screen from auto-hiding before asset loading is complete.
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [initializing, setInitializing] = useState<boolean>(true);
+  const [isReady, setIsReady] = useState(false);
 
   // Google configure — safe outside Provider
   useEffect(() => {
@@ -31,7 +38,6 @@ export default function RootLayout() {
       iosClientId: "",
       scopes: ["profile", "email"],
     });
-    // console.log("webClientid", process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID);
   }, []);
 
   // Configure notification handlers on app start
@@ -42,11 +48,12 @@ export default function RootLayout() {
 
   return (
     <Provider store={store}>
-      <AuthInitializer setInitializing={setInitializing} />
+      <AuthInitializer onReady={() => {
+        setIsReady(true);
+        SplashScreen.hideAsync();
+      }} />
       <StatusBar style="auto" />
-      {initializing ? (
-        <SplashScreen />
-      ) : (
+      {isReady && (
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(auth)" />
@@ -57,14 +64,8 @@ export default function RootLayout() {
   );
 }
 
-
-
 // seperate component inside the provider now redux will work here
-function AuthInitializer({
-  setInitializing,
-}: {
-  setInitializing: (v: boolean) => void;
-}) {
+function AuthInitializer({ onReady }: { onReady: () => void }) {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
@@ -74,26 +75,38 @@ function AuthInitializer({
         if (userDoc.exists()) {
           dispatch(setUser({ uid: firebaseUser.uid, ...userDoc.data() }));
 
-          // Register for push notifications after user is authenticated
           async function setupNotifications() {
+            if (!firebaseUser) return; // Safety check
+            // console.log("[Auth] Setting up notifications for user:", firebaseUser.uid);
             const token = await registerForPushNotificationsAsync();
             if (token) {
+              console.log("[Auth] Push token obtained, saving to Firestore");
               await saveTokenToFirestore(token);
+            } else {
+              console.warn("[Auth] Failed to get push token - permission may be denied");
             }
           }
-          setupNotifications();
+          // Small delay to ensure user is fully logged in
+          setTimeout(() => {
+            setupNotifications();
+          }, 500);
+
+          initializeClientNotifications();
         } else {
           dispatch(setUser(null));
+          cleanupClientNotifications();
         }
       } else {
         dispatch(setUser(null));
+        cleanupClientNotifications();
       }
 
-      setInitializing(false); //  Splash disappears only after Firebase + Redux ready
+      // Notify that auth check is complete
+      onReady();
     });
 
     return unsubscribe;
-  }, [dispatch, setInitializing]);
+  }, [dispatch, onReady]);
 
   return null;
 }
