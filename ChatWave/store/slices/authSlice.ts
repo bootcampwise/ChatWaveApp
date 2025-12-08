@@ -46,7 +46,6 @@ export const doRegister = createAsyncThunk(
       };
 
       await setDoc(doc(db, "users", firebaseUser.uid), userProfile);
-      console.log("data  in register reducer" , userProfile)
       return userProfile; // This goes to Redux state
     } catch (error) {
       return rejectWithValue(error instanceof Error ? error.message : "Failed to register")
@@ -65,12 +64,10 @@ export const doLogin = createAsyncThunk(
         userData.password
       );
       const firebaseUser = userCredential.user;
-      console.log("data in firebase user of login" , firebaseUser)
 
       // Fetch full profile from Firestore
       const docRef = doc(db, "users", firebaseUser.uid);
       const docSnap = await getDoc(docRef);
-      console.log("docsnap in login reducer " , docSnap)
       if (!docSnap.exists()) {
         throw new Error("User profile not found");
       }
@@ -92,7 +89,6 @@ export const doLogout = createAsyncThunk(
       // This prevents notifications from being sent to the old user's device
       try {
         await removeTokenFromFirestore();
-        console.log("[Auth] Push token removed before logout");
       } catch (tokenError) {
         console.warn("[Auth] Error removing push token during logout:", tokenError);
         // Continue with logout even if token removal fails
@@ -149,7 +145,6 @@ const authSlice = createSlice({
       state.errorMessage = null;
     },
     setUser: (state, action ) => {
-        console.log("user in setUser action", action.payload)
       state.user = action.payload;
       state.isLoggedIn = !!action.payload;
       state.isLoading = false;

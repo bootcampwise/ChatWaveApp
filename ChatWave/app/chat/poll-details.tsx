@@ -1,11 +1,8 @@
-import { auth, db } from "@/firebase/firebase";
-import { useAppDispatch } from "@/hooks/redux";
-import { voteOnPoll } from "@/store/slices/messagesSlice";
-import { Cairo_600SemiBold, useFonts } from "@expo-google-fonts/cairo";
+import { Colors, Fonts } from "@/constants/Color";
+import { usePollDetails } from "@/hooks/screens/usePollDetails";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import React, { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import React, { useEffect } from "react";
 import {
   ActivityIndicator,
   Dimensions,
@@ -24,25 +21,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-type PollOption = {
-  text: string;
-  votes: string[];
-};
-
-type PollData = {
-  question: string;
-  options: Record<string, PollOption>;
-  optionOrder?: string[]; // Array of option IDs in creation order
-  creatorId: string;
-  totalVotes: number;
-  isActive: boolean;
-};
-
-type UserProfile = {
-  uid: string;
-  profilePicture?: string;
-  displayName?: string;
-};
+import { PollOption } from "@/types";
 
 const { width } = Dimensions.get("window");
 
@@ -60,25 +39,17 @@ const PollOptionItem = ({
   onPress: () => void;
 }) => {
   const voteCount = option.votes.length;
-  // Calculate percentage: ensure we use the actual totalVotes from poll data
-  // If totalVotes is 0 or invalid, percentage should be 0
-  // If there's only 1 vote total and this option has it, it should be 100%
   const percentage =
-    totalVotes > 0 && voteCount > 0
-      ? Math.round((voteCount / totalVotes) * 100)
-      : 0;
-
-  // Ensure percentage doesn't exceed 100% (safety check)
-  const finalPercentage = Math.min(100, Math.max(0, percentage));
+    totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
 
   const widthValue = useSharedValue(0);
 
   useEffect(() => {
-    widthValue.value = withTiming(finalPercentage, {
+    widthValue.value = withTiming(percentage, {
       duration: 500,
       easing: Easing.out(Easing.quad),
     });
-  }, [finalPercentage]);
+  }, [percentage]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     width: `${widthValue.value}%`,
@@ -120,7 +91,7 @@ const PollOptionItem = ({
                 isSelected && styles.percentageTextSelected,
               ]}
             >
-              {finalPercentage}% ({voteCount} votes)
+              {percentage}% ({voteCount} votes)
             </Text>
           )}
         </View>
@@ -130,145 +101,21 @@ const PollOptionItem = ({
 };
 
 export default function PollDetailsPage() {
-  const [fontLoaded] = useFonts({ Cairo_600SemiBold });
-
   const router = useRouter();
-  const dispatch = useAppDispatch();
-  const { conversationId, pollId } = useLocalSearchParams<{
-    conversationId: string;
-    pollId: string;
-  }>();
-  const [voteInProgress, setVoteInProgress] = useState(false);
+  const {
+    pollData,
+    loading,
+    votedOptionKey,
+    votedUsers,
+    voteInProgress,
+    handleVote,
+  } = usePollDetails();
 
-  const [pollData, setPollData] = useState<PollData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [votedOptionKey, setVotedOptionKey] = useState<string | null>(null);
-  const [votedUsers, setVotedUsers] = useState<Record<string, UserProfile>>({});
-  const currentUserId = auth.currentUser?.uid;
-
-  useEffect(() => {
-    if (!pollId || !conversationId) return;
-
-    const pollRef = doc(db, "conversations", conversationId, "polls", pollId);
-
-    const unsubscribe = onSnapshot(
-      pollRef,
-      async (snapshot) => {
-        if (snapshot.exists()) {
-          const data = snapshot.data() as PollData;
-          setPollData(data);
-
-          if (currentUserId) {
-            const userVotedOption = Object.keys(data.options).find((key) =>
-              data.options[key].votes.includes(currentUserId)
-            );
-            setVotedOptionKey(userVotedOption || null);
-          }
-
-          // Fetch user profiles for voters
-          const allVoterIds = new Set<string>();
-          Object.values(data.options).forEach((opt) =>
-            opt.votes.forEach((uid) => allVoterIds.add(uid))
-          );
-
-          const missingUserIds = Array.from(allVoterIds).filter(
-            (uid) => !votedUsers[uid]
-          );
-          if (missingUserIds.length > 0) {
-            const newUsers: Record<string, UserProfile> = {};
-            await Promise.all(
-              missingUserIds.map(async (uid) => {
-                try {
-                  const userSnap = await getDoc(doc(db, "users", uid));
-                  if (userSnap.exists()) {
-                    const uData = userSnap.data();
-                    newUsers[uid] = {
-                      uid,
-                      displayName: uData.displayName,
-                      profilePicture:
-                        uData.profilePicture || uData.photoURL || "",
-                    } as UserProfile;
-                  }
-                } catch (e) {
-                  console.error("Error fetching user:", uid, e);
-                }
-              })
-            );
-            setVotedUsers((prev) => ({ ...prev, ...newUsers }));
-          }
-        }
-        setLoading(false);
-      },
-      (error) => {
-        console.error("Error fetching poll:", error);
-        setLoading(false);
-      }
-    );
-
-    return () => unsubscribe();
-  }, [pollId, conversationId, currentUserId]);
-
-  const handleVote = async (optionKey: string) => {
-    if (!currentUserId || !pollData) return;
-    if (voteInProgress) return;
-
-    setVoteInProgress(true);
-
-    const prevPoll = pollData;
-    const prevVoted = votedOptionKey;
-
-    const optimistic = {
-      ...prevPoll,
-      options: { ...prevPoll.options },
-      totalVotes: prevPoll.totalVotes,
-    };
-
-    const cloneVotes = (key: string) => [
-      ...(optimistic.options[key]?.votes ?? []),
-    ];
-
-    if (prevVoted === optionKey) {
-      optimistic.options[optionKey] = {
-        ...optimistic.options[optionKey],
-        votes: cloneVotes(optionKey).filter((id) => id !== currentUserId),
-      };
-      optimistic.totalVotes = Math.max(0, optimistic.totalVotes - 1);
-    } else {
-      if (prevVoted) {
-        optimistic.options[prevVoted] = {
-          ...optimistic.options[prevVoted],
-          votes: cloneVotes(prevVoted).filter((id) => id !== currentUserId),
-        };
-      }
-      optimistic.options[optionKey] = {
-        ...optimistic.options[optionKey],
-        votes: [...new Set([...cloneVotes(optionKey), currentUserId])],
-      };
-      if (!prevVoted) optimistic.totalVotes++;
-    }
-
-    setPollData(optimistic);
-    setVotedOptionKey(prevVoted === optionKey ? null : optionKey);
-
-    try {
-      await dispatch(
-        voteOnPoll({ conversationId, pollId, optionKey })
-      ).unwrap();
-    } catch (e) {
-      console.error("Vote failed:", e);
-      setPollData(prevPoll);
-      setVotedOptionKey(prevVoted);
-    }
-
-    setVoteInProgress(false);
-  };
-
-  if (!fontLoaded) return null;
   if (loading)
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color="#43116A" />
+          <ActivityIndicator size="large" color={Colors.primary} />
         </View>
       </SafeAreaView>
     );
@@ -292,25 +139,7 @@ export default function PollDetailsPage() {
       </SafeAreaView>
     );
 
-  // Get option keys in the correct order (use optionOrder if available, otherwise sort by order field)
-  let optionKeys: string[];
-  if (
-    (pollData as any).optionOrder &&
-    Array.isArray((pollData as any).optionOrder)
-  ) {
-    // Use stored order array
-    optionKeys = (pollData as any).optionOrder.filter(
-      (key: string) => pollData.options[key]
-    );
-  } else {
-    // Fallback: sort by order field if it exists, otherwise use Object.keys (not guaranteed order)
-    optionKeys = Object.keys(pollData.options).sort((a, b) => {
-      const orderA = (pollData.options[a] as any).order ?? 999;
-      const orderB = (pollData.options[b] as any).order ?? 999;
-      return orderA - orderB;
-    });
-  }
-
+  const optionKeys = Object.keys(pollData.options);
   const allVoters = optionKeys.flatMap((key) => pollData.options[key].votes);
   const uniqueVoters = Array.from(new Set(allVoters));
 
@@ -333,21 +162,22 @@ export default function PollDetailsPage() {
         <Text style={styles.question}>{pollData.question}</Text>
 
         <View style={styles.optionsContainer}>
-          {optionKeys.map((key) => {
-            const option = pollData.options[key];
-            const isSelected = votedOptionKey === key;
+       {optionKeys.map((key) => {
+  const option = pollData.options[key];
+  const isSelected = votedOptionKey === key;
 
-            return (
-              <PollOptionItem
-                key={key}
-                optionKey={key}
-                option={option}
-                totalVotes={pollData.totalVotes}
-                isSelected={isSelected}
-                onPress={() => handleVote(key)}
-              />
-            );
-          })}
+  return (
+    <PollOptionItem
+      key={key}            
+      optionKey={key}      
+      option={option}      
+      totalVotes={pollData.totalVotes}
+      isSelected={isSelected}
+      onPress={() => handleVote(key)}
+    />
+  );
+})}
+
         </View>
 
         {uniqueVoters.length > 0 && (
@@ -385,7 +215,7 @@ export default function PollDetailsPage() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  container: { flex: 1, backgroundColor: Colors.white },
   centerContent: { flex: 1, justifyContent: "center", alignItems: "center" },
   header: {
     flexDirection: "row",
@@ -394,34 +224,40 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 22,
   },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: "#000E08" },
+  headerTitle: {
+    fontSize: 20,
+    lineHeight: 24,
+    fontWeight: "500",
+    color: Colors.text,
+    fontFamily: Fonts.body,
+  },
   closeButton: { position: "absolute", right: 24, padding: 4 },
   closeIcon: {
     width: 12,
     height: 12,
-    tintColor: "#000E08",
+    tintColor: Colors.text,
     resizeMode: "contain",
   },
   content: { flex: 1, paddingHorizontal: 24 },
   question: {
-    fontSize: 32,
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: "700",
-    color: "#000E08",
-    marginBottom: 32,
+    color: Colors.text,
+    marginBottom: 24,
     marginTop: 10,
-    lineHeight: 40,
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.heading,
   },
   optionsContainer: { gap: 16 },
   optionButton: {
     height: 64,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
     justifyContent: "center",
     overflow: "hidden",
     position: "relative",
     borderWidth: 1,
-    borderColor: "#F3F6F6",
+    borderColor: Colors.border,
   },
   progressBar: {
     position: "absolute",
@@ -429,6 +265,7 @@ const styles = StyleSheet.create({
     left: 0,
     bottom: 0,
     height: "100%",
+    backgroundColor: Colors.surfaceAlt,
   },
   optionContent: {
     flexDirection: "row",
@@ -442,38 +279,39 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: "#D0D0D0",
+    borderColor: Colors.border,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 12,
     backgroundColor: "transparent",
   },
-  radioCircleSelected: { backgroundColor: "#000E08", borderColor: "#000E08" },
+  radioCircleSelected: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   textContainer: { flex: 1, flexDirection: "row", alignItems: "center" },
   optionText: {
     fontSize: 16,
-    color: "#797C7B",
+    color: Colors.textMuted,
     fontWeight: "500",
     marginRight: 8,
+    fontFamily: Fonts.body,
   },
-  optionTextSelected: { color: "#000E08", fontWeight: "600" },
-  percentageText: { fontSize: 14, color: "#797C7B", fontWeight: "500" },
-  percentageTextSelected: { color: "#000E08", fontWeight: "600" },
+  optionTextSelected: { color: Colors.text, fontWeight: "600", fontFamily: Fonts.body },
+  percentageText: { fontSize: 14, color: Colors.textMuted, fontWeight: "500", fontFamily: Fonts.bodyAlt },
+  percentageTextSelected: { color: Colors.primary, fontWeight: "600", fontFamily: Fonts.bodyAlt },
   votedSection: { marginTop: 40 },
-  votedTitle: { fontSize: 16, color: "#797C7B", marginBottom: 16 },
+  votedTitle: { fontSize: 16, color: Colors.textMuted, marginBottom: 16, fontFamily: Fonts.body },
   avatarsContainer: { flexDirection: "row", alignItems: "center" },
   avatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: Colors.white,
   },
   moreAvatar: {
-    backgroundColor: "#F3F6F6",
+    backgroundColor: Colors.surfaceAlt,
     justifyContent: "center",
     alignItems: "center",
   },
-  moreAvatarText: { color: "#797C7B", fontSize: 14, fontWeight: "600" },
-  errorText: { fontSize: 16, color: "#999" },
+  moreAvatarText: { color: Colors.textMuted, fontSize: 14, fontWeight: "600", fontFamily: Fonts.body },
+  errorText: { fontSize: 16, color: Colors.text, fontFamily: Fonts.body },
 });

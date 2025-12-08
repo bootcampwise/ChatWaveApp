@@ -1,12 +1,11 @@
 import CurrentUserProfile from "@/components/CurrentUserProfile";
-import OtherUserProfile, { OtherUserProfileData } from "@/components/OtherUserProfile";
+import OtherUserProfile from "@/components/OtherUserProfile";
+import InitialAvatar from "@/components/ui/InitialAvatar";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 import TypingDots from "@/components/ui/TypingDots";
 import { Colors, Fonts } from "@/constants/Color";
-import { auth } from "@/firebase/firebase";
-import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { listenToInbox, listenToTypingForPreview } from "@/store/slices/chatPreviewsSlice";
-import { Cairo_500Medium, Cairo_600SemiBold, useFonts } from '@expo-google-fonts/cairo';
+import { useMessages } from "@/hooks/screens/useMessages";
+import { OtherUserProfileData } from "@/types";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef } from "react";
 import {
@@ -132,77 +131,16 @@ const SkeletonLoader = () => {
 };
 
 export default function Messages() {
-  const dispatch = useAppDispatch();
   const router = useRouter();
+  const {
+    previews,
+    loading,
+    currentUser,
+    currentUserId,
+    handleOpenChat,
+  } = useMessages();
 
-  const [fontsLoaded] = useFonts({
-    Cairo_500Medium,
-    Cairo_600SemiBold,
-  });
-
-  // We use `previews` and `loading` from the chatPreview slice to power the inbox list
-  const { previews, loading } = useAppSelector((state) => state.chatPreview);
-  const currentUser = useAppSelector((state) => state.auth.user);
-  const currentUserId = auth.currentUser?.uid;
-
-  // 1. LISTENING TO INBOX
-  useEffect(() => {
-    // Start the real-time listener for the user's inbox/previews list
-    dispatch(listenToInbox());
-
-    // The cleanup is handled within listenToInbox itself (it kills the previous listener)
-    // but the clearInbox reducer should be dispatched if the component unmounts entirely (e.g., app closes)
-    return () => {
-      // If we had a dedicated stop/clear thunk, it would go here.
-      // Since listenToInbox handles stopping the previous one, we just rely on that for navigation.
-    };
-  }, [dispatch]);
-
-  // 2. LISTENING TO TYPING STATUS FOR VISIBLE CHATS
-  useEffect(() => {
-    // Listen to typing status for top 15 chats (performance optimization)
-    const visibleChats = previews.slice(0, 15);
-    visibleChats.forEach((chat) => {
-      dispatch(listenToTypingForPreview({ conversationId: chat.conversationId }));
-    });
-  }, [previews, dispatch]);
-
-  // Handler for opening a chat. This navigates to the Conversation screen.
-  const handleOpenChat = (item: typeof previews[0]) => {
-    console.log('[Messages] Opening chat:', {
-      type: item.type,
-      conversationId: item.conversationId,
-      isGroup: item.type === 'group'
-    });
-
-    if (item.type === 'group') {
-      // Navigate to group conversation
-      router.push({
-        pathname: "/chat/conversation",
-        params: {
-          conversationId: item.conversationId,
-          type: 'group',
-          groupName: item.groupName,
-          groupPhoto: item.groupPhoto || "",
-          memberIds: (item.memberIds || []).join(","),
-        },
-      });
-    } else {
-      // Navigate to direct conversation
-      router.push({
-        pathname: "/chat/conversation",
-        params: {
-          conversationId: item.conversationId,
-          type: 'direct',
-          otherUserId: item.otherUserId,
-          otherUserName: item.otherUserName,
-          otherUserPhoto: item.otherUserPhoto,
-        },
-      });
-    }
-  };
-
-  if (!fontsLoaded || (loading && previews.length === 0)) {
+  if (loading && previews.length === 0) {
     return <LoadingScreen />;
   }
 
@@ -245,13 +183,7 @@ export default function Messages() {
 
       {/* CHAT LIST */}
       <View style={styles.chatContainer}>
-        {!fontsLoaded ? (
-          // Wait for fonts to load before rendering
-          <View style={styles.emptyContainer}>
-            <ActivityIndicator size="large" color={Colors.primary} />
-            <Text style={styles.emptyText}>Loading...</Text>
-          </View>
-        ) : previews.length === 0 ? (
+        {previews.length === 0 ? (
           // Show loading when no messages are present (initial load)
           loading ? (
             <View style={styles.emptyContainer}>
@@ -301,14 +233,14 @@ export default function Messages() {
                   {/* AVATAR */}
                   {isGroup ? (
                     <View style={styles.avatarWrapper}>
-                      <Image
-                        source={{
-                          uri: (displayPhoto && displayPhoto.trim() !== '')
-                            ? displayPhoto
-                            : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName || "")}&size=120&background=8B4EFF&color=fff`
-                        }}
-                        style={styles.avatar}
-                      />
+                      {displayPhoto && displayPhoto.trim() !== "" ? (
+                        <Image
+                          source={{ uri: displayPhoto }}
+                          style={styles.avatar}
+                        />
+                      ) : (
+                        <InitialAvatar name={displayName || ""} size={56} />
+                      )}
                     </View>
                   ) : (
                     <OtherUserProfile
@@ -514,8 +446,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     alignItems: "center",
-    borderBottomWidth: 0.5,
-    borderBottomColor: Colors.border,
   },
   skeletonAvatar: {
     width: 56,
@@ -557,13 +487,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     alignItems: "center",
-    borderBottomWidth: 0.5,
-    borderBottomColor: "#eee",
   },
   avatarWrapper: { position: "relative" },
   avatar: { width: 56, height: 56, borderRadius: 28 },
   chatInfo: { flex: 1, marginLeft: 16 },
-  chatName: { fontSize: 18, lineHeight: 22, fontFamily: Fonts.title, fontWeight: "700", color: Colors.text },
+  chatName: { fontSize: 18, lineHeight: 22, fontFamily: Fonts.body, fontWeight: "500", color: Colors.text },
   lastMsg: { fontSize: 14, color: "#666", marginTop: 4 },
   unreadMessageText: { fontWeight: "bold", color: "#000" }, // Highlight unread messages
 

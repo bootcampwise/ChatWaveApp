@@ -1,17 +1,9 @@
-import { auth, db } from "@/firebase/firebase";
-import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { updateProfile } from "@/store/slices/authSlice";
-import {
-  Cairo_500Medium,
-  Cairo_600SemiBold,
-  useFonts,
-} from "@expo-google-fonts/cairo";
+import { Colors, Fonts } from "@/constants/Color";
+import { useAccountSettings } from "@/hooks/screens/useAccountSettings";
 import { useRouter } from "expo-router";
-import { doc, getDoc } from "firebase/firestore";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -23,102 +15,23 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function AccountSettings() {
-  const [fontsLoaded] = useFonts({
-    Cairo_500Medium,
-    Cairo_600SemiBold,
-  });
   const router = useRouter();
-  const dispatch = useAppDispatch();
-  const user = useAppSelector((state) => state.auth.user);
-  const currentUserId = auth.currentUser?.uid;
+  const {
+    loading,
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    isSubmitting,
+    bioValue,
+    onSubmit,
+  } = useAccountSettings();
 
-  // Form state
-  const [userName, setUserName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [address, setAddress] = useState("");
-  const [bio, setBio] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchUserData();
-  }, []);
-
-  const fetchUserData = async () => {
-    try {
-      setLoading(true);
-      if (!currentUserId) {
-        Alert.alert("Error", "User not logged in");
-        router.back();
-        return;
-      }
-
-      // Fetch latest user data from Firestore
-      const userDocRef = doc(db, "users", currentUserId);
-      const userDocSnap = await getDoc(userDocRef);
-
-      if (userDocSnap.exists()) {
-        const data = userDocSnap.data();
-        setUserName(data.userName || "");
-        setEmail(data.email || "");
-        setPhoneNumber(data.phoneNumber || "");
-        setAddress(data.address || "");
-        setBio(data.bio || "");
-      } else {
-        // Fallback to Redux state
-        setUserName(user?.userName || "");
-        setEmail(user?.email || "");
-        setPhoneNumber(user?.phoneNumber || "");
-        setAddress(user?.address || "");
-        setBio(user?.bio || "");
-      }
-    } catch (error) {
-      console.error("Error fetching user data:", error);
-      Alert.alert("Error", "Failed to load profile data");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSave = async () => {
-    if (!currentUserId) {
-      Alert.alert("Error", "User not logged in");
-      return;
-    }
-
-    // Validate userName
-    if (!userName || userName.trim().length === 0) {
-      Alert.alert("Error", "Display Name is required");
-      return;
-    }
-
-    try {
-      setSaving(true);
-      const profileData = {
-        userName: userName.trim(),
-        phoneNumber: phoneNumber.trim() || null,
-        address: address.trim() || null,
-        bio: bio.trim() || null,
-      };
-
-      const result = await dispatch(
-        updateProfile({ userId: currentUserId, profileData })
-      ).unwrap();
-
-      Alert.alert("Success", "Profile updated successfully!");
-    } catch (error: any) {
-      console.error("Error updating profile:", error);
-      Alert.alert("Error", error || "Failed to update profile");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (!fontsLoaded || loading) {
+  if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#43116A" />
+        <ActivityIndicator size="large" color={Colors.primary} />
       </View>
     );
   }
@@ -152,27 +65,12 @@ export default function AccountSettings() {
             <View style={styles.inputContainer}>
               <TextInput
                 style={styles.fieldInput}
-                value={userName}
-                onChangeText={setUserName}
+                value={watch("userName")}
+                onChangeText={(text) => setValue("userName", text)}
                 placeholder="Enter your display name"
-                placeholderTextColor="#B0B0B0"
+                placeholderTextColor={Colors.textMuted}
               />
             </View>
-          </View>
-
-          {/* Email Address (Read-only) */}
-          <View style={styles.fieldContainer}>
-            <Text style={styles.fieldLabel}>Email Address</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={[styles.fieldInput, styles.fieldInputReadOnly]}
-                value={email}
-                editable={false}
-                placeholder="Email address"
-                placeholderTextColor="#B0B0B0"
-              />
-            </View>
-            <Text style={styles.readOnlyNote}>Email cannot be changed</Text>
           </View>
 
           {/* Phone Number */}
@@ -181,10 +79,10 @@ export default function AccountSettings() {
             <View style={styles.inputContainer}>
               <TextInput
                 style={styles.fieldInput}
-                value={phoneNumber}
-                onChangeText={setPhoneNumber}
+                value={watch("phoneNumber")}
+                onChangeText={(text) => setValue("phoneNumber", text)}
                 placeholder="Enter your phone number"
-                placeholderTextColor="#B0B0B0"
+                placeholderTextColor={Colors.textMuted}
                 keyboardType="phone-pad"
               />
             </View>
@@ -196,10 +94,10 @@ export default function AccountSettings() {
             <View style={styles.inputContainer}>
               <TextInput
                 style={[styles.fieldInput, styles.fieldInputMultiline]}
-                value={address}
-                onChangeText={setAddress}
+                value={watch("address")}
+                onChangeText={(text) => setValue("address", text)}
                 placeholder="Enter your address"
-                placeholderTextColor="#B0B0B0"
+                placeholderTextColor={Colors.textMuted}
                 multiline
                 numberOfLines={3}
                 textAlignVertical="top"
@@ -213,10 +111,10 @@ export default function AccountSettings() {
             <View style={styles.inputContainer}>
               <TextInput
                 style={[styles.fieldInput, styles.fieldInputMultiline]}
-                value={bio}
-                onChangeText={setBio}
+                value={watch("bio")}
+                onChangeText={(text) => setValue("bio", text)}
                 placeholder="Tell us about yourself"
-                placeholderTextColor="#B0B0B0"
+                placeholderTextColor={Colors.textMuted}
                 multiline
                 numberOfLines={4}
                 textAlignVertical="top"
@@ -224,19 +122,19 @@ export default function AccountSettings() {
               />
             </View>
             <View style={styles.charCountContainer}>
-              <Text style={styles.charCount}>{bio.length}/139</Text>
+              <Text style={styles.charCount}>{(bioValue?.length || 0)}/139</Text>
             </View>
           </View>
 
           {/* Save Button */}
           <TouchableOpacity
-            style={[styles.saveButton, saving && styles.saveButtonDisabled]}
-            onPress={handleSave}
-            disabled={saving}
+            style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
+            onPress={handleSubmit(onSubmit)}
+            disabled={isSubmitting}
             activeOpacity={0.8}
           >
-            {saving ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+            {isSubmitting ? (
+              <ActivityIndicator size="small" color={Colors.white} />
             ) : (
               <Text style={styles.saveButtonText}>Save Changes</Text>
             )}
@@ -250,10 +148,10 @@ export default function AccountSettings() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: Colors.black,
   },
   headerSafeArea: {
-    backgroundColor: "#000000",
+    backgroundColor: Colors.black,
   },
   header: {
     flexDirection: "row",
@@ -276,15 +174,15 @@ const styles = StyleSheet.create({
   backIcon: {
     width: 20,
     height: 20,
-    tintColor: "#FFFFFF",
+    tintColor: Colors.white,
     resizeMode: "contain",
   },
   headerTitle: {
     fontSize: 20,
     lineHeight: 20,
-    fontFamily: "Cairo_600SemiBold",
-    fontWeight: "bold",
-    color: "#FFFFFF",
+    fontFamily: Fonts.subheading,
+    fontWeight: "600",
+    color: Colors.white,
     textAlign: "center",
   },
   headerPlaceholder: {
@@ -294,7 +192,7 @@ const styles = StyleSheet.create({
   },
   contentCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
     borderTopLeftRadius: 40,
     borderTopRightRadius: 40,
     marginTop: -20,
@@ -312,69 +210,56 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   fieldLabel: {
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.subheading,
     fontSize: 14,
-    color: "#797C7B",
+    color: Colors.primary,
     marginBottom: 10,
-    fontWeight: "bold",
-    lineHeight: 14,
+    fontWeight: "500",
+    lineHeight: 18,
   },
   inputContainer: {
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
     borderWidth: 1,
-    borderColor: "#E5E5E5",
-    shadowColor: "#000",
+    borderColor: Colors.border,
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
   },
   fieldInput: {
-    fontFamily: "Cairo_500Medium",
+    fontFamily: Fonts.body,
     fontSize: 16,
-    // fontWeight: "bold",
     lineHeight: 20,
-    fontWeight:"500",
-    color: "#000E08",
+    fontWeight: "500",
+    color: Colors.text,
     paddingHorizontal: 16,
     paddingVertical: 14,
     minHeight: 52,
-  },
-  fieldInputReadOnly: {
-    backgroundColor: "#F8F8F8",
-    color: "#797C7B",
   },
   fieldInputMultiline: {
     minHeight: 110,
     paddingTop: 14,
     paddingBottom: 14,
   },
-  readOnlyNote: {
-    fontFamily: "Cairo_500Medium",
-    fontSize: 11,
-    color: "#B0B0B0",
-    marginTop: 6,
-    fontStyle: "italic",
-    paddingLeft: 4,
-  },
   charCountContainer: {
     alignItems: "flex-end",
     marginTop: 6,
   },
   charCount: {
-    fontFamily: "Cairo_500Medium",
+    fontFamily: Fonts.body,
     fontSize: 12,
-    color: "#797C7B",
+    color: Colors.textMuted,
   },
   saveButton: {
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     borderRadius: 14,
     paddingVertical: 18,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 32,
-    shadowColor: "#43116A",
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.4,
     shadowRadius: 12,
@@ -384,17 +269,17 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   saveButtonText: {
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.subheading,
     fontSize: 16,
     fontWeight: "600",
-    color: "#FFFFFF",
+    color: Colors.white,
     letterSpacing: 0.5,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
   },
 });
 

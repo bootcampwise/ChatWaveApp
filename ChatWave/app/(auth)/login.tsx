@@ -1,49 +1,23 @@
 // app/(auth)/login.tsx
-import { Colors, Fonts } from "@/constants/Color";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { z } from "zod";
-// components
 import BackButton from "@/components/ui/BackButton";
 import LabeledInput from "@/components/ui/LabeledInput";
 import OrSeperator from "@/components/ui/OrSeparator";
 import UiButton from "@/components/ui/UIButton";
 import SocialButtons from "@/components/welcome/SocialButtons";
-// link
-import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { doLogin } from "@/store/slices/authSlice";
-import { Link, useRouter } from "expo-router";
-
-const loginSchema = z.object({
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(6, "Password must contain at least 6 characters"),
-});
-
-type loginFromValues = z.infer<typeof loginSchema>;
+import { Colors, Fonts } from "@/constants/Color";
+import { useLogin } from "@/hooks/screens/useLogin";
+import { Link } from "expo-router";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Login() {
-  const { control, handleSubmit } = useForm<loginFromValues>({
-    resolver: zodResolver(loginSchema),
-    mode: "onChange",
-  });
-
-  // redux state 
-  const { isLoading, errorMessage } = useAppSelector((state) => state.auth);
-  const dispatch = useAppDispatch();
-  const router = useRouter();
-
-
-  const onSubmit = async (loginData: loginFromValues) => {
-    const result = await dispatch(doLogin(loginData)).unwrap();
-    if (doLogin.fulfilled.match(result)) {
-      console.log("Login SUCCESS!", result.payload);
-      router.replace("/(dashboard)/contacts");
-    } else if (doLogin.rejected.match(result)) {
-      console.log("Login FAILED:", result.payload);
-    }
-  };
+  const {
+    control,
+    handleSubmit,
+    isLoading,
+    errorMessage,
+    onSubmit,
+  } = useLogin();
 
 
   return (

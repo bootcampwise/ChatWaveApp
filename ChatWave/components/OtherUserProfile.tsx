@@ -1,69 +1,8 @@
 import { Colors, Fonts } from "@/constants/Color";
+import { OtherUserProfileProps } from "@/types";
 import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from "react-native";
-
-export interface OtherUserProfileData {
-  userId: string;
-  userName: string;
-  photoURL?: string | null;
-  bio?: string | null;
-  email?: string | null;
-  phoneNumber?: string | null;
-  address?: string | null;
-}
-
-interface OtherUserProfileProps {
- 
-  user: OtherUserProfileData | null;
-  
-  /**
-   * Size variant for the profile display
-   * - 'small': 40x40 avatar (for message avatars)
-   * - 'medium': 56x56 avatar (for chat list)
-   * - 'large': 82x82 avatar (for detailed views)
-   */
-  size?: "small" | "medium" | "large";
-  
-  /**
-   * Show user name below avatar
-   */
-  showName?: boolean;
-  
-  /**
-   * Show bio below name
-   */
-  showBio?: boolean;
-  
-  /**
-   * Show online indicator dot
-   */
-  showOnlineDot?: boolean;
-  
-  /**
-   * Custom container style
-   */
-  containerStyle?: ViewStyle;
-  
-  /**
-   * Callback when profile is pressed
-   */
-  onPress?: () => void;
-  
-  /**
-   * Custom avatar size override
-   */
-  avatarSize?: number;
-  
-  /**
-   * Avatar background color for fallback
-   */
-  avatarBackgroundColor?: string;
-  
-  /**
-   * Show username (e.g., @username)
-   */
-  showUsername?: boolean;
-}
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import InitialAvatar from "./ui/InitialAvatar";
 
 /**
  * Reusable component for displaying other users' profiles
@@ -85,73 +24,60 @@ export default function OtherUserProfile({
     return null;
   }
 
-  // Determine sizes based on variant
   const sizes = {
-    small: { avatar: 40, name: 14, bio: 12 },
-    medium: { avatar: 56, name: 17, bio: 14 },
-    large: { avatar: 82, name: 20, bio: 14 },
+    small: { avatar: 40, name: 14, nameLine: 18, bio: 12, bioLine: 16 },
+    medium: { avatar: 56, name: 18, nameLine: 22, bio: 14, bioLine: 18 },
+    large: { avatar: 82, name: 20, nameLine: 24, bio: 14, bioLine: 18 },
   };
 
   const currentSize = sizes[size];
   const avatarSizeValue = avatarSize || currentSize.avatar;
-
-  // Generate avatar URL with fallback
-  const avatarUrl =
-    user.photoURL && user.photoURL.trim() !== ""
-      ? user.photoURL
-      : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-          user.userName || "User"
-        )}&size=${avatarSizeValue * 2}&background=${avatarBackgroundColor.replace("#", "")}&color=fff&bold=true`;
-
+  const hasPhoto = Boolean(user.photoURL && user.photoURL.trim() !== "");
   const userName = user.userName || "User";
   const userBio = user.bio || "";
   const username = `@${userName.toLowerCase().replace(/\s+/g, "")}`;
 
+  const avatarDynamicStyle = {
+    width: avatarSizeValue,
+    height: avatarSizeValue,
+    borderRadius: avatarSizeValue / 2,
+  };
+
+  const nameDynamicStyle = {
+    fontSize: currentSize.name,
+    lineHeight: currentSize.nameLine,
+  };
+
+  const bioDynamicStyle = {
+    fontSize: currentSize.bio,
+    lineHeight: currentSize.bioLine,
+  };
+
   const content = (
     <View style={[styles.container, containerStyle]}>
       <View style={styles.avatarWrapper}>
-        <Image
-          source={{ uri: avatarUrl }}
-          style={[
-            styles.avatar,
-            { width: avatarSizeValue, height: avatarSizeValue, borderRadius: avatarSizeValue / 2 },
-          ]}
-        />
+        {hasPhoto ? (
+          <Image source={{ uri: user.photoURL as string }} style={[styles.avatar, avatarDynamicStyle]} />
+        ) : (
+          <InitialAvatar name={userName} size={avatarSizeValue} />
+        )}
         {showOnlineDot && <View style={styles.onlineDot} />}
       </View>
 
       {showName && (
         <View style={styles.textContainer}>
-          <Text
-            style={[
-              styles.userName,
-              { fontSize: currentSize.name },
-            ]}
-            numberOfLines={1}
-          >
+          <Text style={[styles.userName, nameDynamicStyle]} numberOfLines={1}>
             {userName}
           </Text>
 
           {showUsername && (
-            <Text
-              style={[
-                styles.username,
-                { fontSize: currentSize.bio },
-              ]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.username, bioDynamicStyle]} numberOfLines={1}>
               {username}
             </Text>
           )}
 
           {showBio && userBio && (
-            <Text
-              style={[
-                styles.userBio,
-                { fontSize: currentSize.bio },
-              ]}
-              numberOfLines={2}
-            >
+            <Text style={[styles.userBio, bioDynamicStyle]} numberOfLines={2}>
               {userBio}
             </Text>
           )}
@@ -199,8 +125,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   userName: {
-    fontFamily: Fonts.title,
-    fontWeight: "700",
+    fontFamily: Fonts.body,
+    fontWeight: "500",
     color: Colors.text,
   },
   username: {

@@ -1,5 +1,7 @@
+import InitialAvatar from "@/components/ui/InitialAvatar";
 import { Colors, Fonts } from "@/constants/Color";
 import { useAppSelector } from "@/hooks/redux";
+import { SearchContactScreenProps } from "@/types";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -13,23 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-interface Props {
-  onClose: () => void;
-}
-
-// Helper function to get initials from name (e.g., "Muhammad Noman" → "MN")
-const getInitials = (name: string): string => {
-  if (!name) return "U";
-  const words = name.trim().split(/\s+/);
-  if (words.length === 0) return "U";
-  if (words.length === 1) {
-    return words[0].charAt(0).toUpperCase();
-  }
-  // Return first letter of first and last word
-  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
-};
-
-export default function SearchContactsScreen({ onClose }: Props) {
+export default function SearchContactsScreen({ onClose }: SearchContactScreenProps) {
   const { list } = useAppSelector((state) => state.contacts);
   const [searchText, setSearchText] = useState("");
   const router = useRouter();
@@ -84,7 +70,6 @@ export default function SearchContactsScreen({ onClose }: Props) {
         keyExtractor={(item) => item.uid}
         renderItem={({ item }) => {
           const hasPhoto = item.photoURL && item.photoURL.trim() !== "";
-          const initials = getInitials(item.userName || "User");
 
           return (
             <TouchableOpacity
@@ -97,8 +82,8 @@ export default function SearchContactsScreen({ onClose }: Props) {
                   style={styles.avatar}
                 />
               ) : (
-                <View style={styles.avatarPlaceholder}>
-                  <Text style={styles.avatarInitials}>{initials}</Text>
+                <View style={styles.avatarWrapper}>
+                  <InitialAvatar name={item.userName || "User"} size={50} />
                 </View>
               )}
               <View style={styles.info}>
@@ -140,26 +125,15 @@ const styles = StyleSheet.create({
   },
   resultRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 14 },
   avatar: { width: 50, height: 50, borderRadius: 25, marginRight: 16 },
-  avatarPlaceholder: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+  avatarWrapper: {
     marginRight: 16,
-    backgroundColor: Colors.primary,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarInitials: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: Colors.white,
   },
   info: { flex: 1 },
   name: {
     fontSize: 18,
-    lineHeight: 22,
-    fontFamily: Fonts.title,
-    fontWeight: "700",
+    lineHeight: 20,
+    fontFamily: Fonts.body,
+    fontWeight: "500",
     color: Colors.text,
   },
   status: {

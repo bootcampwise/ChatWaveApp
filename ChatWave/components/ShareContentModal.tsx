@@ -19,22 +19,7 @@ import {
   View,
 } from "react-native";
 
-interface ShareOption {
-  id: string;
-  icon: any;
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-}
-
-interface ShareContentModalProps {
-  visible: boolean;
-  onClose: () => void;
-  onAttachmentSelect: (attachment: { uri: string; type: 'image' | 'video' | 'document'; name?: string }) => void;
-  conversationId: string;
-  type?: string;
-  otherUserId?: string;
-}
+import { ShareContentModalProps, ShareOption } from "@/types";
 
 export default function ShareContentModal({
   visible,

@@ -1,3 +1,4 @@
+import { Colors } from "@/constants/Color";
 import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#797C7B",
+    backgroundColor: Colors.textMuted,
   },
 });
 

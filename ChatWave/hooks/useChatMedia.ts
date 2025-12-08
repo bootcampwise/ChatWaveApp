@@ -1,19 +1,10 @@
-
+import { MediaResult } from "@/types";
 import * as Contacts from 'expo-contacts';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-
-// Standardized return type for all media selections
-export interface MediaResult {
-  uri: string;
-  type: 'image' | 'video' | 'document';
-  name: string;
-  size?: number;
-  mimeType?: string;
-}
 
 // CAMERA HOOK - Take photos with camera
 export const useCamera = () => {

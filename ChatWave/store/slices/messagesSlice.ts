@@ -22,49 +22,7 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 
 
-// ====================  TYPES ====================
-
-export type ContactData = {
-  name: string;
-  phoneNumbers: string[];
-  emails: string[];
-  imageUri: string | null;
-};
-
-export type LocationData = {
-  latitude: number;
-  longitude: number;
-  address?: string;
-};
-
-export type Message = {
-  id: string;
-  senderId: string;
-  text: string;
-  attachmentUrl: string | null;
-  attachmentType?: string | null;
-  attachmentName?: string | null;
-  createdAt: string | null;
-  readBy: string[]; 
-  type: "text" | "image" | "file" | "poll" | "contact" | "location";
-  pollId?: string;
-  contactData?: ContactData | null;
-  locationData?: LocationData | null;
-};
-
-export type TypingUser = {
-  userId: string;
-  userName: string;
-  lastUpdated: number;
-};
-
-export interface MessageState {
-  messages: Message[];
-  loading: boolean;
-  error: string | null;
-  activeConversationId: string | null;
-  typingUsers: TypingUser[];
-}
+import { ContactData, LocationData, Message, MessageState, TypingUser } from "@/types";
 
 const initialState: MessageState = {
   messages: [],
@@ -517,7 +475,6 @@ export const sendLocation = createAsyncThunk(
         attachmentType: null,
         attachmentName: null,
       };
-      // console.log("[sendLocation] Saving location message:", messageData);
       batch.set(messageRef, messageData);
 
       // Update chat previews
@@ -790,7 +747,6 @@ export const listenToMessages = createAsyncThunk(
 
           // Debug log for location messages
           // if (d.type === "location") {
-          //   console.log("[listenToMessages] Location message found:", {
           //     id: docSnap.id,
           //     type: d.type,
           //     locationData: d.locationData,

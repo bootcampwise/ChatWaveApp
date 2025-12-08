@@ -41,7 +41,8 @@ export default UiButton;
 const styles = StyleSheet.create({
   button: {
     height: 48,
-    width: 320,
+    minWidth: 200,
+    paddingHorizontal: 16,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",

@@ -1,25 +1,13 @@
 import { Colors, Fonts } from "@/constants/Color";
-import { Cairo_400Regular, Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
 import { Tabs } from "expo-router";
-import { Image, Text } from "react-native";
-export default function DashboardLayout() {
+import { Image, StyleSheet, Text } from "react-native";
 
-  const fontLoaded = useFonts({
-    Cairo_400Regular,
-    Cairo_500Medium
-  })
+export default function DashboardLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          backgroundColor: Colors.white,
-          height: 90,
-          borderTopWidth: 1,
-          borderTopColor: Colors.border,
-          paddingTop: 8,
-          paddingBottom: 8,
-        },
+        tabBarStyle: styles.tabBar,
         tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: Colors.textMuted,
       }}
@@ -31,27 +19,13 @@ export default function DashboardLayout() {
           tabBarIcon: ({ focused }) => (
             <Image
               source={require("../../assets/images/Message.png")}
-              style={{
-                width: 26,
-                height: 26,
-                tintColor: focused ? "#43116A" : "#797C7B",
-              }}
+              style={[styles.icon, focused && styles.iconActive]}
               resizeMode="contain"
             />
           ),
           tabBarLabel: ({ focused }) => (
             <Text
-              style={{
-    //                Cairo_400Regular,
-    // Cairo_500Medium
-                fontFamily: Fonts.body,
-                fontSize: 16,
-                lineHeight:20,
-                letterSpacing: 0,
-                fontWeight: focused ? "600" : "400",
-                color: focused ? Colors.primary : Colors.textMuted,
-                marginTop: 4,
-              }}
+              style={[styles.label, focused && styles.labelActive]}
             >
               Message
             </Text>
@@ -66,25 +40,13 @@ export default function DashboardLayout() {
           tabBarIcon: ({ focused }) => (
             <Image
               source={require("../../assets/images/contacts.png")}
-              style={{
-                width: 26,
-                height: 26,
-                tintColor: focused ? "#43116A" : "#797C7B",
-              }}
+              style={[styles.icon, focused && styles.iconActive]}
               resizeMode="contain"
             />
           ),
           tabBarLabel: ({ focused }) => (
             <Text
-              style={{
-               fontFamily: Fonts.body,
-                fontSize: 16,
-                lineHeight:20,
-                letterSpacing: 0,
-                fontWeight: focused ? "600" : "400",
-                color: focused ? Colors.primary : Colors.textMuted,
-                marginTop: 4,
-              }}
+              style={[styles.label, focused && styles.labelActive]}
             >
               Contacts
             </Text>
@@ -99,25 +61,13 @@ export default function DashboardLayout() {
           tabBarIcon: ({ focused }) => (
             <Image
               source={require("../../assets/images/settings.png")}
-              style={{
-                width: 26,
-                height: 26,
-                tintColor: focused ? "#43116A" : "#797C7B",
-              }}
+              style={[styles.icon, focused && styles.iconActive]}
               resizeMode="contain"
             />
           ),
           tabBarLabel: ({ focused }) => (
             <Text
-              style={{
-             fontFamily: Fonts.body,
-                fontSize: 16,
-                lineHeight:20,
-                letterSpacing: 0,
-                fontWeight: focused ? "600" : "400",
-                color: focused ? Colors.primary : Colors.textMuted,
-                marginTop: 4,
-              }}
+              style={[styles.label, focused && styles.labelActive]}
             >
               Settings
             </Text>
@@ -127,3 +77,35 @@ export default function DashboardLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  tabBar: {
+    backgroundColor: Colors.white,
+    height: 90,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    paddingTop: 8,
+    paddingBottom: 8,
+  },
+  icon: {
+    width: 26,
+    height: 26,
+    tintColor: Colors.textMuted,
+  },
+  iconActive: {
+    tintColor: Colors.primary,
+  },
+  label: {
+    fontFamily: Fonts.body,
+    fontSize: 16,
+    lineHeight: 20,
+    letterSpacing: 0,
+    fontWeight: "400",
+    color: Colors.textMuted,
+    marginTop: 4,
+  },
+  labelActive: {
+    fontWeight: "600",
+    color: Colors.primary,
+  },
+});

@@ -1,4 +1,5 @@
 import { auth, db } from "@/firebase/firebase";
+import { ChatPreview, ChatsState, TypingUser } from "@/types";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
   collection,
@@ -11,7 +12,6 @@ import {
   serverTimestamp,
   writeBatch
 } from "firebase/firestore";
-import { ChatPreview, ChatsState, TypingUser } from "@/types";
 
 const initialState: ChatsState = {
   previews: [],
@@ -95,7 +95,6 @@ export const createConversation = createAsyncThunk<
 
     await batch.commit();
 
-    console.log(`[createConversation] Created new: ${conversationId}`);
     return conversationId;
 
   } catch (err: any) {

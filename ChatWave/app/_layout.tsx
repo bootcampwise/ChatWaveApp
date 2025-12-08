@@ -3,15 +3,16 @@ import { useAppDispatch } from "@/hooks/redux";
 import { setUser } from "@/store/slices/authSlice";
 import { store } from "@/store/store";
 import {
-    cleanupClientNotifications,
-    initializeClientNotifications,
+  cleanupClientNotifications,
+  initializeClientNotifications,
 } from "@/utils/clientNotifications";
 import {
-    configureNotificationHandlers,
-    registerForPushNotificationsAsync,
-    saveTokenToFirestore,
+  configureNotificationHandlers,
+  registerForPushNotificationsAsync,
+  saveTokenToFirestore,
 } from "@/utils/notifications";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -27,6 +28,11 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
+  const [fontsLoaded] = useFonts({
+    "Caros-Regular": require("../assets/fonts/Caros-Regular.otf"),
+    "Caros-Bold": require("../assets/fonts/Caros-Bold.otf"),
+    "Caros-Medium": require("../assets/fonts/Caros-Medium.otf"),
+  });
 
   // Google configure — safe outside Provider
   useEffect(() => {
@@ -46,6 +52,10 @@ export default function RootLayout() {
     const cleanup = configureNotificationHandlers();
     return cleanup;
   }, []);
+
+  if (!fontsLoaded) {
+    return null;
+  }
 
   return (
     <Provider store={store}>

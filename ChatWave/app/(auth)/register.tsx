@@ -1,51 +1,24 @@
 // app/(auth)/register.tsx
-import { Colors, Fonts } from "@/constants/Color";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { z } from "zod";
-
 import BackButton from "@/components/ui/BackButton";
 import LabeledInput from "@/components/ui/LabeledInput";
 import UiButton from "@/components/ui/UIButton";
-import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { doRegister } from "@/store/slices/authSlice";
-import { useRouter } from "expo-router";
-
-const signupSchema = z.object({
-  userName: z.string().min(4, "Username must be at least 4 characters"),
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(6, "Password must contain at least 6 characters"),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords do not match",
-  path: ["confirmPassword"],
-});
-
-type SignupValues = z.infer<typeof signupSchema>;
+import { Colors, Fonts } from "@/constants/Color";
+import { useRegister } from "@/hooks/screens/useRegister";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Register() {
-  const { control, handleSubmit, watch, formState: { errors, isSubmitting, isValid } } = useForm<SignupValues>({
-    resolver: zodResolver(signupSchema),
-    mode: "onChange",
-  });
-
-  // redux 
-  const { user, isError, isLoading, errorMessage } = useAppSelector((state) => state.auth)
-  const dispatch = useAppDispatch();
-  const router = useRouter();
-
-  const onSubmit = async (registerData: SignupValues) => {
-    const result = await dispatch(doRegister(registerData));
-
-    if (doRegister.fulfilled.match(result)) {
-      console.log("Signup SUCCESS!", result.payload);
-      router.replace("/messages");
-    } else if (doRegister.rejected.match(result)) {
-      console.log("Signup FAILED:", result.payload);
-    }
-  };
+  const {
+    control,
+    handleSubmit,
+    watch,
+    errors,
+    isSubmitting,
+    isValid,
+    isLoading,
+    errorMessage,
+    onSubmit,
+  } = useRegister();
 
   return (
     <SafeAreaView style={styles.container}>

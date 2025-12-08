@@ -1,90 +1,32 @@
-import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { fetchContacts } from "@/store/slices/contactSlice";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import InitialAvatar from "@/components/ui/InitialAvatar";
+import { Colors, Fonts } from "@/constants/Color";
+import { useSelectMembers } from "@/hooks/screens/useSelectMembers";
+import { useRouter } from "expo-router";
+import React from "react";
 import {
-    Image,
-    SectionList,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Image,
+  SectionList,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function SelectMembers() {
   const router = useRouter();
-  const dispatch = useAppDispatch();
-  const { list } = useAppSelector((state) => state.contacts);
-  const params = useLocalSearchParams();
-
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [searchText, setSearchText] = useState("");
-  const [showSearch, setShowSearch] = useState(false);
-
-  // Parse already selected members from params
-  useEffect(() => {
-    if (params.alreadySelected) {
-      try {
-        const alreadySelectedIds = JSON.parse(params.alreadySelected as string);
-        setSelectedIds(alreadySelectedIds);
-      } catch (error) {
-        console.error("Failed to parse alreadySelected:", error);
-      }
-    }
-  }, [params.alreadySelected]);
-
-  // Fetch contacts if not already loaded
-  useEffect(() => {
-    if (list.length === 0) {
-      dispatch(fetchContacts());
-    }
-  }, [dispatch, list.length]);
-
-  // Filter contacts by search text
-  const filteredList = useMemo(() => {
-    if (!searchText) return list;
-    return list.filter((user) =>
-      user.userName.toLowerCase().includes(searchText.toLowerCase())
-    );
-  }, [list, searchText]);
-
-  // Group contacts A-Z for section list
-  const sections = useMemo(() => {
-    const groups: Record<string, any[]> = {};
-    filteredList.forEach((user) => {
-      const letter = user.userName.charAt(0).toUpperCase();
-      if (!groups[letter]) groups[letter] = [];
-      groups[letter].push(user);
-    });
-    return Object.keys(groups)
-      .sort()
-      .map((letter) => ({
-        title: letter,
-        data: groups[letter],
-      }));
-  }, [filteredList]);
-
-  // Toggle member selection
-  const toggleSelect = (userId: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(userId)
-        ? prev.filter((id) => id !== userId)
-        : [...prev, userId]
-    );
-  };
-
-  // Return selected members to Create Group screen
-  const handleDone = () => {
-    const selectedMembers = list.filter((u) => selectedIds.includes(u.uid));
-    router.push({
-      pathname: "/groups/create",
-      params: {
-        selectedMembers: JSON.stringify(selectedMembers),
-      },
-    });
-  };
+  const {
+    list,
+    selectedIds,
+    searchText,
+    setSearchText,
+    showSearch,
+    setShowSearch,
+    sections,
+    toggleSelect,
+    handleDone,
+  } = useSelectMembers();
 
   // Search view
   if (showSearch) {
@@ -92,16 +34,16 @@ export default function SelectMembers() {
       <SafeAreaView style={styles.container}>
         {/* Search Bar */}
         <View style={styles.searchHeader}>
-          <TouchableOpacity onPress={() => setShowSearch(false)}>
+          <TouchableOpacity onPress={() => setShowSearch(false)} style={styles.searchBackButton}>
             <Image
               source={require("../../assets/images/arrow.png")}
-              style={styles.backIcon}
+              style={styles.searchBackIcon}
             />
           </TouchableOpacity>
 
           <TextInput
             placeholder="Search contacts..."
-            placeholderTextColor="#999"
+            placeholderTextColor={Colors.textMuted}
             style={styles.searchInput}
             autoFocus
             value={searchText}
@@ -138,16 +80,13 @@ export default function SelectMembers() {
                   )}
                 </View>
 
-                <Image
-                  source={{
-                    uri:
-                      item.photoURL ||
-                      `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                        item.userName
-                      )}&size=120&background=8B4EFF&color=fff`,
-                  }}
-                  style={styles.avatar}
-                />
+                {item.photoURL && item.photoURL.trim() !== "" ? (
+                  <Image source={{ uri: item.photoURL }} style={styles.avatar} />
+                ) : (
+                  <View style={styles.avatarWrapper}>
+                    <InitialAvatar name={item.userName} size={48} />
+                  </View>
+                )}
                 <View style={styles.userInfo}>
                   <Text style={styles.userName}>{item.userName}</Text>
                   <Text style={styles.status}>
@@ -156,13 +95,13 @@ export default function SelectMembers() {
                 </View>
               </TouchableOpacity>
             )}
-            renderSectionHeader={({ section }) => (
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionLetter}>{section.title}</Text>
-              </View>
-            )}
+          renderSectionHeader={({ section }) => (
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionLetter}>{section.title}</Text>
+            </View>
+          )}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 20 }}
+          contentContainerStyle={styles.listContent}
           />
         </View>
       </SafeAreaView>
@@ -174,15 +113,15 @@ export default function SelectMembers() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* Black Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <View style={styles.iconCircle}>
-            <Image
-              source={require("../../assets/images/arrow.png")}
-              style={styles.headerBackIcon}
-            />
-          </View>
+        {/* Left: Arrow Icon */}
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Image
+            source={require("../../assets/images/arrow.png")}
+            style={styles.backIcon}
+          />
         </TouchableOpacity>
 
+        {/* Center: Selected Members Count */}
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Select Members</Text>
           {selectedIds.length > 0 && (
@@ -192,6 +131,7 @@ export default function SelectMembers() {
           )}
         </View>
 
+        {/* Right: Search Icon */}
         <TouchableOpacity onPress={() => setShowSearch(true)}>
           <View style={styles.iconCircle}>
             <Image
@@ -227,16 +167,13 @@ export default function SelectMembers() {
                 )}
               </View>
 
-              <Image
-                source={{
-                  uri:
-                    item.photoURL ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                      item.userName
-                    )}&size=120&background=8B4EFF&color=fff`,
-                }}
-                style={styles.avatar}
-              />
+              {item.photoURL && item.photoURL.trim() !== "" ? (
+                <Image source={{ uri: item.photoURL }} style={styles.avatar} />
+              ) : (
+                <View style={styles.avatarWrapper}>
+                  <InitialAvatar name={item.userName} size={48} />
+                </View>
+              )}
               <View style={styles.userInfo}>
                 <Text style={styles.userName}>{item.userName}</Text>
                 <Text style={styles.status}>
@@ -251,7 +188,7 @@ export default function SelectMembers() {
             </View>
           )}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 100 }}
+          contentContainerStyle={styles.listContentLarge}
         />
       </View>
 
@@ -272,16 +209,28 @@ export default function SelectMembers() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: Colors.black,
   },
   header: {
     height: 130,
-    backgroundColor: "#000",
+    backgroundColor: Colors.black,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 24,
     paddingTop: 40,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  backIcon: {
+    width: 20,
+    height: 20,
+    tintColor: Colors.white,
+    resizeMode: "contain",
   },
   headerCenter: {
     flex: 1,
@@ -293,34 +242,33 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#363F3B",
+    borderColor: Colors.textMuted,
     justifyContent: "center",
     alignItems: "center",
   },
   headerIcon: {
     width: 22,
     height: 22,
-    tintColor: "#999",
-  },
-  headerBackIcon: {
-    width: 20,
-    height: 16,
-    tintColor: "#999",
-    transform: [{ rotate: "180deg" }],
+    tintColor: Colors.textMuted,
   },
   headerTitle: {
-    color: "#fff",
+    color: Colors.white,
     fontSize: 20,
-    fontWeight: "600",
+    lineHeight: 24,
+    fontWeight: "500",
+    fontFamily: Fonts.body,
   },
   selectedCount: {
-    color: "#8B4EFF",
+    color: Colors.primary,
     fontSize: 14,
+    lineHeight: 18,
     marginTop: 4,
+    fontFamily: Fonts.body,
+    fontWeight: "500",
   },
   whiteCard: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
     borderTopLeftRadius: 34,
     borderTopRightRadius: 34,
   },
@@ -328,19 +276,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 16,
     fontSize: 13,
-    color: "#888",
+    lineHeight: 16,
+    color: Colors.textMuted,
     fontWeight: "600",
+    fontFamily: Fonts.subheading,
     textTransform: "uppercase",
   },
   sectionHeader: {
     paddingHorizontal: 24,
     paddingVertical: 8,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: Colors.surfaceAlt,
   },
   sectionLetter: {
     fontSize: 14,
-    fontWeight: "bold",
-    color: "#666",
+    lineHeight: 18,
+    fontWeight: "700",
+    fontFamily: Fonts.heading,
+    color: Colors.text,
   },
   userRow: {
     flexDirection: "row",
@@ -353,17 +305,17 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: "#ccc",
+    borderColor: Colors.border,
     marginRight: 12,
     justifyContent: "center",
     alignItems: "center",
   },
   checkboxSelected: {
-    backgroundColor: "#8B4EFF",
-    borderColor: "#8B4EFF",
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   checkmark: {
-    color: "#fff",
+    color: Colors.white,
     fontSize: 14,
     fontWeight: "bold",
   },
@@ -373,17 +325,24 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     marginRight: 16,
   },
+  avatarWrapper: {
+    marginRight: 16,
+  },
   userInfo: {
     flex: 1,
   },
   userName: {
-    fontSize: 17,
+    fontSize: 18,
+    lineHeight: 22,
     fontWeight: "500",
-    color: "#000E08",
+    fontFamily: Fonts.body,
+    color: Colors.text,
   },
   status: {
     fontSize: 14,
-    color: "#797C7B",
+    lineHeight: 18,
+    color: Colors.textMuted,
+    fontFamily: Fonts.body,
     marginTop: 2,
   },
   doneButtonContainer: {
@@ -391,22 +350,24 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
     paddingHorizontal: 24,
     paddingVertical: 16,
     borderTopWidth: 1,
-    borderTopColor: "#eee",
+    borderTopColor: Colors.border,
   },
   doneButton: {
-    backgroundColor: "#8B4EFF",
+    backgroundColor: Colors.primary,
     paddingVertical: 16,
     borderRadius: 16,
     alignItems: "center",
   },
   doneButtonText: {
-    color: "#fff",
+    color: Colors.white,
     fontSize: 16,
+    lineHeight: 20,
     fontWeight: "600",
+    fontFamily: Fonts.body,
   },
   // Search view styles
   searchHeader: {
@@ -414,26 +375,40 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: Colors.border,
   },
-  backIcon: {
-    width: 22,
-    height: 22,
-    marginRight: 12,
-    tintColor: "#000",
-    transform: [{ rotate: "180deg" }],
+  searchBackButton: {
+    width: 40,
+    height: 40,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 8,
+  },
+  searchBackIcon: {
+    width: 20,
+    height: 20,
+    tintColor: Colors.text,
+    resizeMode: "contain",
   },
   searchInput: {
     flex: 1,
     fontSize: 17,
-    color: "#000",
+    lineHeight: 20,
+    color: Colors.text,
+    fontFamily: Fonts.body,
   },
   clearText: {
     fontSize: 28,
-    color: "#999",
+    color: Colors.textMuted,
     paddingHorizontal: 8,
+  },
+  listContent: {
+    paddingBottom: 20,
+  },
+  listContentLarge: {
+    paddingBottom: 100,
   },
 });
 

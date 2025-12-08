@@ -1,183 +1,40 @@
-import { auth, db } from "@/firebase/firebase";
+import InitialAvatar from "@/components/ui/InitialAvatar";
+import { Colors, Fonts } from "@/constants/Color";
+import { useUserProfile } from "@/hooks/screens/useUserProfile";
+import { useRouter } from "expo-router";
+import React from "react";
 import {
-    Cairo_500Medium,
-    Cairo_600SemiBold,
-    useFonts,
-} from "@expo-google-fonts/cairo";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { collection, doc, getDoc, getDocs, orderBy, query, where } from "firebase/firestore";
-import React, { useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    Dimensions,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  Dimensions,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-type UserData = {
-  uid: string;
-  userName: string;
-  email: string;
-  photoURL?: string | null;
-  address?: string | null;
-  phoneNumber?: string | null;
-  bio?: string | null;
-};
-
-type MediaItem = {
-  id: string;
-  url: string;
-  type: "image" | "video";
-  createdAt?: number;
-};
-
 export default function UserProfile() {
-  const params = useLocalSearchParams();
   const router = useRouter();
-  const userId = params.userId as string;
-  const userName = params.userName as string;
-  const userPhoto = params.userPhoto as string;
+  const {
+    userId,
+    userName,
+    userPhoto,
+    userData,
+    mediaItems,
+    loading,
+    error,
+    showAllMedia,
+    setShowAllMedia,
+  } = useUserProfile();
 
-  const [fontsLoaded] = useFonts({
-    Cairo_500Medium,
-    Cairo_600SemiBold,
-  });
-
-  const [userData, setUserData] = useState<UserData | null>(null);
-  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [showAllMedia, setShowAllMedia] = useState(false);
-
-  const currentUserId = auth.currentUser?.uid;
-
-  useEffect(() => {
-    // Prevent viewing own profile (this is for other users only)
-    if (userId === currentUserId) {
-      router.back();
-      return;
-    }
-
-    fetchUserProfile();
-  }, [userId]);
-
-  const fetchUserProfile = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      // Fetch user data
-      const userDocRef = doc(db, "users", userId);
-      const userDocSnap = await getDoc(userDocRef);
-
-      if (!userDocSnap.exists()) {
-        setError("User not found");
-        setLoading(false);
-        return;
-      }
-
-      const data = userDocSnap.data();
-      setUserData({
-        uid: userId,
-        userName: data.userName || data.displayName || "Unknown User",
-        email: data.email || "No email",
-        photoURL: data.photoURL || null,
-        address: data.address || null,
-        phoneNumber: data.phoneNumber || null,
-        bio: data.bio || null,
-      });
-
-      // Fetch shared media
-      await fetchSharedMedia();
-    } catch (err) {
-      console.error("Error fetching user profile:", err);
-      setError("Failed to load profile");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchSharedMedia = async () => {
-    try {
-      if (!currentUserId || !userId) return;
-
-      // Get conversation ID between current user and this user
-      const conversationId = [currentUserId, userId].sort().join("_");
-      
-      // Check if conversation exists
-      const convoRef = doc(db, "conversations", conversationId);
-      const convoSnap = await getDoc(convoRef);
-
-      if (!convoSnap.exists()) {
-        // No conversation yet, no media to show
-        return;
-      }
-
-      // Query messages from this conversation sent by the other user
-      // We'll filter for media in memory to avoid index requirements
-      const messagesRef = collection(db, "conversations", conversationId, "messages");
-      
-      let querySnapshot;
-      try {
-        // Try with orderBy first (requires index)
-        const q = query(
-          messagesRef,
-          where("senderId", "==", userId),
-          orderBy("createdAt", "desc")
-        );
-        querySnapshot = await getDocs(q);
-      } catch (err: any) {
-        // If index doesn't exist, query without orderBy and sort in memory
-        console.log("Index not found, fetching all messages and sorting in memory");
-        const q = query(messagesRef, where("senderId", "==", userId));
-        querySnapshot = await getDocs(q);
-      }
-
-      const media: MediaItem[] = [];
-
-      querySnapshot.forEach((docSnap) => {
-        const data = docSnap.data();
-        // Filter for image or video attachments
-        if (
-          data.attachmentUrl &&
-          (data.attachmentType === "image" || data.attachmentType === "video")
-        ) {
-          media.push({
-            id: docSnap.id,
-            url: data.attachmentUrl,
-            type: data.attachmentType === "video" ? "video" : "image",
-            createdAt: data.createdAt?.toMillis?.() || 0, // For sorting
-          });
-        }
-      });
-
-      // Sort by createdAt descending (newest first) and limit to 10
-      // If createdAt is not available, keep original order
-      const sortedMedia = media.sort((a, b) => {
-        const timeA = a.createdAt || 0;
-        const timeB = b.createdAt || 0;
-        return timeB - timeA; // Descending order (newest first)
-      });
-      const limitedMedia = sortedMedia.slice(0, 10);
-
-      setMediaItems(limitedMedia);
-    } catch (err) {
-      console.error("Error fetching shared media:", err);
-      // Don't show error for media, just log it
-    }
-  };
-
-  if (!fontsLoaded || loading) {
+  if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#43116A" />
+        <ActivityIndicator size="large" color={Colors.primary} />
       </View>
     );
   }
@@ -202,13 +59,6 @@ export default function UserProfile() {
     );
   }
 
-  const displayPhoto =
-    userData.photoURL && userData.photoURL.trim() !== ""
-      ? userData.photoURL
-      : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-          userData.userName
-        )}&size=82&background=FFC746&color=fff&bold=true`;
-
   const username = `@${userData.userName.toLowerCase().replace(/\s+/g, "")}`;
   const displayedMedia = showAllMedia ? mediaItems : mediaItems.slice(0, 3);
 
@@ -226,7 +76,11 @@ export default function UserProfile() {
 
           {/* Profile Picture */}
           <View style={styles.profilePictureContainer}>
-            <Image source={{ uri: displayPhoto }} style={styles.profilePicture} />
+            {userData.photoURL && userData.photoURL.trim() !== "" ? (
+              <Image source={{ uri: userData.photoURL }} style={styles.profilePicture} />
+            ) : (
+              <InitialAvatar name={userData.userName} size={82} />
+            )}
           </View>
 
           {/* Name, Username, and Email */}
@@ -332,10 +186,10 @@ export default function UserProfile() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: Colors.black,
   },
   headerSafeArea: {
-    backgroundColor: "#000000",
+    backgroundColor: Colors.black,
   },
   header: {
     alignItems: "center",
@@ -357,7 +211,7 @@ const styles = StyleSheet.create({
   backIcon: {
     width: 20,
     height: 20,
-    tintColor: "#FFFFFF",
+    tintColor: Colors.white,
     resizeMode: "contain",
   },
   profilePictureContainer: {
@@ -366,7 +220,7 @@ const styles = StyleSheet.create({
     width: 82,
     height: 82,
     borderRadius: 41,
-    backgroundColor: "#FFC746",
+    backgroundColor: Colors.secondary,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
@@ -378,32 +232,32 @@ const styles = StyleSheet.create({
     resizeMode: "cover",
   },
   userName: {
-    fontFamily: "Caros",
+    fontFamily: Fonts.body,
     fontSize: 20,
-    fontWeight: "600",
-    color: "#FFFFFF",
+    fontWeight: "500",
+    color: Colors.white,
     marginTop: 12,
     marginBottom: 0,
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: 24,
     letterSpacing: 0,
   },
   username: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 12,
     fontWeight: "400",
     fontStyle: "normal",
     lineHeight: 12,
     letterSpacing: 0,
     marginTop: 4,
-    marginBottom:20,
-    color: "#797C7B",
+    marginBottom: 20,
+    color: Colors.textMuted,
     textAlign: "center",
   },
 
   contentCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
     borderTopLeftRadius: 40,
     borderTopRightRadius: 40,
     marginTop: -20,
@@ -421,26 +275,26 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   fieldLabel: {
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.subheading,
     fontSize: 14,
-    color: "#797C7B",
+    color: Colors.textMuted,
     marginBottom: 6,
     fontWeight: "600",
-    lineHeight: 14,
+    lineHeight: 16,
   },
   fieldValue: {
-    fontFamily: "Caros",
+    fontFamily: Fonts.body,
     fontSize: 18,
     fontWeight: "500",
     fontStyle: "normal",
-    lineHeight: 18,
+    lineHeight: 22,
     letterSpacing: 0,
-    color: "#000E08",
+    color: Colors.text,
   },
   notProvidedText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 16,
-    color: "#797C7B",
+    color: Colors.textMuted,
     fontStyle: "italic",
   },
   mediaSection: {
@@ -453,15 +307,15 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   mediaSectionLabel: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 14,
-    lineHeight:14,
-    color: "#797C7B",
+    lineHeight: 16,
+    color: Colors.textMuted,
   },
   viewAllText: {
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.subheading,
     fontSize: 14,
-    color: "#43116A",
+    color: Colors.primary,
     fontWeight: "600",
     
   },
@@ -492,7 +346,7 @@ const styles = StyleSheet.create({
   mediaThumbnailPlaceholder: {
     flex: 1,
     aspectRatio: 1,
-    backgroundColor: "#F0F0F0",
+    backgroundColor: Colors.surfaceAlt,
     borderRadius: 12,
   },
   mediaOverlay: {
@@ -506,15 +360,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   mediaCountText: {
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.subheading,
     fontSize: 18,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: Colors.white,
   },
   noMediaText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 14,
-    color: "#797C7B",
+    color: Colors.textMuted,
     textAlign: "center",
     paddingVertical: 20,
   },
@@ -522,7 +376,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
   },
   errorContainer: {
     flex: 1,

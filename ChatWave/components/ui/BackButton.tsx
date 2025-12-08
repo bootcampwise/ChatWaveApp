@@ -1,6 +1,6 @@
+import { Colors } from "@/constants/Color";
 import { useRouter } from "expo-router";
 import { Image, StyleSheet, TouchableOpacity } from "react-native";
-import { Colors } from "@/constants/Color";
 
 const BackButton = () => {
     const router = useRouter();
@@ -25,19 +25,18 @@ export default BackButton;
 const styles = StyleSheet.create({
     container: {
         position: "absolute",
-        width: 24,
-        height: 24,
-        top: 61,
-        left: 24,
+        width: 44,
+        height: 44,
+        top: 16,
+        left: 16,
         zIndex: 50,
-        // transform: [{ rotate: "-90deg" }],
-        justifyContent: 'center',
-        alignItems: 'center',
+        justifyContent: "center",
+        alignItems: "center",
     },
     icon: {
-        width: 16,
-        height: 16,
+        width: 20,
+        height: 20,
         tintColor: Colors.text,
-        
+        resizeMode: "contain",
     }
 });

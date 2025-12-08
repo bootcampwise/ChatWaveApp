@@ -1,10 +1,8 @@
 import UiButton from "@/components/ui/UIButton";
-import { auth, db } from "@/firebase/firebase";
-import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { createGroupConversation } from "@/store/slices/chatPreviewsSlice";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { doc, getDoc } from "firebase/firestore";
-import React, { useEffect, useState } from "react";
+import { Colors, Fonts } from "@/constants/Color";
+import { useCreateGroup } from "@/hooks/screens/useCreateGroup";
+import { useRouter } from "expo-router";
+import React from "react";
 import {
   Image,
   ScrollView,
@@ -18,117 +16,22 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CreateGroup() {
   const router = useRouter();
-  const dispatch = useAppDispatch();
-  const params = useLocalSearchParams();
-  const { list: contacts } = useAppSelector((state) => state.contacts);
-  const currentUser = auth.currentUser;
-
-  const [groupDescription, setGroupDescription] = useState("");
-  const [selectedMembers, setSelectedMembers] = useState<any[]>([]);
-  const [tags] = useState(["Group work", "Team relationship"]);
-  const [userProfile, setUserProfile] = useState<any>(null);
-  const [isCreating, setIsCreating] = useState(false);
-
-  // Fetch current user profile from Firestore users collection
-  useEffect(() => {
-    const fetchUserProfile = async () => {
-      if (!currentUser?.uid) return;
-
-      try {
-        const userDocRef = doc(db, "users", currentUser.uid);
-        const userDocSnap = await getDoc(userDocRef);
-
-        if (userDocSnap.exists()) {
-          setUserProfile(userDocSnap.data());
-        }
-      } catch (error) {
-        console.error("Failed to fetch user profile:", error);
-      }
-    };
-
-    fetchUserProfile();
-  }, [currentUser?.uid]);
-
-  // Listen for returned selected members from select-members screen
-  useEffect(() => {
-    if (params.selectedMembers) {
-      try {
-        const newMembers = JSON.parse(params.selectedMembers as string);
-        setSelectedMembers(newMembers);
-      } catch (error) {
-        console.error("Failed to parse selectedMembers:", error);
-      }
-    }
-  }, [params.selectedMembers]);
-
-  // Navigate to select members screen
-  const handleAddMembers = () => {
-    router.push({
-      pathname: "/groups/select-members",
-      params: {
-        alreadySelected: JSON.stringify(selectedMembers.map((m) => m.uid)),
-      },
-    });
-  };
-
-  // Remove member
-  const removeMember = (userId: string) => {
-    setSelectedMembers(selectedMembers.filter((m) => m.uid !== userId));
-  };
-
-  // Create group handler
-  const handleCreateGroup = async () => {
-    if (!groupDescription.trim()) {
-      alert("Please enter a group description");
-      return;
-    }
-
-    if (selectedMembers.length === 0) {
-      alert("Please add at least one member");
-      return;
-    }
-
-    setIsCreating(true);
-
-    try {
-      const memberIds = selectedMembers.map((m) => m.uid);
-      const groupName = groupDescription.trim();
-      
-      const conversationId = await dispatch(
-        createGroupConversation({
-          groupName,
-          memberIds,
-          groupPhoto: undefined,
-        })
-      ).unwrap();
-
-      // Clear inputs after successful creation
-      setGroupDescription("");
-      setSelectedMembers([]);
-
-      // Navigate to the new group conversation
-      router.push({
-        pathname: "/chat/conversation",
-        params: {
-          conversationId,
-          type: "group",
-          groupName,
-          groupPhoto: "",
-          memberIds: memberIds.join(","),
-        },
-      });
-    } catch (error) {
-      console.error("Failed to create group:", error);
-      alert("Failed to create group. Please try again.");
-    } finally {
-      setIsCreating(false);
-    }
-  };
+  const {
+    groupDescription,
+    setGroupDescription,
+    selectedMembers,
+    tags,
+    userProfile,
+    currentUser,
+    isCreating,
+    handleAddMembers,
+    removeMember,
+    handleCreateGroup,
+  } = useCreateGroup();
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
             <Image
@@ -232,7 +135,7 @@ export default function CreateGroup() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
   },
   content: {
     flex: 1,
@@ -253,16 +156,16 @@ const styles = StyleSheet.create({
   backIcon: {
     width: 24,
     height: 24,
-    tintColor: "#000",
+    tintColor: Colors.text,
     resizeMode: "contain",
-   
   },
   headerTitle: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: "500", // Medium
-    color: "#000E08",
-    fontFamily: "Caros",
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: "600",
+    color: Colors.text,
+    fontFamily: Fonts.body,
     textAlign: "center",
     marginRight: 40, // Balance the back button
   },
@@ -272,21 +175,27 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 16,
-    fontWeight: "500", // Medium
-    color: "#797C7B",
-    fontFamily: "Caros",
+    fontWeight: "600",
+    color: Colors.textMuted,
+    fontFamily: Fonts.body,
     marginBottom: 12,
   },
   descriptionInput: {
-    fontSize: 40,
-    lineHeight: 50,
-    fontWeight: "500", // Medium
-    color: "#000E08",
-    fontFamily: "Caros",
+    fontSize: 20,
+    lineHeight: 24,
+    fontWeight: "500",
+    color: Colors.text,
+    fontFamily: Fonts.body,
     minHeight: 100,
     textAlignVertical: "top",
     marginBottom: 16,
-    width: 295,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+    width: "100%",
   },
   tagsContainer: {
     flexDirection: "row",
@@ -294,7 +203,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   tag: {
-    backgroundColor: "#DCC6EC", // Light purple
+    backgroundColor: Colors.surface,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
@@ -303,15 +212,15 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 14,
-    lineHeight: 14,
-    fontWeight: "400", // Book/Regular roughly
-    color: "#000E08",
-    fontFamily: "Circular Std",
+    lineHeight: 16,
+    fontWeight: "500",
+    color: Colors.textMuted,
+    fontFamily: Fonts.body,
   },
   adminCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
     paddingVertical: 8,
   },
   adminPhoto: {
@@ -319,22 +228,24 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 26,
     marginRight: 12,
+    backgroundColor: Colors.surface,
   },
   adminInfo: {
     flex: 1,
   },
   adminName: {
     fontSize: 16,
-    lineHeight: 16,
-    fontWeight: "500", // Medium
-    color: "#000E08",
-    fontFamily: "Caros",
+    lineHeight: 20,
+    fontWeight: "600",
+    color: Colors.text,
+    fontFamily: Fonts.body,
     marginBottom: 4,
   },
   adminLabel: {
     fontSize: 13,
-    color: "#797C7B",
-    fontFamily: "Caros",
+    lineHeight: 16,
+    color: Colors.textMuted,
+    fontFamily: Fonts.bodyAlt,
   },
   membersGrid: {
     flexDirection: "row",
@@ -352,15 +263,17 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     borderWidth: 1,
-    borderColor: "#ddd",
+    borderColor: Colors.border,
     borderStyle: "dashed",
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: Colors.surface,
   },
   addMemberIcon: {
-    fontSize: 28,
-    color: "#797C7B",
-    fontWeight: "300",
+    fontSize: 24,
+    color: Colors.primary,
+    fontWeight: "700",
+    fontFamily: Fonts.body,
   },
   memberItem: {
     position: "relative",
@@ -371,6 +284,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
+    backgroundColor: Colors.surface,
   },
   removeMemberButton: {
     position: "absolute",
@@ -379,21 +293,21 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ddd",
+    borderColor: Colors.border,
   },
   removeMemberIcon: {
-    color: "#000",
+    color: Colors.text,
     fontSize: 14,
     fontWeight: "600",
   },
   footer: {
     paddingHorizontal: 24,
     paddingVertical: 16,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
     alignItems: 'center',
   },
 });
