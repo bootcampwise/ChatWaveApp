@@ -36,7 +36,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import {
   SafeAreaView,
@@ -1685,7 +1685,7 @@ const styles = StyleSheet.create({
   // Input Container Wrapper (handles safe area)
   inputContainerWrapper: {
     // height:90,
-    marginBottom: 20,
+    paddingBottom: 0,
   },
   // Input Container
   inputContainer: {

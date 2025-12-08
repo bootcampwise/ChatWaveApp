@@ -124,6 +124,37 @@ export async function saveTokenToFirestore(token: string) {
   }
 }
 
+/**
+ * Remove expo push token from Firestore when user logs out
+ * This prevents notifications from being sent to the old user's device
+ */
+export async function removeTokenFromFirestore() {
+  const user = auth.currentUser;
+  if (!user) {
+    console.warn("[Notifications] No user authenticated, cannot remove token");
+    return;
+  }
+
+  try {
+    await setDoc(
+      doc(db, 'users', user.uid),
+      { expoPushToken: null },
+      { merge: true } // merge so we don't overwrite other user data
+    );
+    console.log("✅ [Notifications] Push token removed successfully for user:", user.uid);
+    
+    // Verify it was removed
+    const userDoc = await getDoc(doc(db, 'users', user.uid));
+    if (userDoc.exists() && !userDoc.data()?.expoPushToken) {
+      console.log("✅ [Notifications] Token removal verified in Firestore");
+    } else {
+      console.warn("⚠️ [Notifications] Token may not have been removed correctly");
+    }
+  } catch (error) {
+    console.error("❌ [Notifications] Error removing push token:", error);
+  }
+}
+
 // Helper function to handle notification navigation
 async function handleNotificationNavigation(data: any) {
   // Check if user is authenticated

@@ -250,15 +250,20 @@ export default function Messages() {
             <ActivityIndicator size="large" color="#8B4EFF" />
             <Text style={styles.emptyText}>Loading...</Text>
           </View>
-        ) : loading && previews.length === 0 ? (
-          // Show beautiful skeleton loader while fetching messages
-          <SkeletonLoader />
         ) : previews.length === 0 ? (
-          // Show empty state only when not loading and no messages
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No messages yet</Text>
-            <Text style={styles.emptySub}>Start a conversation!</Text>
-          </View>
+          // Show loading when no messages are present (initial load)
+          loading ? (
+            <View style={styles.emptyContainer}>
+              <ActivityIndicator size="large" color="#8B4EFF" />
+              <Text style={styles.emptyText}>Loading messages...</Text>
+            </View>
+          ) : (
+            // Show empty state only after loading is complete and no messages
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>No messages yet</Text>
+              <Text style={styles.emptySub}>Start a conversation!</Text>
+            </View>
+          )
         ) : (
           <FlatList
             data={previews}

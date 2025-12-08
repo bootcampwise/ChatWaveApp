@@ -1,4 +1,5 @@
 import { db } from "@/firebase/firebase";
+import { removeTokenFromFirestore } from "@/utils/notifications";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import {
   createUserWithEmailAndPassword,
@@ -119,6 +120,16 @@ export const doLogout = createAsyncThunk(
   "auth/logout",
   async (_, { rejectWithValue }) => {
     try {
+      // Remove push token from Firestore before signing out
+      // This prevents notifications from being sent to the old user's device
+      try {
+        await removeTokenFromFirestore();
+        console.log("[Auth] Push token removed before logout");
+      } catch (tokenError) {
+        console.warn("[Auth] Error removing push token during logout:", tokenError);
+        // Continue with logout even if token removal fails
+      }
+
       const auth = getAuth();
       await signOut(auth);
       return true;

@@ -3,13 +3,13 @@ import { useAppDispatch } from "@/hooks/redux";
 import { setUser } from "@/store/slices/authSlice";
 import { store } from "@/store/store";
 import {
-  cleanupClientNotifications,
-  initializeClientNotifications,
+    cleanupClientNotifications,
+    initializeClientNotifications,
 } from "@/utils/clientNotifications";
 import {
-  configureNotificationHandlers,
-  registerForPushNotificationsAsync,
-  saveTokenToFirestore,
+    configureNotificationHandlers,
+    registerForPushNotificationsAsync,
+    saveTokenToFirestore,
 } from "@/utils/notifications";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { Stack } from "expo-router";
@@ -19,6 +19,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import "react-native-get-random-values";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Provider } from "react-redux";
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -48,18 +49,20 @@ export default function RootLayout() {
 
   return (
     <Provider store={store}>
-      <AuthInitializer onReady={() => {
-        setIsReady(true);
-        SplashScreen.hideAsync();
-      }} />
-      <StatusBar style="auto" />
-      {isReady && (
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(auth)" />
-          <Stack.Screen name="(dashboard)" />
-        </Stack>
-      )}
+      <KeyboardProvider>
+        <AuthInitializer onReady={() => {
+          setIsReady(true);
+          SplashScreen.hideAsync();
+        }} />
+        <StatusBar style="auto" />
+        {isReady && (
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="(dashboard)" />
+          </Stack>
+        )}
+      </KeyboardProvider>
     </Provider>
   );
 }
