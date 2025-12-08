@@ -1,3 +1,4 @@
+import { Colors, Fonts } from "@/constants/Color";
 import { Cairo_400Regular, Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
 import { Tabs } from "expo-router";
 import { Image, Text } from "react-native";
@@ -12,16 +13,15 @@ export default function DashboardLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: "#FFFFFF",
+          backgroundColor: Colors.white,
           height: 90,
-          width: 375,
           borderTopWidth: 1,
-          borderTopColor: "#EEFAF8",
+          borderTopColor: Colors.border,
           paddingTop: 8,
           paddingBottom: 8,
         },
-        tabBarActiveTintColor: "#43116A",
-        tabBarInactiveTintColor: "#797C7B",
+        tabBarActiveTintColor: Colors.primary,
+        tabBarInactiveTintColor: Colors.textMuted,
       }}
     >
       <Tabs.Screen
@@ -44,12 +44,12 @@ export default function DashboardLayout() {
               style={{
     //                Cairo_400Regular,
     // Cairo_500Medium
-                fontFamily: "Cairo_400Regular",
+                fontFamily: Fonts.body,
                 fontSize: 16,
                 lineHeight:20,
                 letterSpacing: 0,
-                fontWeight: focused ? "500" : "400",
-                color: focused ? "#43116A" : "#797C7B",
+                fontWeight: focused ? "600" : "400",
+                color: focused ? Colors.primary : Colors.textMuted,
                 marginTop: 4,
               }}
             >
@@ -77,12 +77,12 @@ export default function DashboardLayout() {
           tabBarLabel: ({ focused }) => (
             <Text
               style={{
-               fontFamily: "Cairo_500Medium",
+               fontFamily: Fonts.body,
                 fontSize: 16,
                 lineHeight:20,
                 letterSpacing: 0,
-                fontWeight: focused ? "500" : "400",
-                color: focused ? "#43116A" : "#797C7B",
+                fontWeight: focused ? "600" : "400",
+                color: focused ? Colors.primary : Colors.textMuted,
                 marginTop: 4,
               }}
             >
@@ -110,12 +110,12 @@ export default function DashboardLayout() {
           tabBarLabel: ({ focused }) => (
             <Text
               style={{
-             fontFamily: "Cairo_500Medium",
+             fontFamily: Fonts.body,
                 fontSize: 16,
                 lineHeight:20,
                 letterSpacing: 0,
-                fontWeight: focused ? "500" : "400",
-                color: focused ? "#43116A" : "#797C7B",
+                fontWeight: focused ? "600" : "400",
+                color: focused ? Colors.primary : Colors.textMuted,
                 marginTop: 4,
               }}
             >

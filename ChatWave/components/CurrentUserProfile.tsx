@@ -1,3 +1,4 @@
+import { Colors, Fonts } from "@/constants/Color";
 import { useAppSelector } from "@/hooks/redux";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from "react-native";
@@ -170,20 +171,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   userName: {
-    fontFamily: "Caros",
-    fontWeight: "600",
-    color: "#111",
+    fontFamily: Fonts.title,
+    fontWeight: "700",
+    color: Colors.text,
   },
   userBio: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontWeight: "400",
-    color: "#666",
+    color: Colors.textMuted,
     marginTop: 4,
   },
   userStatus: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 14,
-    color: "#666",
+    color: Colors.textMuted,
     marginTop: 4,
   },
   rightIcons: {

@@ -1,6 +1,7 @@
 // app/(dashboard)/contacts.tsx
 import SearchContactsScreen from "@/components/SearchContactScreen";
 import LoadingScreen from "@/components/ui/LoadingScreen";
+import { Colors, Fonts } from "@/constants/Color";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { fetchContacts } from "@/store/slices/contactSlice";
 import { Cairo_500Medium, Cairo_600SemiBold, useFonts } from '@expo-google-fonts/cairo';
@@ -15,8 +16,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { User } from "@/store/slices/authSlice";
 import { createConversation } from "@/store/slices/chatPreviewsSlice";
+import { User } from "@/types";
 import { useRouter } from "expo-router";
 
 // Helper function to get initials from name (e.g., "Muhammad Noman" → "MN")
@@ -164,15 +165,15 @@ export default function Contacts() {
   );
 }
 
-// CLEAN & MODULAR STYLES
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: Colors.black,
   },
   header: {
     height: 135,
-    backgroundColor: "#000",
+    backgroundColor: Colors.black,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -184,25 +185,25 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#363F3B",
+    borderColor: Colors.textMuted,
     justifyContent: "center",
     alignItems: "center",
   },
   headerIcon: {
     width: 22,
     height: 22,
-    tintColor: "#999",
+    tintColor: Colors.textMuted,
   },
   headerTitle: {
-    color: "#fff",
+    color: Colors.white,
     fontSize: 20,
-    fontFamily: "Cairo_500Medium",
+    fontFamily: Fonts.heading,
     fontWeight: "bold",
     lineHeight: 20
   },
   whiteCard: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
     borderTopLeftRadius: 40,
     borderTopRightRadius: 40,
   },
@@ -210,8 +211,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 24,
     fontSize: 16,
-    color: "#000E08",
-    fontFamily: 'Cairo_500Medium',
+    color: Colors.text,
+    fontFamily: Fonts.heading,
     fontWeight: "bold",
     textTransform: "uppercase",
   },
@@ -223,8 +224,8 @@ const styles = StyleSheet.create({
   sectionLetter: {
     fontSize: 16,
     fontWeight: "bold",
-    fontFamily: 'Cairo_500Medium',
-    color: "#000E08",
+    fontFamily: Fonts.heading,
+    color: Colors.text,
     lineHeight: 16
   },
   userRow: {
@@ -244,30 +245,35 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 31,
     marginRight: 16,
-    backgroundColor: "#8B4EFF",
+    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
   },
   avatarInitials: {
     fontSize: 18,
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.heading,
     fontWeight: "bold",
-    color: "#FFFFFF",
+    color: Colors.white,
   },
   userInfo: {
     flex: 1,
   },
   userName: {
     fontSize: 18,
-    lineHeight: 18,
-    fontFamily: 'Cairo_500Medium',
-    fontWeight: "bold",
-    color: "#000E08",
+    lineHeight: 22,
+    fontFamily: Fonts.title,
+    fontWeight: "700",
+    color: Colors.text,
+    flexShrink: 1,
   },
   status: {
     fontSize: 12,
     lineHeight: 12,
-    color: "#797C7B",
+    color: Colors.textMuted,
     marginTop: 5,
+    height:20,
+    fontFamily: Fonts.body,
   },
 });
+
+

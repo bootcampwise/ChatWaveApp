@@ -1,3 +1,4 @@
+import { Colors, Fonts } from "@/constants/Color";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from "react-native";
 
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#4CAF50",
     borderRadius: 7,
     borderWidth: 3,
-    borderColor: "#fff",
+    borderColor: Colors.white,
     position: "absolute",
     bottom: 0,
     right: 0,
@@ -198,20 +199,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   userName: {
-    fontFamily: "Caros",
-    fontWeight: "600",
-    color: "#000",
+    fontFamily: Fonts.title,
+    fontWeight: "700",
+    color: Colors.text,
   },
   username: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontWeight: "400",
-    color: "#797C7B",
+    color: Colors.textMuted,
     marginTop: 2,
   },
   userBio: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontWeight: "400",
-    color: "#666",
+    color: Colors.textMuted,
     marginTop: 4,
   },
 });

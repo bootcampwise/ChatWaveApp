@@ -1,3 +1,4 @@
+import { Colors, Fonts } from "@/constants/Color";
 import { db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { doLogout, setUser } from "@/store/slices/authSlice";
@@ -273,14 +274,14 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#000" },
-  headerSafeArea: { backgroundColor: "#000" },
+  container: { flex: 1, backgroundColor: Colors.black },
+  headerSafeArea: { backgroundColor: Colors.black },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 30, position: "relative" },
   backButton: { position: "absolute", top: 28, left: 8 },
-  backIcon: { width: 20, height: 20, tintColor: "#FFFFFF", resizeMode: "contain" },
-  headerTitle: { fontSize: 20, lineHeight: 20, fontFamily: "Cairo_500Medium", fontWeight: "bold", color: "#fff" },
-  whiteCard: { flex: 1, backgroundColor: "#fff", borderTopLeftRadius: 40, borderTopRightRadius: 40, overflow: "hidden", marginTop: 10 },
-  userCard: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24, backgroundColor: "#fff" },
+  backIcon: { width: 20, height: 20, tintColor: Colors.white, resizeMode: "contain" },
+  headerTitle: { fontSize: 20, lineHeight: 22, fontFamily: Fonts.heading, fontWeight: "700", color: Colors.white },
+  whiteCard: { flex: 1, backgroundColor: Colors.white, borderTopLeftRadius: 40, borderTopRightRadius: 40, overflow: "hidden", marginTop: 10 },
+  userCard: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24, backgroundColor: Colors.white },
   userCardContent: { width: "100%" },
   profileSection: {
     flexDirection: "row",
@@ -304,15 +305,15 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
   },
   profileImageInitial: {
-    color: "#FFFFFF",
+    color: Colors.white,
     fontSize: 24,
     fontWeight: "600",
-    fontFamily: "Caros",
+    fontFamily: Fonts.title,
   },
   editIconContainer: {
     position: "absolute",
@@ -321,11 +322,11 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: Colors.black,
   },
   userInfoContainer: {
     marginLeft: 16,
@@ -333,16 +334,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   userName: {
-    fontFamily: "Caros",
+    fontFamily: Fonts.title,
     fontSize: 18,
-    fontWeight: "600",
-    color: "#111",
+    fontWeight: "700",
+    color: Colors.text,
     lineHeight: 22,
   },
   userStatus: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.body,
     fontSize: 14,
-    color: "#666",
+    color: Colors.textMuted,
     marginTop: 4,
     lineHeight: 18,
   },
@@ -359,7 +360,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#F2F8F7",
+    backgroundColor: Colors.surface,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -369,18 +370,18 @@ const styles = StyleSheet.create({
   },
   menuTextContainer: { marginLeft: 20, flex: 1 },
   menuTitle: {
-    fontFamily: "Caros",
+    fontFamily: Fonts.body, // Cairo 500
     fontSize: 16,
-    fontWeight: "500",
-    lineHeight: 16,
-    color: "#000E08",
+    fontWeight: "700",
+    lineHeight: 20,
+    color: Colors.text,
   },
-  menuSubtitle: { fontSize: 13, color: "#888", marginTop: 2 },
+  menuSubtitle: { fontSize: 13, color: Colors.textMuted, marginTop: 2, fontFamily: Fonts.body },
   logoutIconContainer: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#F2F8F7",
+    backgroundColor: Colors.surface,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
@@ -394,14 +395,14 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
   },
   logoutUserInitial: {
-    color: "#FFFFFF",
+    color: Colors.white,
     fontSize: 18,
     fontWeight: "600",
-    fontFamily: "Caros",
+    fontFamily: Fonts.title,
   },
 });

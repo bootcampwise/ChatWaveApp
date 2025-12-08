@@ -1,3 +1,4 @@
+import { Colors, Fonts } from "@/constants/Color";
 import { useAppSelector } from "@/hooks/redux";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -61,7 +62,7 @@ export default function SearchContactsScreen({ onClose }: Props) {
         </TouchableOpacity>
         <TextInput
           placeholder="People"
-          placeholderTextColor="#999"
+          placeholderTextColor={Colors.textMuted}
           style={styles.input}
           autoFocus
           value={searchText}
@@ -92,7 +93,7 @@ export default function SearchContactsScreen({ onClose }: Props) {
             >
               {hasPhoto ? (
                 <Image
-                  source={{ uri: item.photoURL }}
+                  source={{ uri: item.photoURL as string }}
                   style={styles.avatar}
                 />
               ) : (
@@ -117,19 +118,26 @@ export default function SearchContactsScreen({ onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "white" },
+  container: { flex: 1, backgroundColor: Colors.white },
   searchHeader: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: Colors.border,
   },
   searchIcon: { width: 22, height: 22, marginRight: 12 },
-  input: { flex: 1, fontSize: 17, color: "#000" },
-  clearText: { fontSize: 28, color: "#999", paddingHorizontal: 8 },
-  peopleLabel: { fontSize: 20, fontWeight: "bold", padding: 20, paddingBottom: 10, color: "#333" },
+  input: { flex: 1, fontSize: 17, color: Colors.text },
+  clearText: { fontSize: 28, color: Colors.textMuted, paddingHorizontal: 8 },
+  peopleLabel: {
+    fontSize: 20,
+    fontWeight: "700",
+    padding: 20,
+    paddingBottom: 10,
+    color: Colors.text,
+    fontFamily: Fonts.heading,
+  },
   resultRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 14 },
   avatar: { width: 50, height: 50, borderRadius: 25, marginRight: 16 },
   avatarPlaceholder: {
@@ -137,16 +145,28 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 25,
     marginRight: 16,
-    backgroundColor: "#8B4EFF",
+    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
   },
   avatarInitials: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#FFFFFF",
+    color: Colors.white,
   },
   info: { flex: 1 },
-  name: { fontSize: 17, fontWeight: "500", color: "#000" },
-  status: { fontSize: 14, color: "#666", marginTop: 2 },
+  name: {
+    fontSize: 18,
+    lineHeight: 22,
+    fontFamily: Fonts.title,
+    fontWeight: "700",
+    color: Colors.text,
+  },
+  status: {
+    fontSize: 14,
+    lineHeight: 18,
+    color: Colors.textMuted,
+    marginTop: 2,
+    fontFamily: Fonts.body,
+  },
 });

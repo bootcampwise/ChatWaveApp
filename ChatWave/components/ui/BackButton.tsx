@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { Image, StyleSheet, TouchableOpacity } from "react-native";
+import { Colors } from "@/constants/Color";
 
 const BackButton = () => {
     const router = useRouter();
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
     icon: {
         width: 16,
         height: 16,
-        tintColor: "#000E08",
+        tintColor: Colors.text,
         
     }
 });

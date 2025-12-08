@@ -1,5 +1,6 @@
 // components/ui/UiButton.tsx
-import { ActivityIndicator, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { Colors, Fonts } from "@/constants/Color";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity } from "react-native";
 
 type Props = {
   title: string;
@@ -25,7 +26,7 @@ const UiButton = ({
       activeOpacity={0.8}
     >
       {loading ? (
-        <ActivityIndicator color="#FFFFFF" size="small" />
+        <ActivityIndicator color={Colors.white} size="small" />
       ) : (
         <Text style={[styles.text, disabled && styles.disabledText]}>
           {title}
@@ -47,21 +48,21 @@ const styles = StyleSheet.create({
   },
 
   active: {
-    backgroundColor: "#43116A",   
+    backgroundColor: Colors.primary,   
   },
 
   disabled: {
-    backgroundColor: "#F3F6F6",  
+    backgroundColor: Colors.surfaceAlt,  
   },
 
   text: {
-    color: "#FFFFFF",            
+    color: Colors.white,            
     fontSize: 16,
     fontWeight: "600",
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.heading,
   },
 
   disabledText: {
-    color: "#797C7B",             // disabled state → grey text
+    color: Colors.textMuted,             // disabled state → grey text
   },
 });

@@ -1,4 +1,5 @@
 import { db } from "@/firebase/firebase";
+import { AuthState, LoginData, RegisterData, UpdateProfileData, User } from "@/types";
 import { removeTokenFromFirestore } from "@/utils/notifications";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import {
@@ -8,39 +9,6 @@ import {
   signOut
 } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-
-// Types
-export interface User {
-  uid: string;
-  userName: string;
-  email: string;
-  photoURL?: string | null;
-  phoneNumber?: string | null;
-  address?: string | null;
-  bio?: string | null;
-  createdAt?: any;
-}
-
-interface AuthState {
-  isLoading: boolean;
-  isError: boolean;
-  isLoggedIn: boolean;
-  user: User | null;
-  errorMessage: string | null;
-}
-
-interface LoginData {
-  email: string;
-  password: string;
-}
-
-interface RegisterData {
-  email: string;
-  password: string;
-  confirmPassword: string;
-  userName: string;
-}
-
 
 // Initial State
 const initialState: AuthState = {
@@ -139,13 +107,6 @@ export const doLogout = createAsyncThunk(
   }
 );
 
-export interface UpdateProfileData {
-  userName?: string;
-  phoneNumber?: string | null;
-  address?: string | null;
-  bio?: string | null;
-}
-
 export const updateProfile = createAsyncThunk(
   "auth/updateProfile",
   async (
@@ -183,6 +144,7 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     clearError: (state) => {
+      
       state.isError = false;
       state.errorMessage = null;
     },

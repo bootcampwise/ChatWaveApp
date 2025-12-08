@@ -2,6 +2,7 @@ import CurrentUserProfile from "@/components/CurrentUserProfile";
 import OtherUserProfile, { OtherUserProfileData } from "@/components/OtherUserProfile";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 import TypingDots from "@/components/ui/TypingDots";
+import { Colors, Fonts } from "@/constants/Color";
 import { auth } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { listenToInbox, listenToTypingForPreview } from "@/store/slices/chatPreviewsSlice";
@@ -247,22 +248,22 @@ export default function Messages() {
         {!fontsLoaded ? (
           // Wait for fonts to load before rendering
           <View style={styles.emptyContainer}>
-            <ActivityIndicator size="large" color="#8B4EFF" />
+            <ActivityIndicator size="large" color={Colors.primary} />
             <Text style={styles.emptyText}>Loading...</Text>
           </View>
         ) : previews.length === 0 ? (
           // Show loading when no messages are present (initial load)
           loading ? (
             <View style={styles.emptyContainer}>
-              <ActivityIndicator size="large" color="#8B4EFF" />
+              <ActivityIndicator size="large" color={Colors.primary} />
               <Text style={styles.emptyText}>Loading messages...</Text>
             </View>
           ) : (
             // Show empty state only after loading is complete and no messages
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>No messages yet</Text>
-              <Text style={styles.emptySub}>Start a conversation!</Text>
-            </View>
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>No messages yet</Text>
+            <Text style={styles.emptySub}>Start a conversation!</Text>
+          </View>
           )
         ) : (
           <FlatList
@@ -375,12 +376,12 @@ export default function Messages() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#000" },
+  container: { flex: 1, backgroundColor: Colors.black },
 
   // Increased top padding so header items have more margin from top
   blackSection: {
     height: 257,
-    backgroundColor: "#000",
+    backgroundColor: Colors.black,
     paddingTop: 30,
     paddingHorizontal: 24,
 
@@ -405,11 +406,11 @@ const styles = StyleSheet.create({
   searchIcon: {
     width: 18,
     height: 18,
-    tintColor: "#fff"
+    tintColor: Colors.white
   },
   title: {
-    fontFamily: "Cairo_500Medium",
-    color: "#fff",
+    fontFamily: Fonts.heading,
+    color: Colors.white,
     fontSize: 20,
     fontWeight: "bold",
     fontStyle: "normal",
@@ -480,9 +481,9 @@ const styles = StyleSheet.create({
 
   },
   statusName: {
-    color: "#ccc",
+    color: Colors.textMuted,
     fontSize: 14,
-    fontFamily: "Cairo_500Medium",
+    fontFamily: Fonts.body,
     fontWeight: 'bold',
     marginTop: 4,
     textAlign: "center",
@@ -491,7 +492,7 @@ const styles = StyleSheet.create({
 
   chatContainer: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
     borderTopLeftRadius: 34,
     borderTopRightRadius: 34,
     marginTop: -20,
@@ -500,8 +501,8 @@ const styles = StyleSheet.create({
   },
 
   emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-  emptyText: { fontSize: 18, color: "#999", fontWeight: "600", marginTop: 12 },
-  emptySub: { fontSize: 14, color: "#aaa", marginTop: 8 },
+  emptyText: { fontSize: 18, color: Colors.textMuted, fontWeight: "600", marginTop: 12, fontFamily: Fonts.heading },
+  emptySub: { fontSize: 14, color: Colors.textMuted, marginTop: 8, fontFamily: Fonts.body },
 
   // Skeleton Loader Styles
   skeletonContainer: {
@@ -514,13 +515,13 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: "center",
     borderBottomWidth: 0.5,
-    borderBottomColor: "#eee",
+    borderBottomColor: Colors.border,
   },
   skeletonAvatar: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#E0E0E0",
+    backgroundColor: Colors.surfaceAlt,
   },
   skeletonContent: {
     flex: 1,
@@ -528,7 +529,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   skeletonLine: {
-    backgroundColor: "#E0E0E0",
+    backgroundColor: Colors.surfaceAlt,
     borderRadius: 4,
     marginBottom: 8,
   },
@@ -547,7 +548,7 @@ const styles = StyleSheet.create({
   skeletonTime: {
     width: 50,
     height: 12,
-    backgroundColor: "#E0E0E0",
+    backgroundColor: Colors.surfaceAlt,
     borderRadius: 4,
   },
 
@@ -562,7 +563,7 @@ const styles = StyleSheet.create({
   avatarWrapper: { position: "relative" },
   avatar: { width: 56, height: 56, borderRadius: 28 },
   chatInfo: { flex: 1, marginLeft: 16 },
-  chatName: { fontSize: 17, fontWeight: "600", color: "#000" },
+  chatName: { fontSize: 18, lineHeight: 22, fontFamily: Fonts.title, fontWeight: "700", color: Colors.text },
   lastMsg: { fontSize: 14, color: "#666", marginTop: 4 },
   unreadMessageText: { fontWeight: "bold", color: "#000" }, // Highlight unread messages
 

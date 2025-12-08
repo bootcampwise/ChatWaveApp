@@ -1,62 +1,67 @@
 
-interface ThemColors {
-    title : string,
-    text:string,
-    background:string,
-    uiBackground:string,
-    navBackground: string,
-    iconColor: string,
-    iconColorFocused:string
+// Centralized palette and typography
+export const Colors = {
+  primary: "#43116A",
+  secondary: "#FFC746",
+  background: "#FFFFFF",
+  surface: "#F2F7FB",
+  surfaceAlt: "#F5F5F5",
+  bubbleAlt: "#E0D5EC",
+  text: "#000E08",
+  textMuted: "#797C7B",
+  textOnPrimary: "#FFFFFF",
+  border: "#EEFAF8",
+  black: "#000000",
+  white: "#FFFFFF",
+  danger: "#E91E63",
+};
+
+export const Fonts = {
+  heading: "Cairo_600SemiBold",
+  subheading: "Cairo_500SemiBold",
+  body: "Cairo_500Medium",
+  bodyAlt: "Circular Std",
+  title: "Caros",
+};
+
+// Legacy light/dark structure kept for compatibility
+interface ThemeColors {
+  title: string;
+  text: string;
+  background: string;
+  uiBackground: string;
+  navBackground: string;
+  iconColor: string;
+  iconColorFocused: string;
 }
 
-interface color{
-    primary: string,
-    warning : string,
-    light: ThemColors,
-    dark: ThemColors
+interface Theme {
+  primary: string;
+  warning: string;
+  light: ThemeColors;
+  dark: ThemeColors;
 }
 
-export const Colors : color={
-    primary:"black",
-    warning:"red",
+export const ThemeColors: Theme = {
+  primary: Colors.primary,
+  warning: Colors.secondary,
 
-    dark:{
-    text:'#d4d4d4',
-    title:'#fff',
-    background :'#252231',
-    uiBackground: "white",
-    navBackground:'#201e2b',
+  dark: {
+    text: "#d4d4d4",
+    title: Colors.white,
+    background: "#252231",
+    uiBackground: Colors.white,
+    navBackground: "#201e2b",
     iconColor: "#9592a5",
-    iconColorFocused: '#fff'
-
-},
-light :{
-    text:'black',
-    title:'gray',
-    background :'white',
+    iconColorFocused: Colors.white,
+  },
+  light: {
+    text: Colors.text,
+    title: "gray",
+    background: Colors.background,
     uiBackground: "gray",
-    navBackground:'#e8e7ef',
+    navBackground: "#e8e7ef",
     iconColor: "#686477",
-    iconColorFocused: '#201e2b'
-}
-}
-
-
-
-
-
-
-
-      
-// keytool -exportcert -alias androiddebugkey -keystore ~/.android/debug.keystore | openssl sha1 -binary | openssl base64
-
-
-      
-// keytool -exportcert -alias androiddebugkey -keystore "C:\Users\USERNAME\.android\debug.keystore" | "PATH_TO_OPENSSL_LIBRARY\bin\openssl" sha1 -binary | "PATH_TO_OPENSSL_LIBRARY\bin\openssl" base64
-      
-// Generating a Release Key Hash
-// Android apps must be digitally signed with a release key before you can upload them to the store. To generate a hash of your release key, run the following command on Mac or Windows substituting your release key alias and the path to your keystore:
-      
-// keytool -exportcert -alias YOUR_RELEASE_KEY_ALIAS -keystore YOUR_RELEASE_KEY_PATH | openssl sha1 -binary | openssl base64
-// Copy Code
-// This will generate a 28-character string that you should copy and paste into the field below. Also, see the Android documentation for signing your apps.
+    iconColorFocused: "#201e2b",
+  },
+};

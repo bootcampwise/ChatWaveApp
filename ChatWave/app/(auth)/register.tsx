@@ -1,4 +1,5 @@
 // app/(auth)/register.tsx
+import { Colors, Fonts } from "@/constants/Color";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -94,7 +95,7 @@ export default function Register() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
   },
   scrollView: {
     flex: 1,
@@ -114,15 +115,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontFamily: "Cairo_700Bold",
-    fontSize: 22,
-    color: "#000000",
+    fontFamily: Fonts.heading,
+    fontSize: 20,
+    color: Colors.text,
+    fontWeight:"bold",
     textAlign: "center",
     lineHeight: 32,
   },
   headerHighlight: {
-    color: "#000000",
+    color: Colors.text,
     zIndex: 2,
+    fontFamily: Fonts.heading,
   },
   headerUnderline: {
     position: "absolute",
@@ -130,7 +133,7 @@ const styles = StyleSheet.create({
     left: -2,
     right: -2,
     height: 8,
-    backgroundColor: "#9F4CE0",
+    backgroundColor: Colors.primary,
     borderRadius: 1,
     zIndex: -1,
   },
@@ -138,9 +141,9 @@ const styles = StyleSheet.create({
     marginTop: 15,
     fontSize: 14,
     lineHeight: 20,
-    color: "#666666",
+    color: Colors.textMuted,
     textAlign: "center",
-    fontFamily: "Cairo_400Regular",
+    fontFamily: Fonts.body,
   },
   form: {
     paddingHorizontal: 24,

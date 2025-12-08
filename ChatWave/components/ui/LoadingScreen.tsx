@@ -1,17 +1,18 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { Colors, Fonts } from "@/constants/Color";
 
 export default function LoadingScreen() {
     return (
         <LinearGradient
-            colors={["#43116A", "#000000"]}
+            colors={[Colors.primary, Colors.black]}
             start={{ x: 1, y: 0 }}
             end={{ x: 0.2, y: 1 }}
             locations={[0, 0.8]}
             style={styles.container}
         >
             <View style={styles.content}>
-                <ActivityIndicator size="large" color="#FFFFFF" />
+                <ActivityIndicator size="large" color={Colors.white} />
                 <Text style={styles.text}>Loading...</Text>
             </View>
         </LinearGradient>
@@ -29,11 +30,9 @@ const styles = StyleSheet.create({
         gap: 15,
     },
     text: {
-        color: "#FFFFFF",
+        color: Colors.white,
         fontSize: 16,
-        // Using system font fallback if Cairo is not loaded yet, 
-        // but usually it should be loaded or we can wait.
-        // Ideally we use the app's font.
+        fontFamily: Fonts.heading,
         fontWeight: "600",
         letterSpacing: 1,
     }

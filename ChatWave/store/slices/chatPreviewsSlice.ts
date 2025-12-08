@@ -11,48 +11,7 @@ import {
   serverTimestamp,
   writeBatch
 } from "firebase/firestore";
-
-
-/**
- * Type for a single typing user.
- */
-export type TypingUser = {
-  userId: string;
-  userName: string;
-  lastUpdated: number;
-};
-
-/**
- * Type for a single item in the user's chat list (the inbox).
- * Supports both direct (1-on-1) and group conversations.
- */
-export type ChatPreview = {
-  conversationId: string;
-  lastMessageText: string;
-  lastMessageBy: string;
-  lastMessageTime: string | null;
-  unreadCount: number;
-  type: 'direct' | 'group';  // Conversation type
-  
-  // For DIRECT chats (1-on-1):
-  otherUserId?: string;
-  otherUserName?: string;      // Fetched from users collection
-  otherUserPhoto?: string;     // Fetched from users collection
-  
-  // For GROUP chats:
-  groupName?: string;          // Group display name
-  groupPhoto?: string;         // Group avatar URL
-  memberIds?: string[];        // Array of all member user IDs
-  
-  // Typing status (for both direct and group):
-  typingUsers?: TypingUser[];  // Users currently typing in this conversation
-};
-
-export interface ChatsState {
-  previews: ChatPreview[];
-  loading: boolean;
-  error: string | null;
-}
+import { ChatPreview, ChatsState, TypingUser } from "@/types";
 
 const initialState: ChatsState = {
   previews: [],

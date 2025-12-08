@@ -4,6 +4,7 @@ import OtherUserProfile, {
 } from "@/components/OtherUserProfile";
 import ShareContentModal from "@/components/ShareContentModal";
 import TypingDots from "@/components/ui/TypingDots";
+import { Colors, Fonts } from "@/constants/Color";
 import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import {
@@ -585,7 +586,7 @@ export default function Conversation() {
         />
         {isLoading && !hasError && (
           <View style={styles.videoLoadingOverlay}>
-            <ActivityIndicator size="large" color={isSender ? "#FFFFFF" : "#43116A"} />
+            <ActivityIndicator size="large" color={isSender ? Colors.white : Colors.primary} />
           </View>
         )}
         {hasError && (
@@ -620,7 +621,7 @@ export default function Conversation() {
         <View style={styles.pollLoadingContainer}>
           <ActivityIndicator
             size="small"
-            color={isSender ? "#FFFFFF" : "#43116A"}
+            color={isSender ? Colors.white : Colors.primary}
           />
         </View>
       );
@@ -635,7 +636,7 @@ export default function Conversation() {
         <View style={styles.pollLoadingContainer}>
           <ActivityIndicator
             size="small"
-            color={isSender ? "#FFFFFF" : "#43116A"}
+            color={isSender ? Colors.white : Colors.primary}
           />
         </View>
       );
@@ -690,7 +691,7 @@ export default function Conversation() {
         <View style={styles.pollLoadingContainer}>
           <ActivityIndicator
             size="small"
-            color={isSender ? "#FFFFFF" : "#43116A"}
+            color={isSender ? Colors.white : Colors.primary}
           />
         </View>
       );
@@ -956,11 +957,11 @@ export default function Conversation() {
                       {downloadingDocId === item.id ? (
                         <ActivityIndicator
                           size="small"
-                          color="#43116A"
+                          color={Colors.primary}
                           style={styles.documentLoadingIndicator}
                         />
                       ) : (
-                        <MaterialIcons name="download" size={20} color="#43116A" />
+                        <MaterialIcons name="download" size={20} color={Colors.primary} />
                       )}
                     </TouchableOpacity>
                   )}
@@ -1152,11 +1153,11 @@ export default function Conversation() {
                     {downloadingDocId === item.id ? (
                       <ActivityIndicator
                         size="small"
-                        color="#FFFFFF"
+                        color={Colors.white}
                         style={styles.documentLoadingIndicator}
                       />
                     ) : (
-                      <MaterialIcons name="download" size={20} color="#FFFFFF" />
+                      <MaterialIcons name="download" size={20} color={Colors.white} />
                     )}
                   </TouchableOpacity>
                 )}
@@ -1188,7 +1189,7 @@ export default function Conversation() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: "#FFFFFF" }}
+        style={{ flex: 1, backgroundColor: Colors.white }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <View style={{ flex: 1 }}>
@@ -1372,7 +1373,7 @@ export default function Conversation() {
                       ? "Add a caption..."
                       : "Write your message"
                   }
-                  placeholderTextColor="#999"
+                  placeholderTextColor={Colors.textMuted}
                   style={styles.input}
                   value={text}
                   onChangeText={handleTextChange}
@@ -1403,7 +1404,7 @@ export default function Conversation() {
               {/* Camera or Send or Loading */}
               {isUploading ? (
                 <View style={styles.sendButton}>
-                  <ActivityIndicator size="small" color="#FFF" />
+                  <ActivityIndicator size="small" color={Colors.white} />
                 </View>
               ) : text.trim().length === 0 && !pendingAttachment ? (
                 <TouchableOpacity style={styles.iconButton}>
@@ -1443,14 +1444,14 @@ export default function Conversation() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
   },
 
   // video styling
   videoContainerReceiver: {
     width: 250,
     height: 200,
-    backgroundColor: "#000",
+    backgroundColor: Colors.black,
     borderRadius: 12,
     overflow: "hidden",
     marginVertical: 8,
@@ -1459,7 +1460,7 @@ const styles = StyleSheet.create({
   videoContainerSender: {
     width: 250,
     height: 200,
-    backgroundColor: "#000",
+    backgroundColor: Colors.black,
     borderRadius: 12,
     overflow: "hidden",
     marginVertical: 8,
@@ -1490,9 +1491,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.8)",
   },
   videoErrorText: {
-    color: "#FFFFFF",
+    color: Colors.white,
     fontSize: 14,
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     textAlign: "center",
   },
 
@@ -1500,7 +1501,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: Colors.white,
     height: 60,
     paddingHorizontal: 20,
   },
@@ -1514,7 +1515,7 @@ const styles = StyleSheet.create({
   backIcon: {
     width: 20,
     height: 16,
-    tintColor: "#000E08",
+    tintColor: Colors.text,
     resizeMode: "contain",
   },
   headerTapArea: {
@@ -1527,7 +1528,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 31,
     marginRight: 12,
-    backgroundColor: "#FFC746",
+    backgroundColor: Colors.secondary,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -1542,18 +1543,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerName: {
-    fontFamily: "Caros",
+    fontFamily: Fonts.title,
     fontSize: 16,
     fontWeight: "700", // Bold
-    color: "#000E08",
+    color: Colors.text,
     lineHeight: 16,
     marginBottom: 4,
   },
   activeText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 12,
     fontWeight: "400", // Book ~400/450
-    color: "#797C7B",
+    color: Colors.textMuted,
     lineHeight: 12,
   },
 
@@ -1580,7 +1581,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 31,
     marginRight: 12,
-    backgroundColor: "#FFC746",
+    backgroundColor: Colors.secondary,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -1594,17 +1595,17 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   otherUserName: {
-    fontFamily: "Cairo_500Medium",
+    fontFamily: Fonts.body,
     fontSize: 14,
     top: 10,
     fontWeight: "bold",
-    color: "#000E08",
+    color: Colors.text,
     marginBottom: 4,
     marginLeft: 12,
-    lineHeight: 14,
+    lineHeight: 18,
   },
   theirBubble: {
-    backgroundColor: "#F2F7FB",
+    backgroundColor: Colors.surface,
     paddingHorizontal: 16,
     paddingVertical: 12,
     marginTop: 14,
@@ -1614,16 +1615,16 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   theirText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 14,
     fontWeight: "400",
-    color: "#000E08",
+    color: Colors.text,
     lineHeight: 20,
   },
   theirTimeText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 11,
-    color: "#797C7B",
+    color: Colors.textMuted,
     marginTop: 6,
     marginLeft: 56,
     textAlign: "left",
@@ -1643,10 +1644,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   myUserLabel: {
-    fontFamily: "Caros",
+    fontFamily: Fonts.title,
     fontSize: 14,
     fontWeight: "700",
-    color: "#000E08",
+    color: Colors.text,
     marginRight: 4,
   },
   headerAvatarContainer: {
@@ -1658,7 +1659,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   myBubble: {
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     paddingHorizontal: 12,
     paddingVertical: 12,
     borderRadius: 15,
@@ -1666,17 +1667,17 @@ const styles = StyleSheet.create({
     maxWidth: 250,
   },
   myText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 12,
     fontWeight: "400",
-    color: "#FFFFFF",
+    color: Colors.white,
     lineHeight: 16,
     textAlign: "left",
   },
   myTimeText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 10,
-    color: "#797C7B",
+    color: Colors.textMuted,
     marginTop: 4,
     textAlign: "right",
     alignSelf: "flex-end",
@@ -1691,9 +1692,9 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: "row",
     paddingHorizontal: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
     borderTopWidth: 1,
-    borderTopColor: "#EEFAF8",
+    borderTopColor: Colors.border,
     paddingTop: 20,
     paddingBottom: 10,
     justifyContent: "space-between",
@@ -1714,7 +1715,7 @@ const styles = StyleSheet.create({
   inputWrapper: {
     width: 216,
     height: 40,
-    backgroundColor: "#F5F5F5",
+    backgroundColor: Colors.surfaceAlt,
     borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
@@ -1723,8 +1724,8 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 12,
-    fontFamily: "Circular Std",
-    color: "#0F0C22",
+    fontFamily: Fonts.bodyAlt,
+    color: Colors.text,
   },
   copyButton: {
     width: 28,
@@ -1741,7 +1742,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 4,
@@ -1760,9 +1761,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   typingText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 12,
-    color: "#797C7B",
+    color: Colors.textMuted,
     fontStyle: "italic",
   },
 
@@ -1776,7 +1777,7 @@ const styles = StyleSheet.create({
   documentPreview: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F2F7FB",
+    backgroundColor: Colors.surface,
     padding: 12,
     borderRadius: 8,
     marginBottom: 8,
@@ -1785,7 +1786,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(67,17,106,0.1)",
   },
   documentPreviewSender: {
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     alignSelf: "flex-end",
     borderColor: "rgba(255,255,255,0.1)",
   },
@@ -1800,17 +1801,17 @@ const styles = StyleSheet.create({
   },
   documentName: {
     fontSize: 14,
-    color: "#000E08",
+    color: Colors.text,
     fontWeight: "500",
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     marginBottom: 2,
   },
   documentNameSender: {
-    color: "#FFFFFF",
+    color: Colors.white,
   },
   documentDownloadText: {
     fontSize: 11,
-    color: "#797C7B",
+    color: Colors.textMuted,
     fontFamily: "Circular Std",
     fontStyle: "italic",
   },
@@ -1835,7 +1836,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
     marginHorizontal: 4,
-    backgroundColor: "#F2F7FB",
+    backgroundColor: Colors.surface,
     borderRadius: 12,
     padding: 8,
     alignSelf: "flex-start",
@@ -1858,7 +1859,7 @@ const styles = StyleSheet.create({
   },
   previewDocName: {
     fontSize: 12,
-    color: "#000E08",
+    color: Colors.text,
     maxWidth: 150,
   },
   removePreviewButton: {
@@ -1870,7 +1871,7 @@ const styles = StyleSheet.create({
   removeIcon: {
     width: 10,
     height: 10,
-    tintColor: "#000E08",
+    tintColor: Colors.text,
   },
   inputRow: {
     flexDirection: "row",
@@ -1882,7 +1883,7 @@ const styles = StyleSheet.create({
 
   // Contact Card Styles
   contactCard: {
-    backgroundColor: "#F2F7FB",
+    backgroundColor: Colors.surface,
     borderRadius: 16,
     borderTopLeftRadius: 0,
     padding: 0,
@@ -1904,13 +1905,13 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 12,
   },
   contactAvatarText: {
-    color: "#FFFFFF",
+    color: Colors.white,
     fontSize: 24,
     fontWeight: "600",
   },
@@ -1919,10 +1920,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   contactName: {
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.heading,
     fontSize: 14,
     fontWeight: "600",
-    color: "#000E08",
+    color: Colors.text,
     lineHeight: 18,
   },
   contactPhoneRow: {
@@ -1931,9 +1932,9 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   contactPhoneText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 14,
-    color: "#43116A",
+    color: Colors.primary,
     fontWeight: "400",
   },
   contactEmailRow: {
@@ -1942,16 +1943,16 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   contactEmailText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 14,
-    color: "#43116A",
+    color: Colors.primary,
     fontWeight: "400",
   },
 
   // RECEIVER LOCATION (LEFT)
 
   locationCardReceiver: {
-    backgroundColor: "#F2F7FB",
+    backgroundColor: Colors.surface,
     borderRadius: 16,
     borderTopLeftRadius: 0,
     padding: 16,
@@ -1963,7 +1964,7 @@ const styles = StyleSheet.create({
     // // Busy visual depth
     // // borderWidth: 1,
     // borderColor: "rgba(67,17,106,0.15)",
-    // shadowColor: "#43116A",
+    // shadowColor: Colors.primary,
     // shadowOffset: { width: 0, height: 3 },
     // shadowOpacity: 0.15,
     // shadowRadius: 6,
@@ -1973,11 +1974,11 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 16,
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 14,
-    shadowColor: "#43116A",
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
@@ -1985,29 +1986,29 @@ const styles = StyleSheet.create({
   },
   locationIcon: {
     fontSize: 28,
-    color: "#FFFFFF",
+    color: Colors.white,
   },
   locationContent: {
     flex: 1,
   },
   locationLabel: {
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.heading,
     fontSize: 16,
     fontWeight: "700",
-    color: "#000E08",
+    color: Colors.text,
     marginBottom: 4,
   },
   locationText: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 14,
-    color: "#43116A",
+    color: Colors.primary,
     opacity: 0.85,
   },
 
   // SENDER LOCATION (RIGHT)
 
   locationCardSender: {
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     borderRadius: 16,
     borderTopRightRadius: 0,
     padding: 16,
@@ -2022,36 +2023,36 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 14,
   },
   locationIconSender: {
     fontSize: 28,
-    color: "#43116A",
+    color: Colors.primary,
   },
   locationContentSender: {
     flex: 1,
   },
   locationLabelSender: {
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.heading,
     fontSize: 16,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: Colors.white,
     marginBottom: 4,
   },
   locationTextSender: {
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     fontSize: 14,
-    color: "#FFFFFF",
+    color: Colors.white,
     opacity: 0.85,
   },
 
   // POLL — RECEIVER (LEFT)
 
   pollCardReceiver: {
-    backgroundColor: "#F2F7FB",
+    backgroundColor: Colors.surface,
     top: 14,
     borderRadius: 16,
     padding: 14,
@@ -2067,15 +2068,15 @@ const styles = StyleSheet.create({
   pollQuestionReceiver: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#000E08",
+    color: Colors.text,
     marginBottom: 4,
-    fontFamily: "Cairo_500SemiBold",
+    fontFamily: Fonts.subheading,
   },
   pollSubtitleReceiver: {
     fontSize: 12,
-    color: "#797C7B",
+    color: Colors.textMuted,
     marginBottom: 12,
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
   },
   pollOptionRowReceiver: {
     marginBottom: 12,
@@ -2095,30 +2096,30 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: "#43116A",
+    borderColor: Colors.primary,
     marginRight: 10,
     justifyContent: "center",
     alignItems: "center",
   },
   pollCheckboxSelectedReceiver: {
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
   },
   pollCheckmarkReceiver: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
   },
   pollOptionTextReceiver: {
     fontSize: 14,
-    color: "#000E08",
+    color: Colors.text,
     fontWeight: "500",
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     flex: 1,
   },
   pollProgressBackgroundReceiver: {
     height: 2,
-    backgroundColor: "#E0D5EC",
+    backgroundColor: Colors.bubbleAlt,
     borderRadius: 1,
     overflow: "hidden",
     flex: 1,
@@ -2126,14 +2127,14 @@ const styles = StyleSheet.create({
   },
   pollProgressFillReceiver: {
     height: "100%",
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     borderRadius: 1,
   },
   pollVoteCount: {
     fontSize: 14,
-    color: "#43116A",
+    color: Colors.primary,
     fontWeight: "500",
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     minWidth: 20,
     textAlign: "right",
   },
@@ -2151,23 +2152,23 @@ const styles = StyleSheet.create({
   },
   pollViewVotesText: {
     fontSize: 12,
-    color: "#43116A",
+    color: Colors.primary,
     fontWeight: "500",
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
   },
 
   // ======================================
   // POLL — SENDER (RIGHT)
   // ======================================
   pollCardSender: {
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
     borderRadius: 16,
     padding: 14,
     maxWidth: 320,
     minWidth: 250,
     alignSelf: "flex-end",
     marginVertical: 6,
-    shadowColor: "#000",
+    shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -2176,15 +2177,15 @@ const styles = StyleSheet.create({
   pollQuestionSender: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: Colors.white,
     marginBottom: 4,
-    fontFamily: "Cairo_600SemiBold",
+    fontFamily: Fonts.heading,
   },
   pollSubtitleSender: {
     fontSize: 12,
     color: "rgba(255,255,255,0.7)",
     marginBottom: 12,
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
   },
   pollOptionRowSender: {
     marginBottom: 12,
@@ -2194,25 +2195,25 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: Colors.white,
     marginRight: 10,
     justifyContent: "center",
     alignItems: "center",
   },
   pollCheckboxSelectedSender: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
   },
   pollCheckmarkSender: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#43116A",
+    backgroundColor: Colors.primary,
   },
   pollOptionTextSender: {
     fontSize: 14,
-    color: "#FFFFFF",
+    color: Colors.white,
     fontWeight: "500",
-    fontFamily: "Circular Std",
+    fontFamily: Fonts.bodyAlt,
     flex: 1,
   },
   pollProgressBackgroundSender: {
@@ -2225,12 +2226,12 @@ const styles = StyleSheet.create({
   },
   pollProgressFillSender: {
     height: "100%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
     borderRadius: 1,
   },
   pollVoteCountSender: {
     fontSize: 14,
-    color: "#FFFFFF",
+    color: Colors.white,
     fontWeight: "500",
     fontFamily: "Circular Std",
     minWidth: 20,
@@ -2245,7 +2246,7 @@ const styles = StyleSheet.create({
   },
   pollViewVotesTextSender: {
     fontSize: 12,
-    color: "#FFFFFF",
+    color: Colors.white,
     fontWeight: "500",
     fontFamily: "Circular Std",
   },

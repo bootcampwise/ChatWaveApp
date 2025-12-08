@@ -1,3 +1,4 @@
+import { Colors, Fonts } from "@/constants/Color";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -72,7 +73,7 @@ export default ForgotPassword;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.white,
   },
 
   inner: {
@@ -83,14 +84,16 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: "700",
-    color: "#43116A",
+    color: Colors.primary,
     marginBottom: 10,
+    fontFamily: Fonts.heading,
   },
 
   message: {
     marginTop: 20,
     fontSize: 14,
-    color: "#43116A",
+    color: Colors.primary,
     fontWeight: "500",
+    fontFamily: Fonts.body,
   },
 });
