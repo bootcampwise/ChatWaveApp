@@ -58,8 +58,6 @@ export const uploadToCloudinary = async (
     // Build upload URL
     const uploadUrl = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
 
-    console.log(`[Cloudinary] Uploading ${type} to ${resourceType}...`);
-
     // Upload to Cloudinary
     const response = await fetch(uploadUrl, {
       method: 'POST',
@@ -78,8 +76,6 @@ export const uploadToCloudinary = async (
 
     // Parse response
     const data = await response.json();
-
-    console.log('[Cloudinary] Upload successful:', data.secure_url);
 
     // Return standardized result
     return {

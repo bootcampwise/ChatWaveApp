@@ -154,8 +154,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   backIcon: {
-    width: 24,
-    height: 24,
+    width:18,
+    height: 18,
     tintColor: Colors.text,
     resizeMode: "contain",
   },
@@ -306,8 +306,11 @@ const styles = StyleSheet.create({
   },
   footer: {
     paddingHorizontal: 24,
-    paddingVertical: 16,
+    paddingTop: 16,
+    paddingBottom: 32,
     backgroundColor: Colors.white,
-    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: Colors.surfaceAlt,
+    alignItems: 'stretch',
   },
 });

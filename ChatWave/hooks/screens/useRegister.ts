@@ -1,7 +1,7 @@
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { doRegister } from "@/store/slices/authSlice";
-import { useRouter } from "expo-router";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "expo-router";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -31,7 +31,7 @@ export const useRegister = () => {
     const result = await dispatch(doRegister(registerData));
 
     if (doRegister.fulfilled.match(result)) {
-      router.replace("/messages");
+      router.replace("/settings");
     }
   };
 

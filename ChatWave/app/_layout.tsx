@@ -90,13 +90,10 @@ function AuthInitializer({ onReady }: { onReady: () => void }) {
 
           async function setupNotifications() {
             if (!firebaseUser) return; // Safety check
-            // console.log("[Auth] Setting up notifications for user:", firebaseUser.uid);
             const token = await registerForPushNotificationsAsync();
             if (token) {
-              console.log("[Auth] Push token obtained, saving to Firestore");
               await saveTokenToFirestore(token);
             } else {
-              console.warn("[Auth] Failed to get push token - permission may be denied");
             }
           }
           // Small delay to ensure user is fully logged in

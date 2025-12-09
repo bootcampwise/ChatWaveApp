@@ -1,23 +1,21 @@
 import CurrentUserProfile from "@/components/CurrentUserProfile";
 import OtherUserProfile from "@/components/OtherUserProfile";
 import InitialAvatar from "@/components/ui/InitialAvatar";
-import LoadingScreen from "@/components/ui/LoadingScreen";
 import TypingDots from "@/components/ui/TypingDots";
 import { Colors, Fonts } from "@/constants/Color";
 import { useMessages } from "@/hooks/screens/useMessages";
 import { OtherUserProfileData } from "@/types";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import {
   ActivityIndicator,
-  Animated,
   FlatList,
   Image,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -60,76 +58,6 @@ const formatTime = (isoString: string | null): string => {
 };
 
 // Beautiful Skeleton Loader Component
-const SkeletonLoader = () => {
-  const shimmerAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(shimmerAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(shimmerAnim, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, [shimmerAnim]);
-
-  const opacity = shimmerAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.3, 0.7],
-  });
-
-  return (
-    <View style={styles.skeletonContainer}>
-      {[1, 2, 3, 4, 5].map((item) => (
-        <View key={item} style={styles.skeletonRow}>
-          {/* Avatar skeleton */}
-          <Animated.View
-            style={[
-              styles.skeletonAvatar,
-              { opacity }
-            ]}
-          />
-
-          {/* Content skeleton */}
-          <View style={styles.skeletonContent}>
-            <Animated.View
-              style={[
-                styles.skeletonLine,
-                styles.skeletonTitle,
-                { opacity }
-              ]}
-            />
-            <Animated.View
-              style={[
-                styles.skeletonLine,
-                styles.skeletonSubtitle,
-                { opacity }
-              ]}
-            />
-          </View>
-
-          {/* Time skeleton */}
-          <View style={styles.skeletonTimeContainer}>
-            <Animated.View
-              style={[
-                styles.skeletonTime,
-                { opacity }
-              ]}
-            />
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-};
-
 export default function Messages() {
   const router = useRouter();
   const {
@@ -139,9 +67,18 @@ export default function Messages() {
     currentUserId,
     handleOpenChat,
   } = useMessages();
+  const [isOpening, setIsOpening] = React.useState(false);
+  const openDebounceRef = React.useRef<NodeJS.Timeout | null>(null);
 
   if (loading && previews.length === 0) {
-    return <LoadingScreen />;
+    return (
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color={Colors.primary} />
+          <Text style={styles.loaderText}>Loading messages...</Text>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -228,7 +165,18 @@ export default function Messages() {
               return (
                 <TouchableOpacity
                   style={styles.chatRow}
-                  onPress={() => handleOpenChat(item)}
+                  onPress={() => {
+                    if (isOpening || openDebounceRef.current) return;
+                    setIsOpening(true);
+                    openDebounceRef.current = setTimeout(() => {
+                      openDebounceRef.current = null;
+                    }, 600);
+
+                    Promise.resolve(handleOpenChat(item)).finally(() => {
+                      setIsOpening(false);
+                    });
+                  }}
+                  disabled={isOpening}
                 >
                   {/* AVATAR */}
                   {isGroup ? (
@@ -247,7 +195,7 @@ export default function Messages() {
                       user={userProfileData}
                       size="medium"
                       showName={false}
-                      showOnlineDot={true}
+                      showOnlineDot={false}
                     />
                   )}
 
@@ -309,6 +257,19 @@ export default function Messages() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.black },
+  loaderContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: Colors.black,
+    paddingHorizontal: 24,
+  },
+  loaderText: {
+    marginTop: 12,
+    fontFamily: Fonts.body,
+    fontSize: 16,
+    color: Colors.white,
+  },
 
   // Increased top padding so header items have more margin from top
   blackSection: {

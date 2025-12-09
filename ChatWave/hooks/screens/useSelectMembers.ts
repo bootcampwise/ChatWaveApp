@@ -9,22 +9,16 @@ export const useSelectMembers = () => {
   const dispatch = useAppDispatch();
   const { list } = useAppSelector((state) => state.contacts);
   const params = useLocalSearchParams();
+  const groupNameParam = typeof params.groupName === "string" ? params.groupName : "";
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchText, setSearchText] = useState("");
   const [showSearch, setShowSearch] = useState(false);
 
-  // Parse already selected members from params
+  // Always start with empty selection when opening this screen
   useEffect(() => {
-    if (params.alreadySelected) {
-      try {
-        const alreadySelectedIds = JSON.parse(params.alreadySelected as string);
-        setSelectedIds(alreadySelectedIds);
-      } catch (error) {
-        // Failed to parse alreadySelected
-      }
-    }
-  }, [params.alreadySelected]);
+    setSelectedIds([]);
+  }, []);
 
   // Fetch contacts if not already loaded
   useEffect(() => {
@@ -73,8 +67,10 @@ export const useSelectMembers = () => {
       pathname: "/groups/create",
       params: {
         selectedMembers: JSON.stringify(selectedMembers),
+        groupName: groupNameParam,
       },
     });
+    setSelectedIds([]);
   };
 
   return {

@@ -1,5 +1,4 @@
-import { View , Image} from "react-native"
-import ThemedView from "./ThemedView"
+import { Image, View } from "react-native"
 
 
 const SplashScreen = () => {

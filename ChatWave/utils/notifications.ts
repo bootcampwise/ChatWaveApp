@@ -12,16 +12,12 @@ export async function registerForPushNotificationsAsync(){
     if(Device.isDevice){
       const {status: existingStatus, canAskAgain} = await Notification.getPermissionsAsync();
       let finalStatus = existingStatus;
-      
-      console.log(`[Notifications] Current permission status: ${existingStatus}, canAskAgain: ${canAskAgain}`);
-      
+
       // Always request permission if not granted
       if(finalStatus !== "granted"){
-        console.log(`[Notifications] Requesting notification permission...`);
         try {
           const {status} = await Notification.requestPermissionsAsync();
           finalStatus = status;
-          console.log(`[Notifications] Permission request result: ${status}`);
         } catch (error) {
           console.error(`[Notifications] Error requesting permission:`, error);
         }
@@ -42,31 +38,24 @@ export async function registerForPushNotificationsAsync(){
               'Enable notifications to receive updates.'
             );
           }
-          console.warn(`[Notifications] Permission not granted: ${finalStatus}`);
           return null;
         }
-      } else {
-        console.log(`[Notifications] Permission already granted`);
       }
       
     if (finalStatus !== 'granted') {
-      console.warn('[Notifications] Notification permission not granted:', finalStatus);
       return null;
     }
 
     try {
       token = (await Notification.getExpoPushTokenAsync()).data;
-      console.log("token" , token)
     } catch (error: any) {
       // Handle FCM initialization error gracefully
       // This error occurs when FCM credentials aren't set up, but Expo Push still works
       if (error?.message?.includes('FirebaseApp') || error?.message?.includes('FCM')) {
-        console.warn("FCM initialization warning (can be ignored if using Expo Push):", error.message);
         // Try to get token again after a short delay
         try {
           await new Promise(resolve => setTimeout(resolve, 1000));
           token = (await Notification.getExpoPushTokenAsync()).data;
-          console.log("token (retry):" , token)
         } catch (retryError) {
           console.error("Failed to get push token:", retryError);
           return null;
@@ -86,7 +75,7 @@ export async function registerForPushNotificationsAsync(){
           lightColor: '#FF231F7C',
         })
       } catch (error) {
-        console.warn("Error setting notification channel:", error);
+        console.error("Error setting notification channel:", error);
       }
     }
     return token;
@@ -99,7 +88,6 @@ export async function registerForPushNotificationsAsync(){
 export async function saveTokenToFirestore(token: string) {
   const user = auth.currentUser;
   if (!user) {
-    console.warn("[Notifications] No user authenticated, cannot save token");
     return;
   }
 
@@ -109,16 +97,6 @@ export async function saveTokenToFirestore(token: string) {
       { expoPushToken: token },
       { merge: true } // merge so we don't overwrite other user data
     );
-    console.log("✅ [Notifications] Push token saved successfully for user:", user.uid);
-    console.log("   Token:", token);
-    
-    // Verify it was saved
-    const userDoc = await getDoc(doc(db, 'users', user.uid));
-    if (userDoc.exists() && userDoc.data()?.expoPushToken === token) {
-      console.log("✅ [Notifications] Token verified in Firestore");
-    } else {
-      console.warn("⚠️ [Notifications] Token may not have been saved correctly");
-    }
   } catch (error) {
     console.error("❌ [Notifications] Error saving push token:", error);
   }
@@ -131,7 +109,6 @@ export async function saveTokenToFirestore(token: string) {
 export async function removeTokenFromFirestore() {
   const user = auth.currentUser;
   if (!user) {
-    console.warn("[Notifications] No user authenticated, cannot remove token");
     return;
   }
 
@@ -141,15 +118,6 @@ export async function removeTokenFromFirestore() {
       { expoPushToken: null },
       { merge: true } // merge so we don't overwrite other user data
     );
-    console.log("✅ [Notifications] Push token removed successfully for user:", user.uid);
-    
-    // Verify it was removed
-    const userDoc = await getDoc(doc(db, 'users', user.uid));
-    if (userDoc.exists() && !userDoc.data()?.expoPushToken) {
-      console.log("✅ [Notifications] Token removal verified in Firestore");
-    } else {
-      console.warn("⚠️ [Notifications] Token may not have been removed correctly");
-    }
   } catch (error) {
     console.error("❌ [Notifications] Error removing push token:", error);
   }
@@ -159,7 +127,6 @@ export async function removeTokenFromFirestore() {
 async function handleNotificationNavigation(data: any) {
   // Check if user is authenticated
   if (!auth.currentUser) {
-    console.warn("User not authenticated, cannot navigate to conversation");
     return;
   }
 
@@ -212,8 +179,6 @@ async function handleNotificationNavigation(data: any) {
             },
           });
         }
-      } else {
-        console.warn("Conversation not found:", conversationId);
       }
     } catch (error) {
       console.error("Error navigating to conversation:", error);
@@ -237,8 +202,6 @@ export function configureNotificationHandlers() {
   // Handle notification received in foreground
   const foregroundSubscription = Notification.addNotificationReceivedListener(
     (notification) => {
-      console.log("Notification received in foreground:", notification);
-      // You can show a custom in-app notification here if needed
     }
   );
 
@@ -247,7 +210,6 @@ export function configureNotificationHandlers() {
   const responseSubscription = Notification.addNotificationResponseReceivedListener(
     async (response) => {
       const data = response.notification.request.content.data;
-      console.log("Notification tapped:", data);
       await handleNotificationNavigation(data);
     }
   );
@@ -258,7 +220,6 @@ export function configureNotificationHandlers() {
     .then((response) => {
       if (response) {
         const data = response.notification.request.content.data;
-        console.log("App opened from notification:", data);
         // Small delay to ensure app is fully initialized
         setTimeout(() => {
           handleNotificationNavigation(data);
@@ -266,7 +227,7 @@ export function configureNotificationHandlers() {
       }
     })
     .catch((error) => {
-      console.log("Error getting last notification:", error);
+      console.error("Error getting last notification:", error);
     });
 
   // Return cleanup function

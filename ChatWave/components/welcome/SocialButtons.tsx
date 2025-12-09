@@ -2,9 +2,10 @@ import { useRouter } from "expo-router";
 import { Alert, Image, StyleSheet, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 // Google login imports
-import { auth } from "@/firebase/firebase";
+import { auth, db } from "@/firebase/firebase";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
-import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithCredential, UserCredential } from 'firebase/auth';
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 
 // facebook login imports
 import { FacebookAuthProvider } from 'firebase/auth';
@@ -21,6 +22,26 @@ const SocialButtons = ({ iconTheme }: Props) => {
     : require("../../assets/images/apple.png");
 
   const router = useRouter();
+  const upsertUserProfile = async (userCredential: UserCredential, provider: "google" | "facebook") => {
+    const user = userCredential.user;
+    const displayName = user.displayName || user.email?.split("@")[0] || "User";
+    const photoURL = user.photoURL || "";
+    const email = user.email || "";
+
+    await setDoc(
+      doc(db, "users", user.uid),
+      {
+        userName: displayName,
+        displayName,
+        email,
+        photoURL,
+        provider,
+        updatedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  };
 
   // GOOGLE AUTH
   const googleLogin = async () => {
@@ -36,11 +57,11 @@ const SocialButtons = ({ iconTheme }: Props) => {
 
       const credential = GoogleAuthProvider.credential(idToken);
       const result = await signInWithCredential(auth, credential);
+      await upsertUserProfile(result, "google");
 
       Alert.alert('Success', `Welcome ${result.user.displayName}!`);
       router.push('/settings');
     } catch (error: any) {
-      console.log('Google error:', error);
       Alert.alert('Google Login Failed', error.message);
     }
   };
@@ -59,12 +80,12 @@ const SocialButtons = ({ iconTheme }: Props) => {
 
       const credential = FacebookAuthProvider.credential(data.accessToken);
       const userCredential = await signInWithCredential(auth, credential);
+      await upsertUserProfile(userCredential, "facebook");
 
       Alert.alert('Success ', `Welcome ${userCredential.user.displayName}!`);
       router.push('/settings');
     } catch (error: any) {
       Alert.alert('Facebook Login Failed', error.message);
-      console.log("facebook login failed", error.message)
     }
   };
 

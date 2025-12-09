@@ -61,7 +61,7 @@ export default function OtherUserProfile({
         ) : (
           <InitialAvatar name={userName} size={avatarSizeValue} />
         )}
-        {showOnlineDot && <View style={styles.onlineDot} />}
+        {/* online dot removed because online status not available */}
       </View>
 
       {showName && (
@@ -107,17 +107,6 @@ const styles = StyleSheet.create({
   },
   avatar: {
     resizeMode: "cover",
-  },
-  onlineDot: {
-    width: 14,
-    height: 14,
-    backgroundColor: "#4CAF50",
-    borderRadius: 7,
-    borderWidth: 3,
-    borderColor: Colors.white,
-    position: "absolute",
-    bottom: 0,
-    right: 0,
   },
   textContainer: {
     marginLeft: 16,

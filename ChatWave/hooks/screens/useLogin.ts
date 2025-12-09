@@ -1,7 +1,7 @@
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { doLogin } from "@/store/slices/authSlice";
-import { useRouter } from "expo-router";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "expo-router";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -25,7 +25,7 @@ export const useLogin = () => {
   const onSubmit = async (loginData: LoginFormValues) => {
     const result = await dispatch(doLogin(loginData)).unwrap();
     if (doLogin.fulfilled.match(result)) {
-      router.replace("/(dashboard)/contacts");
+      router.replace("/settings");
     }
   };
 

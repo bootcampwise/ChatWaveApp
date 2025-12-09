@@ -861,7 +861,8 @@ export const listenToTypingStatus = createAsyncThunk(
             data.isTyping === true &&
             data.userName
           ) {
-            const lastUpdated = data.lastUpdated?.toMillis?.() || 0;
+            const lastUpdatedRaw = data.lastUpdated?.toMillis?.() ?? 0;
+            const lastUpdated = Number.isFinite(lastUpdatedRaw) ? Number(lastUpdatedRaw) : 0;
             // Only include entries updated within last 5 seconds
             if (now - lastUpdated < 5000) {
               typingUsers.push({

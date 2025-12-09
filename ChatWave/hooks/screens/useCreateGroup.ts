@@ -48,6 +48,10 @@ export const useCreateGroup = () => {
         // Failed to parse selectedMembers
       }
     }
+
+    if (params.groupName && typeof params.groupName === "string") {
+      setGroupDescription(params.groupName as string);
+    }
   }, [params.selectedMembers]);
 
   const handleAddMembers = () => {
@@ -55,6 +59,7 @@ export const useCreateGroup = () => {
       pathname: "/groups/select-members",
       params: {
         alreadySelected: JSON.stringify(selectedMembers.map((m) => m.uid)),
+        groupName: groupDescription,
       },
     });
   };

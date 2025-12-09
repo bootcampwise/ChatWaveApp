@@ -112,7 +112,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 24,
-    marginTop: 20,
+    paddingTop: 24,
+    paddingBottom: 24,
   },
   iconCircle: {
     width: 44,
@@ -140,6 +141,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     borderTopLeftRadius: 40,
     borderTopRightRadius: 40,
+    marginTop: -20,
   },
   myContactLabel: {
     paddingHorizontal: 24,

@@ -2,7 +2,7 @@ import { db } from "@/firebase/firebase";
 import { ContactState, ContactUser } from "@/types";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { getAuth } from "firebase/auth";
-import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
+import { Timestamp, collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 
 const initialState: ContactState ={
     list: [],
@@ -13,6 +13,21 @@ const initialState: ContactState ={
 
 
 // thunk
+const toSerializableContact = (docData: any, uid: string): ContactUser => {
+  const normalizeTimestamp = (value: any) => {
+    if (value instanceof Timestamp) return value.toDate().toISOString();
+    if (value?.toDate) return value.toDate().toISOString();
+    return value ?? null;
+  };
+
+  return {
+    ...docData,
+    uid,
+    createdAt: normalizeTimestamp(docData.createdAt),
+    updatedAt: normalizeTimestamp(docData.updatedAt),
+  } as ContactUser;
+};
+
 export const fetchContacts = createAsyncThunk("contact/fetch", async (_ ,{rejectWithValue}) => {
     try {          
     const snapshot = await getDocs(
@@ -21,7 +36,7 @@ export const fetchContacts = createAsyncThunk("contact/fetch", async (_ ,{reject
     const currentUid = getAuth().currentUser?.uid;
 
     const users: ContactUser[] = snapshot.docs
-    .map(doc => ({ uid: doc.id, ...doc.data() } as ContactUser))
+    .map(doc => toSerializableContact(doc.data(), doc.id))
     .filter(user => user.uid !== currentUid); // apne aap ko hatao
     return users;
     } catch (error) {

@@ -10,6 +10,26 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
+const toIso = (value: any): any => {
+  if (!value) return value;
+  if (typeof value === "string") return value;
+  if (value?.toDate) return value.toDate().toISOString();
+  if (typeof value?.seconds === "number") {
+    const ms = value.seconds * 1000 + (value.nanoseconds ? value.nanoseconds / 1e6 : 0);
+    return new Date(ms).toISOString();
+  }
+  return value;
+};
+
+const normalizeUser = (data: any): User => {
+  if (!data) return data;
+  return {
+    ...data,
+    createdAt: toIso((data as any).createdAt),
+    updatedAt: toIso((data as any).updatedAt),
+  } as User;
+};
+
 // Initial State
 const initialState: AuthState = {
   isLoading: false,
@@ -72,7 +92,7 @@ export const doLogin = createAsyncThunk(
         throw new Error("User profile not found");
       }
 
-      return docSnap.data() as User;
+      return normalizeUser(docSnap.data());
     } catch (error) {
       return rejectWithValue(error instanceof Error ? error.message : "Failed to login");
     }
@@ -90,7 +110,6 @@ export const doLogout = createAsyncThunk(
       try {
         await removeTokenFromFirestore();
       } catch (tokenError) {
-        console.warn("[Auth] Error removing push token during logout:", tokenError);
         // Continue with logout even if token removal fails
       }
 
@@ -127,7 +146,7 @@ export const updateProfile = createAsyncThunk(
       }
 
       const updatedUser = userDoc.data() as User;
-      return updatedUser;
+      return normalizeUser(updatedUser);
     } catch (error) {
       return rejectWithValue(error instanceof Error ? error.message : "Failed to update profile");
     }
@@ -145,7 +164,7 @@ const authSlice = createSlice({
       state.errorMessage = null;
     },
     setUser: (state, action ) => {
-      state.user = action.payload;
+      state.user = normalizeUser(action.payload);
       state.isLoggedIn = !!action.payload;
       state.isLoading = false;
     },
@@ -160,7 +179,7 @@ const authSlice = createSlice({
     builder.addCase(doRegister.fulfilled, (state, action) => {
       state.isLoading = false;
       state.isLoggedIn = true;
-      state.user = action.payload;
+      state.user = normalizeUser(action.payload);
     });
     builder.addCase(doRegister.rejected, (state, action) => {
       state.isLoading = false;
@@ -176,7 +195,7 @@ const authSlice = createSlice({
     builder.addCase(doLogin.fulfilled, (state, action ) => {
       state.isLoading = false;
       state.isLoggedIn = true;
-      state.user = action.payload;
+      state.user = normalizeUser(action.payload);
     });
     builder.addCase(doLogin.rejected, (state, action) => {
       state.isLoading = false;
@@ -199,7 +218,7 @@ const authSlice = createSlice({
     });
     builder.addCase(updateProfile.fulfilled, (state, action) => {
       state.isLoading = false;
-      state.user = action.payload;
+      state.user = normalizeUser(action.payload);
       state.isError = false;
       state.errorMessage = null;
     });

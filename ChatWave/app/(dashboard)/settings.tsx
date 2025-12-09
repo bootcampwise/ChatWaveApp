@@ -182,19 +182,30 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.black },
-  headerSafeArea: { backgroundColor: Colors.black },
+  container: { flex: 1, 
+    backgroundColor: Colors.black
+   },
+  headerSafeArea: { 
+    backgroundColor: Colors.black
+   },
   header: {
-    flexDirection: "row",
+    flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 30,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 24,
+    height: 135,
     position: "relative",
   },
   backButton: { 
     position: "absolute",
-    top: 28, 
-    left: 8 
+    top: 0,
+    bottom: 0,
+    left: 10,
+    width: 44,
+    justifyContent: "center",
+    alignItems: "center",
   },
   backIcon: {
     width: 20,
@@ -208,7 +219,9 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.subheading,
     fontWeight: "500",
     color: Colors.white,
+    
     textAlign: "center",
+
   },
   whiteCard: {
     flex: 1,
@@ -216,7 +229,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 40,
     borderTopRightRadius: 40,
     overflow: "hidden",
-    marginTop: 10,
+    marginTop: -20,
   },
   userCard: {
     paddingHorizontal: 24,

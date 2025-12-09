@@ -54,7 +54,6 @@ export const createConversation = createAsyncThunk<
     // 1. Check if the conversation already exists (Idempotency Check)
     const convoSnap = await getDoc(convoRef);
     if (convoSnap.exists()) {
-      // console.log(`[createConversation] Exists: ${conversationId}`);
       return conversationId;
     }
 
@@ -162,7 +161,6 @@ export const createGroupConversation = createAsyncThunk<
 
     await batch.commit();
 
-    // console.log(`[createGroupConversation] Created: ${conversationId} with ${allMembers.length} members`);
     return conversationId;
 
   } catch (err: any) {
@@ -231,9 +229,7 @@ export const listenToInbox = createAsyncThunk<
                 const photoURL = userData.photoURL;
                 otherUserPhoto = (photoURL && photoURL.trim() !== '') ? photoURL : undefined;
                 
-                // console.log(`[listenToInbox] Direct chat ${otherUserId}: name=${otherUserName}, photo=${otherUserPhoto ? 'exists' : 'missing'}`);
               } else {
-                // console.log(`[listenToInbox] User not found: ${otherUserId}`);
               }
             } catch (error) {
               console.error(`[listenToInbox] Failed to fetch user ${otherUserId}:`, error);
@@ -252,8 +248,6 @@ export const listenToInbox = createAsyncThunk<
           const groupName = data.groupName || "Unnamed Group";
           const groupPhoto = data.groupPhoto;
           const memberIds = data.memberIds || [];
-          
-          // console.log(`[listenToInbox] Group chat: ${groupName} with ${memberIds.length} members`);
           
           return {
             ...basePreview,
@@ -313,7 +307,8 @@ export const listenToTypingForPreview = createAsyncThunk<
           data.isTyping === true &&
           data.userName
         ) {
-          const lastUpdated = data.lastUpdated?.toMillis?.() || 0;
+          const lastUpdatedRaw = data.lastUpdated?.toMillis?.() ?? 0;
+          const lastUpdated = Number.isFinite(lastUpdatedRaw) ? Number(lastUpdatedRaw) : 0;
           // Only include entries updated within last 5 seconds
           if (now - lastUpdated < 5000) {
             typingUsers.push({

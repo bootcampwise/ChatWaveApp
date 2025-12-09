@@ -2,6 +2,7 @@ import { Colors, Fonts } from "@/constants/Color";
 import { useAccountSettings } from "@/hooks/screens/useAccountSettings";
 import { useRouter } from "expo-router";
 import React from "react";
+import { Controller } from "react-hook-form";
 import {
   ActivityIndicator,
   Image,
@@ -21,7 +22,6 @@ export default function AccountSettings() {
     control,
     handleSubmit,
     watch,
-    setValue,
     isSubmitting,
     bioValue,
     onSubmit,
@@ -63,12 +63,19 @@ export default function AccountSettings() {
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Display Name *</Text>
             <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.fieldInput}
-                value={watch("userName")}
-                onChangeText={(text) => setValue("userName", text)}
-                placeholder="Enter your display name"
-                placeholderTextColor={Colors.textMuted}
+              <Controller
+                control={control}
+                name="userName"
+                render={({ field: { value, onChange } }) => (
+                  <TextInput
+                    style={styles.fieldInput}
+                    value={value}
+                    onChangeText={onChange}
+                    placeholder="Enter your display name"
+                    placeholderTextColor={Colors.textMuted}
+                    autoCapitalize="words"
+                  />
+                )}
               />
             </View>
           </View>
@@ -77,13 +84,19 @@ export default function AccountSettings() {
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Phone Number</Text>
             <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.fieldInput}
-                value={watch("phoneNumber")}
-                onChangeText={(text) => setValue("phoneNumber", text)}
-                placeholder="Enter your phone number"
-                placeholderTextColor={Colors.textMuted}
-                keyboardType="phone-pad"
+              <Controller
+                control={control}
+                name="phoneNumber"
+                render={({ field: { value, onChange } }) => (
+                  <TextInput
+                    style={styles.fieldInput}
+                    value={value}
+                    onChangeText={onChange}
+                    placeholder="Enter your phone number"
+                    placeholderTextColor={Colors.textMuted}
+                    keyboardType="phone-pad"
+                  />
+                )}
               />
             </View>
           </View>
@@ -92,15 +105,21 @@ export default function AccountSettings() {
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Address</Text>
             <View style={styles.inputContainer}>
-              <TextInput
-                style={[styles.fieldInput, styles.fieldInputMultiline]}
-                value={watch("address")}
-                onChangeText={(text) => setValue("address", text)}
-                placeholder="Enter your address"
-                placeholderTextColor={Colors.textMuted}
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
+              <Controller
+                control={control}
+                name="address"
+                render={({ field: { value, onChange } }) => (
+                  <TextInput
+                    style={[styles.fieldInput, styles.fieldInputMultiline]}
+                    value={value}
+                    onChangeText={onChange}
+                    placeholder="Enter your address"
+                    placeholderTextColor={Colors.textMuted}
+                    multiline
+                    numberOfLines={3}
+                    textAlignVertical="top"
+                  />
+                )}
               />
             </View>
           </View>
@@ -109,16 +128,22 @@ export default function AccountSettings() {
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Bio</Text>
             <View style={styles.inputContainer}>
-              <TextInput
-                style={[styles.fieldInput, styles.fieldInputMultiline]}
-                value={watch("bio")}
-                onChangeText={(text) => setValue("bio", text)}
-                placeholder="Tell us about yourself"
-                placeholderTextColor={Colors.textMuted}
-                multiline
-                numberOfLines={4}
-                textAlignVertical="top"
-                maxLength={139}
+              <Controller
+                control={control}
+                name="bio"
+                render={({ field: { value, onChange } }) => (
+                  <TextInput
+                    style={[styles.fieldInput, styles.fieldInputMultiline]}
+                    value={value}
+                    onChangeText={onChange}
+                    placeholder="Tell us about yourself"
+                    placeholderTextColor={Colors.textMuted}
+                    multiline
+                    numberOfLines={4}
+                    textAlignVertical="top"
+                    maxLength={139}
+                  />
+                )}
               />
             </View>
             <View style={styles.charCountContainer}>
@@ -154,22 +179,24 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.black,
   },
   header: {
-    flexDirection: "row",
+    flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 24,
     height: 135,
     position: "relative",
   },
   backButton: {
     position: "absolute",
-    left: 20,
+    left: 10,
     top: 0,
     bottom: 0,
+    width: 44,
     justifyContent: "center",
     alignItems: "center",
     zIndex: 10,
-    width: 40,
   },
   backIcon: {
     width: 20,

@@ -16,7 +16,6 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
-console.log("firebse config" , firebaseConfig)
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 

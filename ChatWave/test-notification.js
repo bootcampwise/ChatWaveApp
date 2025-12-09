@@ -31,14 +31,6 @@ async function sendTestNotification() {
     });
 
     const result = await response.json();
-    console.log("✅ Notification sent successfully!");
-    console.log("Response:", JSON.stringify(result, null, 2));
-    
-    if (result.data?.status === "ok") {
-      console.log("🎉 Notification was accepted by Expo Push Service");
-    } else {
-      console.log("⚠️ Notification might have failed:", result.data);
-    }
   } catch (error) {
     console.error("❌ Error sending notification:", error);
   }
