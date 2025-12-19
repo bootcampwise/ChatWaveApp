@@ -10,12 +10,9 @@ export default function Register() {
   const {
     control,
     handleSubmit,
-    watch,
-    errors,
     isSubmitting,
     isValid,
     isLoading,
-    errorMessage,
     onSubmit,
   } = useRegister();
 

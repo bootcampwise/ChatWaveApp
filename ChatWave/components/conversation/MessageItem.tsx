@@ -1,34 +1,13 @@
 import CurrentUserProfile from "@/components/CurrentUserProfile";
 import OtherUserProfile from "@/components/OtherUserProfile";
 import { Colors, Fonts } from "@/constants/Color";
-import { Message, OtherUserProfileData } from "@/types";
+import { MessageItemProps } from "@/types";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ContactMessage } from "./ContactMessage";
 import { LocationMessage } from "./LocationMessage";
 import { PollMessage } from "./PollMessage";
 import { TextMessage } from "./TextMessage";
-
-interface MessageItemProps {
-  message: Message;
-  isMine: boolean;
-  type: "direct" | "group";
-  otherUserData: OtherUserProfileData | null;
-  displayName: string;
-  pollDataMap: Record<
-    string,
-    {
-      options: Record<string, { text: string; votes: string[] }>;
-      optionOrder?: string[];
-      totalVotes: number;
-      maxSelections?: number;
-    }
-  >;
-  currentUserId: string | undefined;
-  conversationId: string;
-  downloadingDocId: string | null;
-  onDocumentDownload: (url: string, name: string | undefined, id: string) => void;
-}
 
 export const MessageItem: React.FC<MessageItemProps> = ({
   message,

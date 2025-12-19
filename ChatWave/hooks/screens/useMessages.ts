@@ -113,7 +113,7 @@ export const useMessages = () => {
   };
 
   const handleCreateGroup = () => {
-    router.push('/groups/create');
+    router.push('/groups/Create');
   };
 
   const handleDeleteChat = (conversationId: string) => {
@@ -210,7 +210,7 @@ export const useMessages = () => {
     if (item.type === 'group') {
 
       router.push({
-        pathname: "/chat/conversation",
+        pathname: "/chat/Conversation",
         params: {
           conversationId: item.conversationId,
           type: 'group',
@@ -222,7 +222,7 @@ export const useMessages = () => {
     } else {
 
       router.push({
-        pathname: "/chat/conversation",
+        pathname: "/chat/Conversation",
         params: {
           conversationId: item.conversationId,
           type: 'direct',

@@ -5,6 +5,12 @@ import { PollData, UserProfile } from "@/types";
 import { useLocalSearchParams } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 export const usePollDetails = () => {
   const dispatch = useAppDispatch();
@@ -211,5 +217,26 @@ export const usePollDetails = () => {
     allVoters,
     uniqueVoters,
   };
+};
+
+export const usePollOptionItem = (option: PollOption, totalVotes: number) => {
+  const voteCount = Array.isArray(option.votes) ? option.votes.length : 0;
+  const percentage =
+    totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
+
+  const widthValue = useSharedValue(0);
+
+  useEffect(() => {
+    widthValue.value = withTiming(percentage, {
+      duration: 500,
+      easing: Easing.out(Easing.quad),
+    });
+  }, [percentage]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    width: `${widthValue.value}%`,
+  }));
+
+  return { voteCount, percentage, animatedStyle };
 };
 

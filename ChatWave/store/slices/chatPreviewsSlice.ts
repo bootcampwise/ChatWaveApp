@@ -2,17 +2,17 @@ import { auth, db } from "@/firebase/firebase";
 import { ChatPreview, ChatsState, TypingUser } from "@/types";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
-  collection,
-  deleteDoc,
-  doc,
-  DocumentData,
-  getDoc,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  updateDoc,
-  writeBatch
+    collection,
+    deleteDoc,
+    doc,
+    DocumentData,
+    getDoc,
+    onSnapshot,
+    orderBy,
+    query,
+    serverTimestamp,
+    updateDoc,
+    writeBatch
 } from "firebase/firestore";
 
 const initialState: ChatsState = {
@@ -31,7 +31,7 @@ const getConversationId = (uid1: string, uid2: string): string => {
 
 
 export const createConversation = createAsyncThunk<
-  string, 
+  string,
   { targetUserId: string },
   { rejectValue: string }
 >("chats/createConversation", async ({ targetUserId }, { rejectWithValue }) => {
@@ -49,7 +49,7 @@ export const createConversation = createAsyncThunk<
     }
 
     const batch = writeBatch(db);
-    
+
     batch.set(convoRef, {
       type: 'direct',
       members: [currentUserId, targetUserId],
@@ -91,7 +91,7 @@ export const createConversation = createAsyncThunk<
 
 export const createGroupConversation = createAsyncThunk<
   string,
-  { 
+  {
     groupName: string;
     memberIds: string[];
     groupPhoto?: string;
@@ -103,15 +103,15 @@ export const createGroupConversation = createAsyncThunk<
     if (!currentUser) throw new Error("Authentication required.");
     const currentUserId = currentUser.uid;
 
-    const allMembers = memberIds.includes(currentUserId) 
-      ? memberIds 
+    const allMembers = memberIds.includes(currentUserId)
+      ? memberIds
       : [currentUserId, ...memberIds];
 
     const conversationId = doc(collection(db, "conversations")).id;
     const convoRef = doc(db, "conversations", conversationId);
 
     const batch = writeBatch(db);
-    
+
     batch.set(convoRef, {
       type: 'group',
       members: allMembers,
@@ -148,8 +148,8 @@ export const createGroupConversation = createAsyncThunk<
 });
 
 export const listenToInbox = createAsyncThunk<
-  void, 
-  void, 
+  void,
+  void,
   { rejectValue: string }
 >("chats/listenInbox", async (_, { dispatch, rejectWithValue }) => {
   try {
@@ -162,14 +162,14 @@ export const listenToInbox = createAsyncThunk<
     }
 
     const inboxRef = collection(db, "users", currentUser.uid, "chat_previews");
-    
+
     const q = query(inboxRef, orderBy("lastMessageTime", "desc"));
 
     inboxUnsubscribe = onSnapshot(q, async (snapshot) => {
       const fetchPromises = snapshot.docs.map(async (docSnap) => {
         const data = docSnap.data();
         const type = data.type || 'direct';
-        
+
         const basePreview = {
           conversationId: docSnap.id,
           type: type as 'direct' | 'group',
@@ -179,18 +179,18 @@ export const listenToInbox = createAsyncThunk<
           unreadCount: data.unreadCount || 0,
           isMuted: data.isMuted || false,
         };
-        
+
         if (type === 'direct') {
           const otherUserId = data.otherUserId;
           let otherUserName = "Unknown User";
           let otherUserPhoto: string | undefined = undefined;
           let otherUserOnline = false;
-          
+
           if (otherUserId) {
             try {
               const userDocRef = doc(db, "users", otherUserId);
               const userDocSnap = await getDoc(userDocRef);
-              
+
               if (userDocSnap.exists()) {
                 const userData = userDocSnap.data();
                 otherUserName = userData.userName || userData.displayName;
@@ -210,7 +210,7 @@ export const listenToInbox = createAsyncThunk<
             } catch (error) {
             }
           }
-          
+
           return {
             ...basePreview,
             otherUserId,
@@ -222,7 +222,7 @@ export const listenToInbox = createAsyncThunk<
           const groupName = data.groupName || "Unnamed Group";
           const groupPhoto = data.groupPhoto;
           const memberIds = data.memberIds || [];
-          
+
           return {
             ...basePreview,
             groupName,
@@ -231,7 +231,7 @@ export const listenToInbox = createAsyncThunk<
           } as ChatPreview;
         }
       });
-      
+
       const previews = await Promise.all(fetchPromises);
 
       dispatch(setPreviews(previews));
@@ -377,7 +377,7 @@ const chatsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-    
+
       .addCase(createConversation.pending, (state) => { state.loading = true; state.error = null; })
       .addCase(createConversation.fulfilled, (state) => { state.loading = false; })
       .addCase(createConversation.rejected, (state, action) => { state.loading = false; state.error = action.payload as string; })

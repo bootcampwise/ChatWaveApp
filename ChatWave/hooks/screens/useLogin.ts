@@ -25,7 +25,7 @@ export const useLogin = () => {
   const onSubmit = async (loginData: LoginFormValues) => {
     const result = await dispatch(doLogin(loginData)).unwrap();
     if (doLogin.fulfilled.match(result)) {
-      router.replace("/settings");
+      router.replace("/(dashboard)/Messages");
     }
   };
 

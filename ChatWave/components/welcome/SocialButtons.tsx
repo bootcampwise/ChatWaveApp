@@ -55,7 +55,7 @@ const SocialButtons = ({ iconTheme }: Props) => {
       await upsertUserProfile(result, "google");
 
       Alert.alert('Success', `Welcome ${result.user.displayName}!`);
-      router.push('/settings');
+      router.push('/Messages');
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : "Google login failed";
       Alert.alert('Google Login Failed', errorMessage);
@@ -78,7 +78,7 @@ const SocialButtons = ({ iconTheme }: Props) => {
       await upsertUserProfile(userCredential, "facebook");
 
       Alert.alert('Success ', `Welcome ${userCredential.user.displayName}!`);
-      router.push('/settings');
+      router.push('/Messages');
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : "Facebook login failed";
       Alert.alert('Facebook Login Failed', errorMessage);

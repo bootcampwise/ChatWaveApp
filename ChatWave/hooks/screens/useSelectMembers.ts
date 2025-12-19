@@ -65,7 +65,7 @@ export const useSelectMembers = () => {
   const handleDone = () => {
     const selectedMembers = list.filter((u) => selectedIds.includes(u.uid));
     router.push({
-      pathname: "/groups/create",
+      pathname: "/groups/Create",
       params: {
         selectedMembers: JSON.stringify(selectedMembers),
         groupName: groupNameParam,

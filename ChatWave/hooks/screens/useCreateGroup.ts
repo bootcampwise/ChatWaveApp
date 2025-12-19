@@ -56,7 +56,7 @@ export const useCreateGroup = () => {
 
   const handleAddMembers = () => {
     router.push({
-      pathname: "/groups/selectMembers",
+      pathname: "/groups/SelectMembers",
       params: {
         alreadySelected: JSON.stringify(selectedMembers.map((m) => m.uid)),
         groupName: groupDescription,
@@ -100,7 +100,7 @@ export const useCreateGroup = () => {
       setSelectedMembers([]);
 
       router.push({
-        pathname: "/chat/conversation",
+        pathname: "/chat/Conversation",
         params: {
           conversationId,
           type: "group",

@@ -2,7 +2,6 @@ import { Colors, Fonts } from "@/constants/Color";
 import { useContactPicker } from "@/hooks/screens/useContactPicker";
 import * as Contacts from "expo-contacts";
 import { useRouter } from "expo-router";
-import React from "react";
 import {
   ActivityIndicator,
   FlatList,

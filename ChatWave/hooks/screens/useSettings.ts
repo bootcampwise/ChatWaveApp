@@ -18,7 +18,7 @@ export const useSettings = () => {
       image: require("../../assets/images/account.png"),
       title: "Account",
       subtitle: "Privacy, security, change number",
-      route: "/accountSettings",
+      route: "/AccountSettings",
     },
     {
       image: require("../../assets/images/Message.png"),
@@ -60,15 +60,15 @@ export const useSettings = () => {
   const handleMenuItemPress = (title: string) => {
     switch (title) {
       case "Help":
-        router.push("/help");
+        router.push("/Help");
         break;
 
       case "Chat":
-        router.push("/(dashboard)/messages");
+        router.push("/(dashboard)/Messages");
         break;
 
       case "Storage and data":
-        router.push("/(dashboard)/messages");
+        router.push("/(dashboard)/Messages");
         break;
 
       case "Invite a friend":

@@ -50,7 +50,7 @@ export const useChangePassword = () => {
       Alert.alert("Success", "Your password has been updated.", [
         {
           text: "OK",
-          onPress: () => router.replace("/settings"),
+          onPress: () => router.replace("/(dashboard)/Settings"),
         },
       ]);
     } catch (error: unknown) {

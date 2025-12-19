@@ -98,7 +98,7 @@ export default function Conversation() {
         <View style={styles.flexGrow}>
           <View style={styles.header}>
             <TouchableOpacity
-              onPress={() => router.back()}
+              onPress={() => router.push('/Messages')}
               style={styles.backButton}
             >
               <Image
@@ -114,7 +114,7 @@ export default function Conversation() {
                 onPress={() => {
                   if (otherUserId) {
                     router.push({
-                      pathname: "/chat/userProfile",
+                      pathname: "/chat/UserProfile",
                       params: {
                         userId: otherUserId,
                         userName: otherUserName,

@@ -14,7 +14,7 @@ const LoginLink = () => {
     <View style={styles.container}>
       <Text style={styles.normalText}>
         Existing account?{" "}
-        <Link href="/login" asChild>
+        <Link href="/Login" asChild>
           <Text style={styles.boldText}>Log in</Text>
         </Link>
       </Text>

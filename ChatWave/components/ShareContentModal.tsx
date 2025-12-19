@@ -91,7 +91,7 @@ export default function ShareContentModal({
       ...(type && { type }),
       ...(otherUserId && { otherUserId }),
     });
-    router.push(`/chat/contactPicker?${params.toString()}`);
+    router.push(`/chat/ContactPicker?${params.toString()}`);
   };
 
 
@@ -121,7 +121,7 @@ export default function ShareContentModal({
 
   const handlePoll = () => {
     onClose();
-    router.push(`/chat/createPoll?conversationId=${conversationId}`);
+    router.push(`/chat/CreatePoll?conversationId=${conversationId}`);
   };
 
   const shareOptions: ShareOption[] = [

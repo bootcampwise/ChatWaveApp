@@ -49,7 +49,7 @@ export const useContacts = () => {
       const conversationId = result;
 
       router.push({
-        pathname: "/chat/conversation",
+        pathname: "/chat/Conversation",
         params: {
           conversationId,
           otherUserId: user.uid,

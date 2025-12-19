@@ -1,24 +1,11 @@
 import { Colors, Fonts } from "@/constants/Color";
-import { ContactData } from "@/types";
+import { useContactMessage } from "@/hooks/components/useContactMessage";
+import { ContactMessageProps } from "@/types";
 import React from "react";
-import { Image, Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-
-interface ContactMessageProps {
-  contactData: ContactData;
-}
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 export const ContactMessage: React.FC<ContactMessageProps> = ({ contactData }) => {
-  const handlePhonePress = (phone: string) => {
-    Linking.openURL(`tel:${phone}`).catch(() => {
-
-    });
-  };
-
-  const handleEmailPress = (email: string) => {
-    Linking.openURL(`mailto:${email}`).catch(() => {
-
-    });
-  };
+  const { handlePhonePress, handleEmailPress } = useContactMessage();
 
   return (
     <View style={styles.contactCard}>

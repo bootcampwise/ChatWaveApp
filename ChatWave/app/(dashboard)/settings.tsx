@@ -2,7 +2,6 @@ import InitialAvatar from "@/components/ui/InitialAvatar";
 import { Colors, Fonts } from "@/constants/Color";
 import { useSettings } from "@/hooks/screens/useSettings";
 import { MaterialIcons } from "@expo/vector-icons";
-import React from "react";
 import {
   Image,
   ScrollView,

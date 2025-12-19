@@ -67,7 +67,7 @@ export default function Messages() {
           <Text style={styles.title}>Home</Text>
           <TouchableOpacity
             style={styles.profilePicContainer}
-            onPress={() => router.push("/currentUserProfile")}
+            onPress={() => router.push("/CurrentUserProfile")}
           >
             <CurrentUserProfile size="small" showName={false} />
           </TouchableOpacity>

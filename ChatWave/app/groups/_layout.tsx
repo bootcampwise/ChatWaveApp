@@ -7,8 +7,8 @@ export default function GroupsLayout() {
         headerShown: false,
       }}
     >
-      <Stack.Screen name="create" />
-      <Stack.Screen name="select-members" />
+      <Stack.Screen name="Create" />
+      <Stack.Screen name="SelectMembers" />
     </Stack>
   );
 }

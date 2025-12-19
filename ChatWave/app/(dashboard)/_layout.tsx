@@ -13,7 +13,7 @@ export default function DashboardLayout() {
       }}
     >
       <Tabs.Screen
-        name="messages"
+        name="Messages"
         options={{
           title: "Message",
           tabBarIcon: ({ focused }) => (
@@ -34,7 +34,7 @@ export default function DashboardLayout() {
       />
 
       <Tabs.Screen
-        name="contacts"
+        name="Contacts"
         options={{
           title: "Contacts",
           tabBarIcon: ({ focused }) => (
@@ -55,7 +55,7 @@ export default function DashboardLayout() {
       />
 
       <Tabs.Screen
-        name="settings"
+        name="Settings"
         options={{
           title: "Settings",
           tabBarIcon: ({ focused }) => (

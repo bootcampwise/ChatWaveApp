@@ -55,7 +55,7 @@ export const useSearchContact = (onClose: () => void) => {
 
     onClose();
     router.push({
-      pathname: "/chat/userProfile",
+      pathname: "/chat/UserProfile",
       params: {
         userId: user.uid,
         userName: user.userName,

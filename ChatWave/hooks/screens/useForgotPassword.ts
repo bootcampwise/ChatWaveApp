@@ -25,7 +25,7 @@ export const useForgotPassword = () => {
 
       // Redirect to login page after a short delay
       setTimeout(() => {
-        router.replace("/login");
+        router.replace("/(auth)/Login");
       }, 1200);
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : "Failed to send reset email";

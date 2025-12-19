@@ -6,7 +6,7 @@ export default function AuthLayout() {
   const { isLoggedIn } = useAppSelector((state: RootState) => state.auth);
 
   if (isLoggedIn) {
-    return <Redirect href="/(dashboard)/messages" />;
+    return <Redirect href="/(dashboard)/Messages" />;
   }
 
   return <Stack screenOptions={{ headerShown: false }} />;

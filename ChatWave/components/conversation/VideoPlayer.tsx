@@ -1,36 +1,18 @@
 import { Colors, Fonts } from "@/constants/Color";
+import { useVideoPlayer } from "@/hooks/components/useVideoPlayer";
+import { VideoPlayerProps } from "@/types";
 import { ResizeMode, Video } from "expo-av";
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
-
-interface VideoPlayerProps {
-  videoUrl: string;
-  isSender: boolean;
-}
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = React.memo(({ videoUrl, isSender }) => {
   const videoRef = useRef<Video>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-
-  const handleLoadStart = () => {
-    setIsLoading(true);
-    setHasError(false);
-  };
-
-  const handleLoad = () => {
-    setIsLoading(false);
-  };
-
-  const handleError = () => {
-    setIsLoading(false);
-    setHasError(true);
-  };
+  const { isLoading, hasError, handleLoadStart, handleLoad, handleError } = useVideoPlayer();
 
   return (
     <View style={isSender ? styles.videoContainerSender : styles.videoContainerReceiver}>

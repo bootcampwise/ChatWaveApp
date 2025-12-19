@@ -69,11 +69,7 @@ export default function RootLayout() {
           }} />
           <StatusBar style="auto" />
           {isReady && (
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(auth)" />
-              <Stack.Screen name="(dashboard)" />
-            </Stack>
+            <Stack screenOptions={{ headerShown: false }} />
           )}
         </KeyboardProvider>
       </Provider>

@@ -11,8 +11,6 @@ const initialState: ContactState = {
   isLoading: false
 }
 
-
-
 const toSerializableContact = (docData: DocumentData, uid: string): ContactUser => {
   const normalizeTimestamp = (value: unknown) => {
     if (value instanceof Timestamp) return value.toDate().toISOString();

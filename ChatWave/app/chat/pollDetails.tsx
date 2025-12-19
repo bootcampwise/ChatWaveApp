@@ -1,26 +1,21 @@
 import { Colors, Fonts } from "@/constants/Color";
-import { usePollDetails } from "@/hooks/screens/usePollDetails";
+import { usePollDetails, usePollOptionItem } from "@/hooks/screens/usePollDetails";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import React from "react";
 import {
-    ActivityIndicator,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import Animated, {
-    Easing,
-    useAnimatedStyle,
-    useSharedValue,
-    withTiming,
-} from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { PollOption } from "@/types";
+import { PollOptionItemProps } from "@/types";
 
 const PollOptionItem = ({
   optionKey,
@@ -29,30 +24,11 @@ const PollOptionItem = ({
   isSelected,
   onPress,
   voteInProgress,
-}: {
-  optionKey: string;
-  option: PollOption;
-  totalVotes: number;
-  isSelected: boolean;
-  onPress: () => void;
-  voteInProgress: boolean;
-}) => {
-  const voteCount = Array.isArray(option.votes) ? option.votes.length : 0;
-  const percentage =
-    totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
-
-  const widthValue = useSharedValue(0);
-
-  useEffect(() => {
-    widthValue.value = withTiming(percentage, {
-      duration: 500,
-      easing: Easing.out(Easing.quad),
-    });
-  }, [percentage]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    width: `${widthValue.value}%`,
-  }));
+}: PollOptionItemProps) => {
+  const { voteCount, percentage, animatedStyle } = usePollOptionItem(
+    option,
+    totalVotes
+  );
 
   return (
     <TouchableOpacity
@@ -163,7 +139,7 @@ export default function PollDetailsPage() {
           {optionKeys.map((key: string) => {
             const option = pollData.options[key];
             if (!option) return null;
-            
+
             const isSelected = votedOptionKey === key;
 
             return (

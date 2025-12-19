@@ -4,39 +4,19 @@ import OrSeperator from "@/components/ui/OrSeparator";
 import UiButton from "@/components/ui/UIButton";
 import SocialButtons from "@/components/welcome/SocialButtons";
 import { Colors, Fonts } from "@/constants/Color";
-import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { doLogin } from "@/store/slices/authSlice";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, useRouter } from "expo-router";
-import { useForm } from 'react-hook-form';
+import { useLogin } from "@/hooks/screens/useLogin";
+import { Link } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { z } from 'zod';
-
-const loginSchema = z.object({
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(6, "Password must contain at least 6 characters"),
-});
-type loginFromValues = z.infer<typeof loginSchema>;
 
 export default function Login() {
-  const { control, handleSubmit } = useForm<loginFromValues>({
-    resolver: zodResolver(loginSchema),
-    mode: "onChange",
-  });
-  const { isLoading, errorMessage } = useAppSelector((state) => state.auth);
-  const dispatch = useAppDispatch();
-  const router = useRouter();
-
-
-  const onSubmit = async (loginData: loginFromValues) => {
-    const result = await dispatch(doLogin(loginData)).unwrap();
-    if (doLogin.fulfilled.match(result)) {
-      router.replace("/(dashboard)/contacts");
-    } else if (doLogin.rejected.match(result)) {
-    }
-  };
-
+  const {
+    control,
+    handleSubmit,
+    isLoading,
+    errorMessage,
+    onSubmit,
+  } = useLogin();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -49,6 +29,7 @@ export default function Login() {
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
+        {/* Inline Header */}
         <View style={styles.headerContainer}>
           <View style={styles.headerTitleRow}>
             <View>
@@ -61,6 +42,7 @@ export default function Login() {
             Get chatting with friends and family today by signing up for our chat app!
           </Text>
         </View>
+
         <SocialButtons iconTheme="light" />
 
         <View style={styles.separatorContainer}>
@@ -96,7 +78,7 @@ export default function Login() {
             )}
           </View>
 
-          <Link href='/fogotPassword' asChild>
+          <Link href='/(auth)/ForgotPassword' asChild>
             <Text style={styles.forgotPassword}>
               Forgot password?
             </Text>
@@ -130,7 +112,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontFamily: Fonts.heading,
+    fontFamily: Fonts.heading, // bold heading
     fontSize: 20,
     fontWeight: 'bold',
     color: Colors.text,

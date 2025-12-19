@@ -31,7 +31,7 @@ export const useRegister = () => {
     const result = await dispatch(doRegister(registerData));
 
     if (doRegister.fulfilled.match(result)) {
-      router.replace("/settings");
+      router.replace("/(dashboard)/Messages");
     }
   };
 

@@ -20,7 +20,7 @@ export default function PollMessage({
 
     const handlePress = () => {
         router.push({
-            pathname: "/chat/pollDetails",
+            pathname: "/chat/PollDetails",
             params: { conversationId, pollId, question }
         });
     };

@@ -131,7 +131,7 @@ async function handleNotificationNavigation(data: any) {
             const otherUserData = otherUserDoc.exists() ? otherUserDoc.data() : {};
 
             router.push({
-              pathname: "/chat/conversation",
+              pathname: "/chat/Conversation",
               params: {
                 conversationId,
                 type: "direct",
@@ -143,7 +143,7 @@ async function handleNotificationNavigation(data: any) {
           }
         } else {
           router.push({
-            pathname: "/chat/conversation",
+            pathname: "/chat/Conversation",
             params: {
               conversationId,
               type: "group",

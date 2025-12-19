@@ -1,6 +1,4 @@
-// Centralized shared types
 
-// ==================== USER TYPES ====================
 export interface User {
   uid: string;
   userName: string;
@@ -39,7 +37,7 @@ export interface FirebaseUserProfile {
   createdAt?: unknown;
 }
 
-// ==================== AUTH TYPES ====================
+
 export interface LoginData {
   email: string;
   password: string;
@@ -65,7 +63,7 @@ export interface AuthState {
   errorMessage: string | null;
 }
 
-// ==================== FORM TYPES ====================
+
 export interface AccountSettingsFormValues {
   userName: string;
   phoneNumber: string;
@@ -83,7 +81,6 @@ export interface ForgotPasswordFormValues {
   email: string;
 }
 
-// ==================== CONVERSATION TYPES ====================
 export type ConversationType = "direct" | "group";
 
 export type TypingUser = {
@@ -115,8 +112,6 @@ export interface ChatsState {
   loading: boolean;
   error: string | null;
 }
-
-// ==================== MESSAGE TYPES ====================
 export type ContactData = {
   name: string;
   phoneNumbers: string[];
@@ -153,7 +148,6 @@ export interface MessageState {
   typingUsers: TypingUser[];
 }
 
-// ==================== POLL TYPES ====================
 export type PollOption = {
   text: string;
   votes: string[];
@@ -168,7 +162,15 @@ export type PollData = {
   optionOrder?: string[];
 };
 
-// ==================== CONTACT TYPES ====================
+export type PollMessageData = {
+  options: Record<string, { text: string; votes: string[] }>;
+  optionOrder?: string[];
+  totalVotes: number;
+  maxSelections?: number;
+};
+
+export type PollDataMap = Record<string, PollMessageData>;
+
 export interface ContactUser {
   uid: string;
   userName: string;
@@ -184,7 +186,7 @@ export interface ContactState {
   isLoading: boolean;
 }
 
-// ==================== MEDIA TYPES ====================
+
 export interface MediaItem {
   id: string;
   url: string;
@@ -200,7 +202,7 @@ export interface MediaResult {
   mimeType?: string;
 }
 
-// ==================== COMPONENT PROP TYPES ====================
+
 export interface OtherUserProfileData {
   userId: string;
   userName: string;
@@ -260,11 +262,67 @@ export interface ShareContentModalProps {
   otherUserId?: string;
 }
 
+
+export interface PollOptionItemProps {
+  optionKey: string;
+  option: PollOption;
+  totalVotes: number;
+  isSelected: boolean;
+  onPress: () => void;
+  voteInProgress: boolean;
+}
+
+export interface PollMessageProps {
+  question: string;
+  pollData: PollMessageData | null | undefined;
+  isSender: boolean;
+  conversationId: string;
+  pollId: string;
+  currentUserId: string | undefined;
+}
+
+export interface TextMessageProps {
+  text?: string;
+  attachmentUrl?: string | null;
+  attachmentType?: string | null;
+  attachmentName?: string | null;
+  isSender: boolean;
+  downloadingDocId: string | null;
+  messageId: string;
+  onDocumentDownload: (url: string, name: string | undefined, id: string) => void;
+}
+
+export interface ContactMessageProps {
+  contactData: ContactData;
+}
+
+export interface LocationMessageProps {
+  locationData: LocationData;
+  isSender: boolean;
+}
+
+export interface VideoPlayerProps {
+  videoUrl: string;
+  isSender: boolean;
+}
+
+export interface MessageItemProps {
+  message: Message;
+  isMine: boolean;
+  type: "direct" | "group";
+  otherUserData: OtherUserProfileData | null;
+  displayName: string;
+  pollDataMap: PollDataMap;
+  currentUserId: string | undefined;
+  conversationId: string;
+  downloadingDocId: string | null;
+  onDocumentDownload: (url: string, name: string | undefined, id: string) => void;
+}
+
 export interface SearchContactScreenProps {
   onClose: () => void;
 }
 
-// ==================== HELP TYPES ====================
 export interface HelpSection {
   id: string;
   title: string;
@@ -277,15 +335,12 @@ export interface HelpItem {
   answer: string;
 }
 
-// ==================== SETTINGS TYPES ====================
 export interface MenuItem {
   image: number;
   title: string;
   subtitle?: string;
   route: string | null;
 }
-
-// ==================== MESSAGES TYPES ====================
 export interface StatusItem {
   id: string;
   name: string;
