@@ -1,7 +1,5 @@
-// app/(dashboard)/contacts.tsx
 import SearchContactsScreen from "@/components/SearchContactScreen";
 import InitialAvatar from "@/components/ui/InitialAvatar";
-import LoadingScreen from "@/components/ui/LoadingScreen";
 import { Colors, Fonts } from "@/constants/Color";
 import { useContacts } from "@/hooks/screens/useContacts";
 import React from "react";
@@ -17,28 +15,23 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Contacts() {
   const {
-    list,
     isLoading,
     showSearch,
     setShowSearch,
     sections,
-    handleUserPress,
+    handleContactPress,
+    handleSearchPress,
+    isNavigating,
   } = useContacts();
 
   if (showSearch) {
     return <SearchContactsScreen onClose={() => setShowSearch(false)} />;
   }
 
-  // Show loading screen if loading and list is empty
-  if (isLoading && list.length === 0) {
-    return <LoadingScreen />;
-  }
-
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* Black Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => setShowSearch(true)}>
+        <TouchableOpacity onPress={handleSearchPress}>
           <View style={styles.iconCircle}>
             <Image source={require("../../assets/images/search.png")} style={styles.headerIcon} />
           </View>
@@ -51,7 +44,6 @@ export default function Contacts() {
         </View>
       </View>
 
-      {/* White Card - Full Height */}
       <View style={styles.whiteCard}>
         <Text style={styles.myContactLabel}>My Contact</Text>
 
@@ -63,9 +55,10 @@ export default function Contacts() {
 
             return (
               <TouchableOpacity
-                onPress={() => handleUserPress(item)}
+                onPress={() => handleContactPress(item)}
                 activeOpacity={0.7}
                 style={styles.userRow}
+                disabled={isNavigating}
               >
                 {hasPhoto ? (
                   <Image
@@ -195,7 +188,7 @@ const styles = StyleSheet.create({
     lineHeight: 12,
     color: Colors.textMuted,
     marginTop: 5,
-    height:20,
+    height: 20,
     fontFamily: Fonts.body,
   },
 });

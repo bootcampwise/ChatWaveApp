@@ -1,7 +1,7 @@
 import { useAppDispatch } from "@/hooks/redux";
 import { sendPoll } from "@/store/slices/messagesSlice";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert } from "react-native";
 
 export const useCreatePoll = () => {
@@ -11,6 +11,10 @@ export const useCreatePoll = () => {
 
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", ""]);
+
+
+  const isCreatingRef = useRef<boolean>(false);
+  const [isCreating, setIsCreating] = useState(false);
 
   const addOption = () => {
     if (options.length < 10) {
@@ -31,6 +35,11 @@ export const useCreatePoll = () => {
   };
 
   const handleCreate = async () => {
+
+    if (isCreatingRef.current || isCreating) {
+      return;
+    }
+
     const validOptions = options.filter((opt) => opt.trim() !== "");
 
     if (!question.trim()) {
@@ -48,6 +57,10 @@ export const useCreatePoll = () => {
       return;
     }
 
+
+    isCreatingRef.current = true;
+    setIsCreating(true);
+
     try {
       await dispatch(
         sendPoll({
@@ -57,10 +70,13 @@ export const useCreatePoll = () => {
         })
       ).unwrap();
 
-      // Navigate back to conversation
+
       router.back();
     } catch (error) {
       Alert.alert("Error", "Failed to create poll. Please try again.");
+
+      isCreatingRef.current = false;
+      setIsCreating(false);
     }
   };
 
@@ -72,6 +88,7 @@ export const useCreatePoll = () => {
     updateOption,
     removeOption,
     handleCreate,
+    isCreating,
   };
 };
 

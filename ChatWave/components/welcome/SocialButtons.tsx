@@ -1,13 +1,11 @@
-import { useRouter } from "expo-router";
-import { Alert, Image, StyleSheet, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-// Google login imports
 import { auth, db } from "@/firebase/firebase";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { useRouter } from "expo-router";
 import { GoogleAuthProvider, signInWithCredential, UserCredential } from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { Alert, Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-// facebook login imports
 import { FacebookAuthProvider } from 'firebase/auth';
 import { AccessToken, LoginManager } from 'react-native-fbsdk-next';
 
@@ -16,7 +14,6 @@ type Props = {
 };
 
 const SocialButtons = ({ iconTheme }: Props) => {
-  // show the icon based on the theme
   const appleIcon = iconTheme === "light"
     ? require("../../assets/images/black.png")
     : require("../../assets/images/apple.png");
@@ -43,12 +40,10 @@ const SocialButtons = ({ iconTheme }: Props) => {
     );
   };
 
-  // GOOGLE AUTH
   const googleLogin = async () => {
     try {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
 
-      // Force account selection
       await GoogleSignin.signOut();
 
       const userInfo = await GoogleSignin.signIn();
@@ -61,12 +56,12 @@ const SocialButtons = ({ iconTheme }: Props) => {
 
       Alert.alert('Success', `Welcome ${result.user.displayName}!`);
       router.push('/settings');
-    } catch (error: any) {
-      Alert.alert('Google Login Failed', error.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "Google login failed";
+      Alert.alert('Google Login Failed', errorMessage);
     }
   };
 
-  // Facebook Login
   const facebookLogin = async () => {
     try {
       const result = await LoginManager.logInWithPermissions(['public_profile', 'email']);
@@ -84,14 +79,14 @@ const SocialButtons = ({ iconTheme }: Props) => {
 
       Alert.alert('Success ', `Welcome ${userCredential.user.displayName}!`);
       router.push('/settings');
-    } catch (error: any) {
-      Alert.alert('Facebook Login Failed', error.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "Facebook login failed";
+      Alert.alert('Facebook Login Failed', errorMessage);
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* FACEBOOK */}
       <TouchableOpacity style={styles.button} onPress={facebookLogin} >
         <View style={styles.outerCircle}>
           <View style={styles.facebookInnerCircle}>
@@ -100,7 +95,6 @@ const SocialButtons = ({ iconTheme }: Props) => {
         </View>
       </TouchableOpacity>
 
-      {/* GOOGLE  */}
       <TouchableOpacity
         style={styles.button}
         onPress={googleLogin}
@@ -114,7 +108,6 @@ const SocialButtons = ({ iconTheme }: Props) => {
         </View>
       </TouchableOpacity>
 
-      {/* APPLE */}
       <TouchableOpacity style={styles.button} onPress={() => Alert.alert("Apple login coming soon")}>
         <View style={styles.outerCircle}>
           <Image source={appleIcon} style={styles.appleIcon} resizeMode="contain" />
@@ -134,9 +127,10 @@ const styles = StyleSheet.create({
     width: "100%",
     gap: 20,
   },
-  button: { 
+  button: {
     width: 48,
-    height: 48 },
+    height: 48
+  },
   outerCircle: {
     width: 48,
     height: 48,
@@ -155,15 +149,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   facebookIcon: {
-     width: 10,
+    width: 10,
     height: 19
-   },
-  appleIcon: { 
+  },
+  appleIcon: {
     width: 20.22,
-    height: 24 
+    height: 24
   },
   googleIcon: {
-     width: 23,
-    height: 23 
+    width: 23,
+    height: 23
   },
 });

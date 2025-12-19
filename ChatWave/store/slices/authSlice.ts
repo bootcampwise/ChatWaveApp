@@ -8,29 +8,32 @@ import {
   signInWithEmailAndPassword,
   signOut
 } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { Timestamp, doc, getDoc, setDoc } from "firebase/firestore";
 
-const toIso = (value: any): any => {
-  if (!value) return value;
+type FirestoreTimestamp = Timestamp | { seconds: number; nanoseconds?: number } | string | null | undefined;
+
+export const toIso = (value: FirestoreTimestamp): string | null | undefined => {
+  if (!value) return value as null | undefined;
   if (typeof value === "string") return value;
-  if (value?.toDate) return value.toDate().toISOString();
-  if (typeof value?.seconds === "number") {
+  if (value instanceof Timestamp || (value && typeof value === "object" && "toDate" in value)) {
+    return (value as Timestamp).toDate().toISOString();
+  }
+  if (typeof value === "object" && "seconds" in value && typeof value.seconds === "number") {
     const ms = value.seconds * 1000 + (value.nanoseconds ? value.nanoseconds / 1e6 : 0);
     return new Date(ms).toISOString();
   }
-  return value;
+  return value as unknown as string;
 };
 
-const normalizeUser = (data: any): User => {
-  if (!data) return data;
+const normalizeUser = (data: Record<string, unknown> | null): User | null => {
+  if (!data) return null;
   return {
     ...data,
-    createdAt: toIso((data as any).createdAt),
-    updatedAt: toIso((data as any).updatedAt),
-  } as User;
+    createdAt: toIso(data.createdAt as FirestoreTimestamp),
+    updatedAt: toIso(data.updatedAt as FirestoreTimestamp),
+  } as unknown as User;
 };
 
-// Initial State
 const initialState: AuthState = {
   isLoading: false,
   isError: false,
@@ -39,7 +42,6 @@ const initialState: AuthState = {
   errorMessage: null,
 };
 
-// Thunks
 export const doRegister = createAsyncThunk(
   "auth/register",
   async (userData: RegisterData, { rejectWithValue }) => {
@@ -56,7 +58,6 @@ export const doRegister = createAsyncThunk(
       );
       const firebaseUser = userCredential.user;
 
-      // Save user profile to Firestore
       const userProfile = {
         uid: firebaseUser.uid,
         userName: userData.userName,
@@ -66,7 +67,7 @@ export const doRegister = createAsyncThunk(
       };
 
       await setDoc(doc(db, "users", firebaseUser.uid), userProfile);
-      return userProfile; // This goes to Redux state
+      return normalizeUser(userProfile);
     } catch (error) {
       return rejectWithValue(error instanceof Error ? error.message : "Failed to register")
     }
@@ -85,7 +86,6 @@ export const doLogin = createAsyncThunk(
       );
       const firebaseUser = userCredential.user;
 
-      // Fetch full profile from Firestore
       const docRef = doc(db, "users", firebaseUser.uid);
       const docSnap = await getDoc(docRef);
       if (!docSnap.exists()) {
@@ -105,12 +105,9 @@ export const doLogout = createAsyncThunk(
   "auth/logout",
   async (_, { rejectWithValue }) => {
     try {
-      // Remove push token from Firestore before signing out
-      // This prevents notifications from being sent to the old user's device
       try {
         await removeTokenFromFirestore();
       } catch (tokenError) {
-        // Continue with logout even if token removal fails
       }
 
       const auth = getAuth();
@@ -135,31 +132,26 @@ export const updateProfile = createAsyncThunk(
         throw new Error("Unauthorized");
       }
 
-      // Update Firestore
       const userRef = doc(db, "users", userId);
       await setDoc(userRef, profileData, { merge: true });
 
-      // Fetch updated user data
       const userDoc = await getDoc(userRef);
       if (!userDoc.exists()) {
         throw new Error("User not found after update");
       }
 
-      const updatedUser = userDoc.data() as User;
-      return normalizeUser(updatedUser);
+      return normalizeUser(userDoc.data());
     } catch (error) {
       return rejectWithValue(error instanceof Error ? error.message : "Failed to update profile");
     }
   }
 );
 
-// Slice
 const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
     clearError: (state) => {
-      
       state.isError = false;
       state.errorMessage = null;
     },
@@ -170,7 +162,6 @@ const authSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // Register
     builder.addCase(doRegister.pending, (state) => {
       state.isLoading = true;
       state.isError = false;
@@ -179,7 +170,7 @@ const authSlice = createSlice({
     builder.addCase(doRegister.fulfilled, (state, action) => {
       state.isLoading = false;
       state.isLoggedIn = true;
-      state.user = normalizeUser(action.payload);
+      state.user = action.payload;
     });
     builder.addCase(doRegister.rejected, (state, action) => {
       state.isLoading = false;
@@ -187,15 +178,14 @@ const authSlice = createSlice({
       state.errorMessage = action.payload as string;
     });
 
-    // Login
     builder.addCase(doLogin.pending, (state) => {
       state.isLoading = true;
       state.isError = false;
     });
-    builder.addCase(doLogin.fulfilled, (state, action ) => {
+    builder.addCase(doLogin.fulfilled, (state, action) => {
       state.isLoading = false;
       state.isLoggedIn = true;
-      state.user = normalizeUser(action.payload);
+      state.user = action.payload;
     });
     builder.addCase(doLogin.rejected, (state, action) => {
       state.isLoading = false;
@@ -203,14 +193,12 @@ const authSlice = createSlice({
       state.errorMessage = action.payload as string;
     });
 
-    // Logout
     builder.addCase(doLogout.fulfilled, (state) => {
       state.isLoggedIn = false;
       state.user = null;
       state.isLoading = false;
     });
 
-    // Update Profile
     builder.addCase(updateProfile.pending, (state) => {
       state.isLoading = true;
       state.isError = false;
@@ -218,7 +206,7 @@ const authSlice = createSlice({
     });
     builder.addCase(updateProfile.fulfilled, (state, action) => {
       state.isLoading = false;
-      state.user = normalizeUser(action.payload);
+      state.user = action.payload;
       state.isError = false;
       state.errorMessage = null;
     });

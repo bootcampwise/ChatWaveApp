@@ -12,9 +12,9 @@ export default function Home() {
   return (
     <LinearGradient
       colors={["#43116A", "#000000"]}
-      start={{ x: 2, y: 0.1 }}     // Starts at Top Right
-      end={{ x: 0, y: 1.1 }}     // Ends towards Bottom Left (not full left)
-      locations={[0, 0.6]}       // Purple at start, Black takes over
+      start={{ x: 2, y: 0.1 }}
+      end={{ x: 0, y: 1.1 }}
+      locations={[0, 0.6]}
       style={styles.gradient}
     >
       <SafeAreaView style={styles.container}>

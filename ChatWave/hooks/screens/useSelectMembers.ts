@@ -15,27 +15,28 @@ export const useSelectMembers = () => {
   const [searchText, setSearchText] = useState("");
   const [showSearch, setShowSearch] = useState(false);
 
-  // Always start with empty selection when opening this screen
+
   useEffect(() => {
     setSelectedIds([]);
   }, []);
 
-  // Fetch contacts if not already loaded
+
   useEffect(() => {
     if (list.length === 0) {
       dispatch(fetchContacts());
     }
   }, [dispatch, list.length]);
 
-  // Filter contacts by search text
+
   const filteredList = useMemo(() => {
-    if (!searchText) return list;
+    const trimmedSearch = searchText.trim();
+    if (!trimmedSearch) return list;
     return list.filter((user) =>
-      user.userName.toLowerCase().includes(searchText.toLowerCase())
+      user.userName.toLowerCase().includes(trimmedSearch.toLowerCase())
     );
   }, [list, searchText]);
 
-  // Group contacts A-Z for section list
+
   const sections = useMemo(() => {
     const groups: Record<string, ContactUser[]> = {};
     filteredList.forEach((user) => {
@@ -51,7 +52,7 @@ export const useSelectMembers = () => {
       }));
   }, [filteredList]);
 
-  // Toggle member selection
+
   const toggleSelect = (userId: string) => {
     setSelectedIds((prev) =>
       prev.includes(userId)
@@ -60,7 +61,7 @@ export const useSelectMembers = () => {
     );
   };
 
-  // Return selected members to Create Group screen
+
   const handleDone = () => {
     const selectedMembers = list.filter((u) => selectedIds.includes(u.uid));
     router.push({

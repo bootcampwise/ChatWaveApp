@@ -2,11 +2,11 @@ import { Colors, Fonts } from "@/constants/Color";
 import { useRouter } from "expo-router";
 import React from "react";
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 interface PollData {
@@ -182,7 +182,7 @@ export const PollMessage: React.FC<PollMessageProps> = ({
       <TouchableOpacity
         onPress={() => {
           router.push({
-            pathname: "/chat/poll-details",
+            pathname: "/chat/pollDetails",
             params: {
               conversationId,
               pollId,

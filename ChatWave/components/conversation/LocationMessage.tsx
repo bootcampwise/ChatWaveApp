@@ -17,7 +17,7 @@ export const LocationMessage: React.FC<LocationMessageProps> = ({
     if (latitude && longitude) {
       const url = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
       Linking.openURL(url).catch(() => {
-        // Failed to open maps
+
       });
     }
   };

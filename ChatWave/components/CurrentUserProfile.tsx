@@ -5,10 +5,7 @@ import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import InitialAvatar from "./ui/InitialAvatar";
 
-/**
- * Reusable component for displaying the current user's profile
- * Automatically fetches user data from Redux store
- */
+
 export default function CurrentUserProfile({
   size = "medium",
   showName = true,

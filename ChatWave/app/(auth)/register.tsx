@@ -1,4 +1,3 @@
-// app/(auth)/register.tsx
 import BackButton from "@/components/ui/BackButton";
 import LabeledInput from "@/components/ui/LabeledInput";
 import UiButton from "@/components/ui/UIButton";
@@ -23,7 +22,6 @@ export default function Register() {
   return (
     <SafeAreaView style={styles.container}>
       <BackButton />
-
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -31,7 +29,7 @@ export default function Register() {
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
-        {/* Inline Header */}
+
         <View style={styles.headerContainer}>
           <View style={styles.headerTitleRow}>
             <Text style={styles.headerTitle}>Sign up with </Text>
@@ -91,7 +89,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.heading,
     fontSize: 20,
     color: Colors.text,
-    fontWeight:"bold",
+    fontWeight: "bold",
     textAlign: "center",
     lineHeight: 32,
   },

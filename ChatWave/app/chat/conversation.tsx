@@ -4,7 +4,7 @@ import ShareContentModal from "@/components/ShareContentModal";
 import TypingDots from "@/components/ui/TypingDots";
 import { Colors, Fonts } from "@/constants/Color";
 import { useConversation } from "@/hooks/screens/useConversation";
-import { Message, OtherUserProfileData } from "@/types";
+import { Message } from "@/types";
 import { useRouter } from "expo-router";
 import React, { useCallback } from "react";
 import {
@@ -27,7 +27,7 @@ import {
 export default function Conversation() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  
+
   const {
     conversationId,
     type,
@@ -38,6 +38,7 @@ export default function Conversation() {
     groupPhoto,
     memberIds,
     currentUserId,
+    otherUserOnline,
     messages,
     typingUsers,
     text,
@@ -61,53 +62,32 @@ export default function Conversation() {
     handleSend,
     handleRemoveAttachment,
     handleInputBlur,
+    handleCameraPress,
+    getMessageData,
+    handleCopyText,
   } = useConversation();
 
-  const renderMessage = useCallback(({ item }: { item: Message }) => {
-    const isMine = item.senderId === currentUserId;
-    const conversationType = (type === "group" ? "group" : "direct") as "direct" | "group";
+  const renderMessage = useCallback(
+    ({ item }: { item: Message }) => {
+      const { isMine, conversationType, otherUserData, displayName } = getMessageData(item);
 
-    // For group chats, get sender info from userProfiles
-    const senderProfile =
-      conversationType === "group" && !isMine && item.senderId
-        ? userProfiles[item.senderId]
-        : null;
-
-    // Prepare user profile data for components
-    const otherUserData: OtherUserProfileData | null = isMine
-      ? null
-      : conversationType === "group" && senderProfile
-      ? {
-          userId: item.senderId,
-          userName: senderProfile.userName || "Unknown User",
-          photoURL: senderProfile.photoURL,
-        }
-      : {
-          userId: otherUserId || "",
-          userName: otherUserName || "User",
-          photoURL: otherUserPhoto || null,
-        };
-
-    const displayName =
-      conversationType === "group" && senderProfile
-        ? senderProfile.userName
-        : otherUserName;
-
-    return (
-      <MessageItem
-        message={item}
-        isMine={isMine}
-        type={conversationType}
-        otherUserData={otherUserData}
-        displayName={displayName}
-        pollDataMap={pollDataMap}
-        currentUserId={currentUserId}
-        conversationId={conversationId}
-        downloadingDocId={downloadingDocId}
-        onDocumentDownload={handleDocumentDownload}
-      />
-    );
-  }, [currentUserId, type, otherUserId, otherUserName, otherUserPhoto, userProfiles, pollDataMap, conversationId, handleDocumentDownload, downloadingDocId]);
+      return (
+        <MessageItem
+          message={item}
+          isMine={isMine}
+          type={conversationType}
+          otherUserData={otherUserData}
+          displayName={displayName}
+          pollDataMap={pollDataMap}
+          currentUserId={currentUserId}
+          conversationId={conversationId}
+          downloadingDocId={downloadingDocId}
+          onDocumentDownload={handleDocumentDownload}
+        />
+      );
+    },
+    [getMessageData, pollDataMap, currentUserId, conversationId, downloadingDocId, handleDocumentDownload]
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -116,7 +96,6 @@ export default function Conversation() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <View style={styles.flexGrow}>
-          {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity
               onPress={() => router.back()}
@@ -135,7 +114,7 @@ export default function Conversation() {
                 onPress={() => {
                   if (otherUserId) {
                     router.push({
-                      pathname: "/chat/user-profile",
+                      pathname: "/chat/userProfile",
                       params: {
                         userId: otherUserId,
                         userName: otherUserName,
@@ -150,15 +129,19 @@ export default function Conversation() {
                     userId: otherUserId || "",
                     userName: otherUserName,
                     photoURL: otherUserPhoto || null,
+                    isOnline: otherUserOnline,
                   }}
                   size="small"
                   showName={false}
+                  showOnlineDot={true}
                   avatarSize={44}
                   containerStyle={styles.headerAvatarContainer}
                 />
                 <View style={styles.headerInfo}>
                   <Text style={styles.headerName}>{otherUserName}</Text>
-                  <Text style={styles.activeText}>Active now</Text>
+                  <Text style={styles.activeText}>
+                    {otherUserOnline ? "Active now" : "Offline"}
+                  </Text>
                 </View>
               </TouchableOpacity>
             ) : (
@@ -170,8 +153,8 @@ export default function Conversation() {
                         groupPhoto && groupPhoto.trim() !== ""
                           ? groupPhoto
                           : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                              groupName
-                            )}&size=120&background=8B4EFF&color=fff`,
+                            groupName
+                          )}&size=120&background=8B4EFF&color=fff`,
                     }}
                     style={styles.headerAvatarImage}
                   />
@@ -187,7 +170,6 @@ export default function Conversation() {
             )}
           </View>
 
-          {/* Messages List */}
           <FlatList
             data={messages}
             renderItem={renderMessage}
@@ -207,12 +189,11 @@ export default function Conversation() {
                     {type === "direct"
                       ? "typing"
                       : typingUsers.length === 1
-                      ? `${typingUsers[0].userName} is typing`
-                      : typingUsers.length === 2
-                      ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
-                      : `${typingUsers[0].userName}, ${
-                          typingUsers[1].userName
-                        } and ${typingUsers.length - 2} others are typing`}
+                        ? `${typingUsers[0].userName} is typing`
+                        : typingUsers.length === 2
+                          ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
+                          : `${typingUsers[0].userName}, ${typingUsers[1].userName
+                          } and ${typingUsers.length - 2} others are typing`}
                   </Text>
                   <TypingDots />
                 </View>
@@ -221,7 +202,6 @@ export default function Conversation() {
           />
         </View>
 
-        {/* Message Input */}
         <View style={styles.inputContainerWrapper}>
           <View
             style={[
@@ -230,7 +210,6 @@ export default function Conversation() {
               pendingAttachment ? styles.inputContainerWithPreview : null,
             ]}
           >
-            {/* Attachment Preview Area */}
             {pendingAttachment && (
               <View style={styles.previewContainer}>
                 {pendingAttachment.type === "image" ? (
@@ -272,7 +251,6 @@ export default function Conversation() {
             )}
 
             <View style={styles.inputRow}>
-              {/* Attachment icon */}
               <TouchableOpacity
                 style={styles.iconButton}
                 onPress={() => setShowShareModal(true)}
@@ -284,7 +262,6 @@ export default function Conversation() {
                 />
               </TouchableOpacity>
 
-              {/* Input + copy icon inside */}
               <View style={styles.inputWrapper}>
                 <TextInput
                   placeholder={
@@ -300,7 +277,7 @@ export default function Conversation() {
                   onBlur={handleInputBlur}
                   editable={!isUploading}
                 />
-                <TouchableOpacity style={styles.copyButton}>
+                <TouchableOpacity style={styles.copyButton} onPress={handleCopyText}>
                   <Image
                     source={require("../../assets/images/copy.png")}
                     style={styles.copyIcon}
@@ -308,13 +285,16 @@ export default function Conversation() {
                 </TouchableOpacity>
               </View>
 
-              {/* Camera or Send or Loading */}
               {isUploading ? (
                 <View style={styles.sendButton}>
                   <ActivityIndicator size="small" color={Colors.white} />
                 </View>
               ) : text.trim().length === 0 && !pendingAttachment ? (
-                <TouchableOpacity style={styles.iconButton}>
+                <TouchableOpacity
+                  style={styles.iconButton}
+                  onPress={handleCameraPress}
+                  disabled={isUploading}
+                >
                   <Image
                     source={require("../../assets/images/camera.png")}
                     style={styles.inputIcon}
@@ -360,9 +340,6 @@ const styles = StyleSheet.create({
   flexGrow: {
     flex: 1,
   },
-
-
-  // Header Styles
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -410,7 +387,7 @@ const styles = StyleSheet.create({
   headerName: {
     fontFamily: Fonts.title,
     fontSize: 16,
-    fontWeight: "700", // Bold
+    fontWeight: "700",
     color: Colors.text,
     lineHeight: 16,
     marginBottom: 4,
@@ -418,12 +395,10 @@ const styles = StyleSheet.create({
   activeText: {
     fontFamily: Fonts.bodyAlt,
     fontSize: 12,
-    fontWeight: "400", // Book ~400/450
+    fontWeight: "400",
     color: Colors.textMuted,
     lineHeight: 12,
   },
-
-  // Messages List
   messagesList: {
     paddingHorizontal: 24,
     paddingTop: 20,
@@ -432,8 +407,6 @@ const styles = StyleSheet.create({
   messageContainer: {
     marginBottom: 24,
   },
-
-  // Received Message Styles
   otherUserInfo: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -494,8 +467,6 @@ const styles = StyleSheet.create({
     marginLeft: 56,
     textAlign: "left",
   },
-
-  // Sent Message Styles
   myMessageWrapper: {
     alignSelf: "flex-end",
     alignItems: "flex-end",
@@ -518,7 +489,6 @@ const styles = StyleSheet.create({
   headerAvatarContainer: {
     marginRight: 12,
   },
-
   myMessageContent: {
     alignSelf: "flex-end",
     alignItems: "flex-end",
@@ -547,13 +517,9 @@ const styles = StyleSheet.create({
     textAlign: "right",
     alignSelf: "flex-end",
   },
-
-  // Input Container Wrapper (handles safe area)
   inputContainerWrapper: {
-    // height:90,
     paddingBottom: 0,
   },
-  // Input Container
   inputContainer: {
     flexDirection: "row",
     paddingHorizontal: 20,
@@ -565,7 +531,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   inputContainerFocused: {
-    // height: 90,
   },
   iconButton: {
     padding: 8,
@@ -617,8 +582,6 @@ const styles = StyleSheet.create({
     height: 18,
     resizeMode: "contain",
   },
-
-  // Typing Indicator Styles
   typingIndicatorContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -631,8 +594,6 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontStyle: "italic",
   },
-
-  // Attachment Styles
   messageImage: {
     width: 200,
     height: 200,
@@ -687,7 +648,6 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
 
-  // Preview Styles
   inputContainerWithPreview: {
     height: "auto",
     minHeight: 80,
@@ -745,8 +705,6 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 40,
   },
-
-  // Contact Card Styles
   contactCard: {
     backgroundColor: Colors.surface,
     borderRadius: 16,
@@ -814,8 +772,6 @@ const styles = StyleSheet.create({
     fontWeight: "400",
   },
 
-  // RECEIVER LOCATION (LEFT)
-
   locationCardReceiver: {
     backgroundColor: Colors.surface,
     borderRadius: 16,
@@ -826,14 +782,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginVertical: 6,
     marginLeft: 4,
-    // // Busy visual depth
-    // // borderWidth: 1,
-    // borderColor: "rgba(67,17,106,0.15)",
-    // shadowColor: Colors.primary,
-    // shadowOffset: { width: 0, height: 3 },
-    // shadowOpacity: 0.15,
-    // shadowRadius: 6,
-    // elevation: 3,
   },
   locationIconContainerReceiver: {
     width: 54,
@@ -869,9 +817,6 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     opacity: 0.85,
   },
-
-  // SENDER LOCATION (RIGHT)
-
   locationCardSender: {
     backgroundColor: Colors.primary,
     borderRadius: 16,
@@ -913,9 +858,6 @@ const styles = StyleSheet.create({
     color: Colors.white,
     opacity: 0.85,
   },
-
-  // POLL — RECEIVER (LEFT)
-
   pollCardReceiver: {
     backgroundColor: Colors.surface,
     top: 14,
@@ -1021,10 +963,6 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     fontFamily: Fonts.bodyAlt,
   },
-
-  // ======================================
-  // POLL — SENDER (RIGHT)
-  // ======================================
   pollCardSender: {
     backgroundColor: Colors.primary,
     borderRadius: 16,

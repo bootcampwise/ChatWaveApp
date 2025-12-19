@@ -1,4 +1,5 @@
 import { auth, db } from "@/firebase/firebase";
+import { ContactData, LocationData, Message, MessageState, TypingUser } from "@/types";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
   arrayRemove,
@@ -17,12 +18,7 @@ import {
   setDoc,
   writeBatch,
 } from "firebase/firestore";
-
-
 import { v4 as uuidv4 } from 'uuid';
-
-
-import { ContactData, LocationData, Message, MessageState, TypingUser } from "@/types";
 
 const initialState: MessageState = {
   messages: [],
@@ -35,16 +31,16 @@ const initialState: MessageState = {
 let messagesUnsubscribe: (() => void) | null = null;
 let typingUnsubscribe: (() => void) | null = null;
 
-// 
-const safeToISOString = (ts: any): string | null => {
+const safeToISOString = (ts: unknown): string | null => {
   try {
-    return ts?.toDate?.()?.toISOString?.() ?? null;
+    if (ts && typeof ts === "object" && "toDate" in ts && typeof (ts as { toDate: () => Date }).toDate === "function") {
+      return (ts as { toDate: () => Date }).toDate().toISOString();
+    }
+    return null;
   } catch {
     return null;
   }
 };
-
-//  SEND POLL THUNK
 
 export const sendPoll = createAsyncThunk(
   "messages/sendPoll",
@@ -66,48 +62,42 @@ export const sendPoll = createAsyncThunk(
 
       const userId = currentUser.uid;
 
-      // Create poll  /conversations/{id}/polls/{pollId}
       const pollRef = doc(
         collection(db, "conversations", conversationId, "polls")
       );
       const pollId = pollRef.id;
 
-      // Batch write
       const batch = writeBatch(db);
 
-      // Build options object & order array
-      // obejct of the options with unique key
       const optionEntries: Record<
-         string,
+        string,
         { id: string; text: string; votes: string[] }
       > = {};
-      // option should be in the correct order
+
       const optionOrder: string[] = [];
 
       options.forEach((text) => {
-        const optionId = uuidv4(); // unique ID
+        const optionId = uuidv4();
 
         optionEntries[optionId] = {
           id: optionId,
-          text, // text of option
-          votes: [], // initially not vote
+          text,
+          votes: [],
         };
-        // the order of option so in rendering use the correct order no mismatch
+
         optionOrder.push(optionId);
       });
 
-      // ----------  Create Poll Document ----------
       batch.set(pollRef, {
         question,
-        options: optionEntries,  // Object of UUID → option
-        optionOrder,             // for ordering issue
+        options: optionEntries,
+        optionOrder,
         creatorId: userId,
         createdAt: serverTimestamp(),
         totalVotes: 0,
         isActive: true,
       });
 
-      // ----------  Create Poll Message ----------
       const messageRef = doc(
         collection(db, "conversations", conversationId, "messages")
       );
@@ -121,7 +111,6 @@ export const sendPoll = createAsyncThunk(
         readBy: [userId],
       });
 
-      // ----------  Update Chat Previews ----------
       const convoSnap = await getDoc(doc(db, "conversations", conversationId));
       if (!convoSnap.exists()) throw new Error("Conversation not found");
 
@@ -130,7 +119,6 @@ export const sendPoll = createAsyncThunk(
       const members = convoData.members || [];
 
       if (conversationType === "direct") {
-        // Sender preview
         const myPreviewRef = doc(
           db,
           "users",
@@ -149,7 +137,6 @@ export const sendPoll = createAsyncThunk(
           { merge: true }
         );
 
-        // Receiver preview
         const otherUserId = members.find((id: string) => id !== userId);
 
         if (otherUserId) {
@@ -172,8 +159,7 @@ export const sendPoll = createAsyncThunk(
           );
         }
       } else {
-        // GROUP CHAT preview updates
-        members.forEach((memberId : string) => {
+        members.forEach((memberId: string) => {
           const previewRef = doc(
             db,
             "users",
@@ -194,8 +180,6 @@ export const sendPoll = createAsyncThunk(
           );
         });
       }
-
-      // Commit final
       await batch.commit();
 
       return {
@@ -207,14 +191,12 @@ export const sendPoll = createAsyncThunk(
         createdAt: new Date().toISOString(),
         readBy: [userId],
       };
-    } catch (err: any) {
-      console.error("sendPoll error:", err);
-      return rejectWithValue(err.message);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to create poll";
+      return rejectWithValue(errorMessage);
     }
   }
 );
-
-// ==================== VOTE ON POLL ====================
 
 export const voteOnPoll = createAsyncThunk(
   "messages/voteOnPoll",
@@ -226,7 +208,7 @@ export const voteOnPoll = createAsyncThunk(
     }: {
       conversationId: string;
       pollId: string;
-      optionKey: string; // "opt1", "opt2" etc.
+      optionKey: string;
     },
     { rejectWithValue }
   ) => {
@@ -237,7 +219,6 @@ export const voteOnPoll = createAsyncThunk(
       const pollRef = doc(db, "conversations", conversationId, "polls", pollId);
 
       await runTransaction(db, async (transaction) => {
-        // Step 1: Get the poll document
         const pollDoc = await transaction.get(pollRef);
         if (!pollDoc.exists()) {
           throw new Error("Poll not found");
@@ -251,21 +232,27 @@ export const voteOnPoll = createAsyncThunk(
         }
 
         const options = pollData.options;
-        if (!options || !options[optionKey]) {
+        if (!options || typeof options !== "object") {
+          throw new Error("Poll options not found");
+        }
+        if (!options[optionKey] || !options[optionKey].text) {
           throw new Error("Invalid poll option selected");
         }
 
 
+
         let previousOptionKey: string | null = null;
-        Object.keys(options).forEach((key) => {
-          if (options[key].votes && options[key].votes.includes(userId)) {
+        for (const key of Object.keys(options)) {
+          const option = options[key];
+          if (option && Array.isArray(option.votes) && option.votes.includes(userId)) {
             previousOptionKey = key;
+            break;
           }
-        });
+        }
 
 
         const updates: {
-          [key: string]: any;
+          [key: string]: ReturnType<typeof arrayRemove> | ReturnType<typeof arrayUnion> | ReturnType<typeof increment>;
         } = {};
 
         if (previousOptionKey === optionKey) {
@@ -275,25 +262,24 @@ export const voteOnPoll = createAsyncThunk(
         } else if (previousOptionKey) {
 
           updates[`options.${previousOptionKey}.votes`] = arrayRemove(userId);
-          // Add vote to the new option
           updates[`options.${optionKey}.votes`] = arrayUnion(userId);
-          // Note: totalVotes stays the same because we're just moving the vote
+
         } else {
-          // Scenario 3: User is voting for the first time
+
           updates[`options.${optionKey}.votes`] = arrayUnion(userId);
           updates.totalVotes = increment(1);
         }
 
-        // Step 6: Apply all updates atomically (all or nothing)
+
         transaction.update(pollRef, updates);
       });
-    } catch (err: any) {
-      return rejectWithValue(err.message);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to vote on poll";
+      return rejectWithValue(errorMessage);
     }
   }
 );
- 
-// ==================== SEND CONTACT THUNK ====================
+
 
 export const sendContact = createAsyncThunk(
   "messages/sendContact",
@@ -314,7 +300,7 @@ export const sendContact = createAsyncThunk(
       if (!currentUser) throw new Error("Login required");
       const userId = currentUser.uid;
 
-      // Read conversation to determine type and members
+
       const convoRef = doc(db, "conversations", conversationId);
       const convoSnap = await getDoc(convoRef);
       if (!convoSnap.exists()) throw new Error("Conversation not found");
@@ -325,7 +311,7 @@ export const sendContact = createAsyncThunk(
 
       const batch = writeBatch(db);
 
-      // Create message with type: "contact"
+
       const messageRef = doc(
         collection(db, "conversations", conversationId, "messages")
       );
@@ -341,10 +327,10 @@ export const sendContact = createAsyncThunk(
         attachmentName: null,
       });
 
-      // Update chat previews
+
       const previewText = `Contact: ${contactData.name}`;
       if (conversationType === "direct") {
-        // Sender's preview
+
         const myPreviewRef = doc(
           db,
           "users",
@@ -363,7 +349,6 @@ export const sendContact = createAsyncThunk(
           { merge: true }
         );
 
-        // Receiver's preview
         const otherUserId = members.find(
           (memberId: string) => memberId !== userId
         );
@@ -387,7 +372,7 @@ export const sendContact = createAsyncThunk(
           );
         }
       } else {
-        // GROUP CHAT: Update all members
+
         members.forEach((memberId: string) => {
           const previewRef = doc(
             db,
@@ -420,14 +405,12 @@ export const sendContact = createAsyncThunk(
         createdAt: new Date().toISOString(),
         readBy: [userId],
       };
-    } catch (err: any) {
-      console.error("sendContact error:", err);
-      return rejectWithValue(err.message);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to send contact";
+      return rejectWithValue(errorMessage);
     }
   }
 );
-
-// ==================== SEND LOCATION THUNK ====================
 
 export const sendLocation = createAsyncThunk(
   "messages/sendLocation",
@@ -448,7 +431,7 @@ export const sendLocation = createAsyncThunk(
       if (!currentUser) throw new Error("Login required");
       const userId = currentUser.uid;
 
-      // Read conversation to determine type and members
+
       const convoRef = doc(db, "conversations", conversationId);
       const convoSnap = await getDoc(convoRef);
       if (!convoSnap.exists()) throw new Error("Conversation not found");
@@ -459,7 +442,6 @@ export const sendLocation = createAsyncThunk(
 
       const batch = writeBatch(db);
 
-      // Create message with type: "location"
       const messageRef = doc(
         collection(db, "conversations", conversationId, "messages")
       );
@@ -477,9 +459,9 @@ export const sendLocation = createAsyncThunk(
       };
       batch.set(messageRef, messageData);
 
-      // Update chat previews
+
       if (conversationType === "direct") {
-        // Sender's preview
+
         const myPreviewRef = doc(
           db,
           "users",
@@ -498,7 +480,7 @@ export const sendLocation = createAsyncThunk(
           { merge: true }
         );
 
-        // Receiver's preview
+
         const otherUserId = members.find(
           (memberId: string) => memberId !== userId
         );
@@ -522,7 +504,7 @@ export const sendLocation = createAsyncThunk(
           );
         }
       } else {
-        // GROUP CHAT: Update all members
+
         members.forEach((memberId: string) => {
           const previewRef = doc(
             db,
@@ -555,21 +537,21 @@ export const sendLocation = createAsyncThunk(
         createdAt: new Date().toISOString(),
         readBy: [userId],
       };
-    } catch (err: any) {
-      console.error("sendLocation error:", err);
-      return rejectWithValue(err.message);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to send location";
+      return rejectWithValue(errorMessage);
     }
   }
 );
 
-// send message thunk
+
 export const sendMessage = createAsyncThunk(
   "messages/send",
   async (
     {
       conversationId,
       text,
-      receiverId, // Optional: For direct chats 
+      receiverId,
       attachment = null,
       attachmentUrl = null,
       attachmentType = null,
@@ -578,7 +560,7 @@ export const sendMessage = createAsyncThunk(
       conversationId: string;
       text: string;
       receiverId?: string;
-      attachment?: any | null;
+      attachment?: { uri: string; type: "image" | "video" | "document"; name?: string } | null;
       attachmentUrl?: string | null;
       attachmentType?: string | null;
       attachmentName?: string | null;
@@ -590,7 +572,7 @@ export const sendMessage = createAsyncThunk(
       if (!currentUser) throw new Error("Authentication required.");
       const currentUserId = currentUser.uid;
 
-      // 1. Read conversation to determine type and members
+
       const convoRef = doc(db, "conversations", conversationId);
       const convoSnap = await getDoc(convoRef);
 
@@ -604,7 +586,7 @@ export const sendMessage = createAsyncThunk(
 
       const batch = writeBatch(db);
 
-      // 2. Create Message Document (same for both direct and group)
+
       const messageRef = doc(
         collection(db, "conversations", conversationId, "messages")
       );
@@ -615,15 +597,13 @@ export const sendMessage = createAsyncThunk(
         attachmentType: attachmentType || null,
         attachmentName: attachmentName || null,
         createdAt: serverTimestamp(),
-        readBy: [currentUserId], // Sender implicitly reads their own message
+        readBy: [currentUserId],
       };
       batch.set(messageRef, messageData);
 
-      // 3. Update Chat Previews based on conversation type
-      if (conversationType === "direct") {
-        // DIRECT CHAT: Update 2 previews (sender + receiver)
 
-        // Sender's preview (unreadCount = 0)
+      if (conversationType === "direct") {
+
         const myPreviewRef = doc(
           db,
           "users",
@@ -644,7 +624,6 @@ export const sendMessage = createAsyncThunk(
           { merge: true }
         );
 
-        // Receiver's preview (unreadCount += 1)
         if (receiverId) {
           const theirPreviewRef = doc(
             db,
@@ -667,7 +646,7 @@ export const sendMessage = createAsyncThunk(
           );
         }
       } else {
-        // GROUP CHAT: Update N previews (all members)
+
         members.forEach((memberId: string) => {
           const previewRef = doc(
             db,
@@ -682,7 +661,7 @@ export const sendMessage = createAsyncThunk(
               lastMessageText: text,
               lastMessageBy: currentUserId,
               lastMessageTime: serverTimestamp(),
-              // Sender gets 0, everyone else gets +1
+
               unreadCount: memberId === currentUserId ? 0 : increment(1),
             },
             { merge: true }
@@ -690,7 +669,7 @@ export const sendMessage = createAsyncThunk(
         });
       }
 
-      // 4. Commit the atomic batch operation
+
       await batch.commit();
 
       return {
@@ -701,17 +680,14 @@ export const sendMessage = createAsyncThunk(
         createdAt: new Date().toISOString(),
         readBy: [currentUser.uid],
       };
-    } catch (err: any) {
-      console.error("[sendMessage] ERROR", err);
-      return rejectWithValue(err.message ?? "sendMessage failed");
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "sendMessage failed";
+      return rejectWithValue(errorMessage);
     }
   }
 );
 
-/**
- * Establishes a real-time listener for messages in a given conversation.
- * If the conversation is active (open in the UI), it triggers the read receipt logic.
- */
+
 export const listenToMessages = createAsyncThunk(
   "messages/listen",
   async (
@@ -722,7 +698,7 @@ export const listenToMessages = createAsyncThunk(
       const currentUser = auth.currentUser;
       if (!currentUser) throw new Error("Authentication required.");
 
-      // Clean up any existing listener before starting a new one
+
       if (messagesUnsubscribe) {
         messagesUnsubscribe();
         messagesUnsubscribe = null;
@@ -734,25 +710,15 @@ export const listenToMessages = createAsyncThunk(
         conversationId,
         "messages"
       );
-      // Query ordered by creation time to ensure messages appear chronologically
-      const q = query(messagesRef, orderBy("createdAt", "desc")); // here use the desc and in flatlist use prevent
 
+      const q = query(messagesRef, orderBy("createdAt", "desc"));
       messagesUnsubscribe = onSnapshot(q, (snapshot) => {
         const currentUserId = currentUser.uid;
         const list: Message[] = [];
 
-        // 1. Map Firestore documents to Redux Message type
         snapshot.forEach((docSnap) => {
           const d = docSnap.data() as DocumentData;
 
-          // Debug log for location messages
-          // if (d.type === "location") {
-          //     id: docSnap.id,
-          //     type: d.type,
-          //     locationData: d.locationData,
-          //     text: d.text,
-          //   });
-          // }
 
           const message: Message = {
             id: docSnap.id,
@@ -771,11 +737,9 @@ export const listenToMessages = createAsyncThunk(
           list.push(message);
         });
 
-        // Update local Redux state with latest messages
+
         dispatch(setMessages(list));
 
-       
-        // Check if the current user is actively viewing this conversation
         const state = getState() as { messages: MessageState };
         const activeConversationId = state.messages.activeConversationId;
 
@@ -783,7 +747,7 @@ export const listenToMessages = createAsyncThunk(
           const batch = writeBatch(db);
           let updatesNeeded = false;
 
-          // A. Mark individual messages as read (add current user to readBy array)
+
           snapshot.docs.forEach((docSnap) => {
             const data = docSnap.data();
             const readBy = (data.readBy as string[]) || [];
@@ -794,7 +758,6 @@ export const listenToMessages = createAsyncThunk(
             }
           });
 
-          // B. Reset my chat_preview unreadCount to 0
           const myPreviewRef = doc(
             db,
             "users",
@@ -804,25 +767,21 @@ export const listenToMessages = createAsyncThunk(
           );
           batch.set(myPreviewRef, { unreadCount: 0 }, { merge: true });
 
-          // C. Commit the batch
+
           if (updatesNeeded || list.length > 0) {
             batch
               .commit()
-              .catch((err) => console.error("Read receipt batch failed:", err));
+              .catch(() => { });
           }
         }
       });
-    } catch (err: any) {
-      console.error("[listenToMessages] ERROR:", err);
-      return rejectWithValue(err.message ?? "listen failed");
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "listen failed";
+      return rejectWithValue(errorMessage);
     }
   }
 );
 
-/**
- * Listens to typing status updates for the current conversation.
- * Filters out current user and removes stale entries (> 5 seconds old).
- */
 export const listenToTypingStatus = createAsyncThunk(
   "messages/listenTyping",
   async (
@@ -834,7 +793,7 @@ export const listenToTypingStatus = createAsyncThunk(
       if (!currentUser) throw new Error("Authentication required.");
       const currentUserId = currentUser.uid;
 
-      // Clean up any existing listener
+
       if (typingUnsubscribe) {
         typingUnsubscribe();
         typingUnsubscribe = null;
@@ -855,7 +814,7 @@ export const listenToTypingStatus = createAsyncThunk(
           const data = docSnap.data() as DocumentData;
           const userId = docSnap.id;
 
-          // Skip current user and inactive/stale entries
+
           if (
             userId !== currentUserId &&
             data.isTyping === true &&
@@ -863,7 +822,7 @@ export const listenToTypingStatus = createAsyncThunk(
           ) {
             const lastUpdatedRaw = data.lastUpdated?.toMillis?.() ?? 0;
             const lastUpdated = Number.isFinite(lastUpdatedRaw) ? Number(lastUpdatedRaw) : 0;
-            // Only include entries updated within last 5 seconds
+
             if (now - lastUpdated < 5000) {
               typingUsers.push({
                 userId,
@@ -878,7 +837,6 @@ export const listenToTypingStatus = createAsyncThunk(
       });
     } catch (err: unknown) {
       const error = err as Error;
-      console.error("[listenToTypingStatus] ERROR:", error);
       return rejectWithValue(
         error.message ?? "Failed to listen to typing status"
       );
@@ -886,10 +844,6 @@ export const listenToTypingStatus = createAsyncThunk(
   }
 );
 
-/**
- * Updates the current user's typing status (throttled).
- * Call this when user starts/continues typing.
- */
 export const updateTypingStatus = createAsyncThunk(
   "messages/updateTyping",
   async (
@@ -915,16 +869,11 @@ export const updateTypingStatus = createAsyncThunk(
       });
     } catch (err: unknown) {
       const error = err as Error;
-      console.error("[updateTypingStatus] ERROR:", error);
       return rejectWithValue(error.message ?? "Failed to update typing status");
     }
   }
 );
 
-/**
- * Stops typing status (sets isTyping to false).
- * Call this when user stops typing, sends message, or leaves screen.
- */
 export const stopTyping = createAsyncThunk(
   "messages/stopTyping",
   async (
@@ -943,45 +892,35 @@ export const stopTyping = createAsyncThunk(
         currentUser.uid
       );
 
-      // Delete the document to clean up
       await deleteDoc(typingDocRef);
     } catch (err: unknown) {
       const error = err as Error;
-      console.error("[stopTyping] ERROR:", error);
       return rejectWithValue(error.message ?? "Failed to stop typing");
     }
   }
 );
 
-// -----------------------------
-// SLICE DEFINITION
-// -----------------------------
+
 const messagesSlice = createSlice({
   name: "messages",
   initialState,
   reducers: {
-    // Synchronous update of the messages array (used by the onSnapshot listener)
+
     setMessages: (state, action: PayloadAction<Message[]>) => {
       state.messages = action.payload;
     },
 
-    /** * UI sets this when navigating into a conversation.
-     * Crucial for triggering the 'Mark as Read' logic inside onSnapshot.
-     */
+
     setActiveConversation: (state, action: PayloadAction<string | null>) => {
       state.activeConversationId = action.payload;
     },
 
-    /**
-     * Updates the list of users currently typing in the active conversation.
-     */
+
     setTypingUsers: (state, action: PayloadAction<TypingUser[]>) => {
       state.typingUsers = action.payload;
     },
 
-    /** * Cleanup function run when leaving a conversation view.
-     * Prevents memory leaks and UI glitches.
-     */
+
     clearMessages: (state) => {
       state.messages = [];
       state.activeConversationId = null;
@@ -998,7 +937,7 @@ const messagesSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Handle loading/error states for sendMessage
+
       .addCase(sendMessage.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -1011,7 +950,7 @@ const messagesSlice = createSlice({
         state.error = action.payload as string;
       })
 
-      // Handle loading/error states for listenToMessages
+
       .addCase(listenToMessages.pending, (state) => {
         state.loading = true;
       })
@@ -1025,7 +964,7 @@ const messagesSlice = createSlice({
   },
 });
 
-// Exports
+
 export const {
   setMessages,
   clearMessages,

@@ -9,7 +9,7 @@ export interface User {
   phoneNumber?: string | null;
   address?: string | null;
   bio?: string | null;
-  createdAt?: any;
+  createdAt?: string | Date | unknown;
 }
 
 export interface UserData {
@@ -26,6 +26,17 @@ export interface UserProfile {
   uid: string;
   profilePicture?: string;
   displayName?: string;
+}
+
+export interface FirebaseUserProfile {
+  uid?: string;
+  userName?: string;
+  email?: string;
+  photoURL?: string | null;
+  phoneNumber?: string | null;
+  address?: string | null;
+  bio?: string | null;
+  createdAt?: unknown;
 }
 
 // ==================== AUTH TYPES ====================
@@ -91,10 +102,12 @@ export type ChatPreview = {
   otherUserId?: string;
   otherUserName?: string;
   otherUserPhoto?: string;
+  otherUserOnline?: boolean;
   groupName?: string;
   groupPhoto?: string;
   memberIds?: string[];
   typingUsers?: TypingUser[];
+  isMuted?: boolean;
 };
 
 export interface ChatsState {
@@ -152,6 +165,7 @@ export type PollData = {
   creatorId: string;
   totalVotes: number;
   isActive: boolean;
+  optionOrder?: string[];
 };
 
 // ==================== CONTACT TYPES ====================
@@ -195,6 +209,7 @@ export interface OtherUserProfileData {
   email?: string | null;
   phoneNumber?: string | null;
   address?: string | null;
+  isOnline?: boolean;
 }
 
 export interface OtherUserProfileProps {
@@ -203,7 +218,7 @@ export interface OtherUserProfileProps {
   showName?: boolean;
   showBio?: boolean;
   showOnlineDot?: boolean;
-  containerStyle?: any;
+  containerStyle?: import("react-native").ViewStyle | import("react-native").ViewStyle[];
   onPress?: () => void;
   avatarSize?: number;
   avatarBackgroundColor?: string;
@@ -216,7 +231,7 @@ export interface CurrentUserProfileProps {
   showBio?: boolean;
   showStatus?: boolean;
   statusText?: string;
-  containerStyle?: any;
+  containerStyle?: import("react-native").ViewStyle | import("react-native").ViewStyle[];
   onPress?: () => void;
   showQRCode?: boolean;
   avatarSize?: number;
@@ -225,12 +240,12 @@ export interface CurrentUserProfileProps {
 export interface InitialAvatarProps {
   name?: string | null;
   size?: number;
-  containerStyle?: any;
+  containerStyle?: import("react-native").ViewStyle | import("react-native").ViewStyle[];
 }
 
 export interface ShareOption {
   id: string;
-  icon: any;
+  icon: number | React.ComponentType<{ size?: number; color?: string }>;
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -247,5 +262,46 @@ export interface ShareContentModalProps {
 
 export interface SearchContactScreenProps {
   onClose: () => void;
+}
+
+// ==================== HELP TYPES ====================
+export interface HelpSection {
+  id: string;
+  title: string;
+  items: HelpItem[];
+}
+
+export interface HelpItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+// ==================== SETTINGS TYPES ====================
+export interface MenuItem {
+  image: number;
+  title: string;
+  subtitle?: string;
+  route: string | null;
+}
+
+// ==================== MESSAGES TYPES ====================
+export interface StatusItem {
+  id: string;
+  name: string;
+  image: string;
+  hasStory: boolean;
+}
+
+export interface ChatRowData {
+  unread: number;
+  isMine: boolean;
+  timeDisplay: string;
+  isGroup: boolean;
+  displayName: string;
+  displayPhoto: string | undefined;
+  typingUsers: TypingUser[];
+  isTyping: boolean;
+  userProfileData: OtherUserProfileData | null;
 }
 

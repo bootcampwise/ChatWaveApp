@@ -3,6 +3,7 @@ import { ChatPreview, ChatsState, TypingUser } from "@/types";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
   collection,
+  deleteDoc,
   doc,
   DocumentData,
   getDoc,
@@ -10,6 +11,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  updateDoc,
   writeBatch
 } from "firebase/firestore";
 
@@ -19,27 +21,17 @@ const initialState: ChatsState = {
   error: null,
 };
 
-// Global reference for the inbox listener
 let inboxUnsubscribe: (() => void) | null = null;
 
-// Map to track typing listeners for each conversation
 const typingListeners = new Map<string, () => void>();
 
-// -----------------------------
-// THUNKS
-// -----------------------------
-
-/**
- * Helper to generate a unique, deterministic ID for a 1-on-1 conversation.
- * Ensures that [A, B] generates the same ID as [B, A], crucial for idempotency.
- */
 const getConversationId = (uid1: string, uid2: string): string => {
   return [uid1, uid2].sort().join('_');
 };
 
 
 export const createConversation = createAsyncThunk<
-  string, // Returns the conversation ID
+  string, 
   { targetUserId: string },
   { rejectValue: string }
 >("chats/createConversation", async ({ targetUserId }, { rejectWithValue }) => {
@@ -51,28 +43,24 @@ export const createConversation = createAsyncThunk<
     const conversationId = getConversationId(currentUserId, targetUserId);
     const convoRef = doc(db, "conversations", conversationId);
 
-    // 1. Check if the conversation already exists (Idempotency Check)
     const convoSnap = await getDoc(convoRef);
     if (convoSnap.exists()) {
       return conversationId;
     }
 
-    // 2. If it doesn't exist, create it atomically using a batch
     const batch = writeBatch(db);
     
-    // a. Create the main conversation document
     batch.set(convoRef, {
-      type: 'direct',  // Mark as direct conversation
+      type: 'direct',
       members: [currentUserId, targetUserId],
       createdAt: serverTimestamp(),
       createdBy: currentUserId,
     });
 
-    // b. Chat preview for the current user
     const myPreviewRef = doc(db, "users", currentUserId, "chat_previews", conversationId);
     batch.set(myPreviewRef, {
       conversationId,
-      type: 'direct',  // Mark as direct chat
+      type: 'direct',
       lastMessageText: "Conversation created.",
       lastMessageBy: currentUserId,
       lastMessageTime: serverTimestamp(),
@@ -80,15 +68,14 @@ export const createConversation = createAsyncThunk<
       otherUserId: targetUserId,
     }, { merge: true });
 
-    // c. Chat preview for the target user
     const theirPreviewRef = doc(db, "users", targetUserId, "chat_previews", conversationId);
     batch.set(theirPreviewRef, {
       conversationId,
-      type: 'direct',  // Mark as direct chat
+      type: 'direct',
       lastMessageText: "Conversation created.",
-      lastMessageBy: currentUserId, // They see who started the chat
+      lastMessageBy: currentUserId,
       lastMessageTime: serverTimestamp(),
-      unreadCount: 1, // They have 1 'unread' item (the creation message)
+      unreadCount: 1,
       otherUserId: currentUserId,
     }, { merge: true });
 
@@ -96,23 +83,18 @@ export const createConversation = createAsyncThunk<
 
     return conversationId;
 
-  } catch (err: any) {
-    console.error("[createConversation] ERROR", err);
-    return rejectWithValue(err.message ?? "Failed to create conversation.");
+  } catch (err: unknown) {
+    const errorMessage = err instanceof Error ? err.message : "Failed to create conversation.";
+    return rejectWithValue(errorMessage);
   }
 });
 
-
-/**
- * Creates a new group conversation with multiple members.
- * Each member gets their own chat preview with unread count.
- */
 export const createGroupConversation = createAsyncThunk<
-  string, // Returns the conversation ID
+  string,
   { 
     groupName: string;
-    memberIds: string[];  // Array of user IDs to include
-    groupPhoto?: string;  // Optional group avatar URL
+    memberIds: string[];
+    groupPhoto?: string;
   },
   { rejectValue: string }
 >("chats/createGroup", async ({ groupName, memberIds, groupPhoto }, { rejectWithValue }) => {
@@ -121,18 +103,15 @@ export const createGroupConversation = createAsyncThunk<
     if (!currentUser) throw new Error("Authentication required.");
     const currentUserId = currentUser.uid;
 
-    // Ensure current user is included in members
     const allMembers = memberIds.includes(currentUserId) 
       ? memberIds 
       : [currentUserId, ...memberIds];
 
-    // Generate unique conversation ID for group
     const conversationId = doc(collection(db, "conversations")).id;
     const convoRef = doc(db, "conversations", conversationId);
 
     const batch = writeBatch(db);
     
-    // 1. Create the main conversation document
     batch.set(convoRef, {
       type: 'group',
       members: allMembers,
@@ -140,10 +119,9 @@ export const createGroupConversation = createAsyncThunk<
       groupPhoto: groupPhoto || null,
       createdAt: serverTimestamp(),
       createdBy: currentUserId,
-      admins: [currentUserId],  // Creator is admin
+      admins: [currentUserId],
     });
 
-    // 2. Create chat preview for EACH member
     allMembers.forEach(memberId => {
       const previewRef = doc(db, "users", memberId, "chat_previews", conversationId);
       batch.set(previewRef, {
@@ -155,7 +133,7 @@ export const createGroupConversation = createAsyncThunk<
         lastMessageText: ``,
         lastMessageBy: currentUserId,
         lastMessageTime: serverTimestamp(),
-        unreadCount: memberId === currentUserId ? 0 : 0,  // 0 for creator, 1 for others
+        unreadCount: memberId === currentUserId ? 0 : 0,
       });
     });
 
@@ -163,18 +141,12 @@ export const createGroupConversation = createAsyncThunk<
 
     return conversationId;
 
-  } catch (err: any) {
-    console.error("[createGroupConversation] ERROR", err);
-    return rejectWithValue(err.message ?? "Failed to create group conversation.");
+  } catch (err: unknown) {
+    const errorMessage = err instanceof Error ? err.message : "Failed to create group conversation.";
+    return rejectWithValue(errorMessage);
   }
 });
 
-
-/**
- * Establishes a real-time listener to fetch the user's list of chat previews (inbox).
- * Supports both direct (1-on-1) and group conversations.
- * This list is automatically updated by the 'sendMessage' thunk.
- */
 export const listenToInbox = createAsyncThunk<
   void, 
   void, 
@@ -184,7 +156,6 @@ export const listenToInbox = createAsyncThunk<
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Authentication required.");
 
-    // Clean up any existing listener . as if user close listenr stop (avoid memory leak)
     if (inboxUnsubscribe) {
       inboxUnsubscribe();
       inboxUnsubscribe = null;
@@ -192,17 +163,13 @@ export const listenToInbox = createAsyncThunk<
 
     const inboxRef = collection(db, "users", currentUser.uid, "chat_previews");
     
-    // Sort by last message time descending to show the most recent chat at the top
     const q = query(inboxRef, orderBy("lastMessageTime", "desc"));
 
-    // listening 
     inboxUnsubscribe = onSnapshot(q, async (snapshot) => {
-      // Fetch user data for each preview (supports both direct and group)
       const fetchPromises = snapshot.docs.map(async (docSnap) => {
         const data = docSnap.data();
-        const type = data.type || 'direct';  // Default to 'direct'
+        const type = data.type || 'direct';
         
-        // Common fields for all conversation types
         const basePreview = {
           conversationId: docSnap.id,
           type: type as 'direct' | 'group',
@@ -210,13 +177,14 @@ export const listenToInbox = createAsyncThunk<
           lastMessageBy: data.lastMessageBy || "",
           lastMessageTime: data.lastMessageTime?.toDate().toISOString() || null,
           unreadCount: data.unreadCount || 0,
+          isMuted: data.isMuted || false,
         };
         
-        // DIRECT CHAT: Fetch other user's profile
         if (type === 'direct') {
           const otherUserId = data.otherUserId;
           let otherUserName = "Unknown User";
           let otherUserPhoto: string | undefined = undefined;
+          let otherUserOnline = false;
           
           if (otherUserId) {
             try {
@@ -228,11 +196,18 @@ export const listenToInbox = createAsyncThunk<
                 otherUserName = userData.userName || userData.displayName;
                 const photoURL = userData.photoURL;
                 otherUserPhoto = (photoURL && photoURL.trim() !== '') ? photoURL : undefined;
-                
-              } else {
+              }
+
+              try {
+                const presenceDocRef = doc(db, "presence", otherUserId);
+                const presenceDocSnap = await getDoc(presenceDocRef);
+                if (presenceDocSnap.exists()) {
+                  const presenceData = presenceDocSnap.data();
+                  otherUserOnline = presenceData.isOnline === true;
+                }
+              } catch (presenceError) {
               }
             } catch (error) {
-              console.error(`[listenToInbox] Failed to fetch user ${otherUserId}:`, error);
             }
           }
           
@@ -241,10 +216,9 @@ export const listenToInbox = createAsyncThunk<
             otherUserId,
             otherUserName,
             otherUserPhoto,
+            otherUserOnline,
           } as ChatPreview;
-        } 
-        // GROUP CHAT: Use group data from preview
-        else {
+        } else {
           const groupName = data.groupName || "Unnamed Group";
           const groupPhoto = data.groupPhoto;
           const memberIds = data.memberIds || [];
@@ -258,24 +232,17 @@ export const listenToInbox = createAsyncThunk<
         }
       });
       
-      // Wait for all previews to be processed (parallel execution)
       const previews = await Promise.all(fetchPromises);
 
-      // Update Redux state with the complete inbox list
       dispatch(setPreviews(previews));
     });
 
   } catch (error: unknown) {
     const err = error as Error;
-    console.error("[listenToInbox] ERROR:", err);
     return rejectWithValue(err.message ?? "Failed to listen to inbox.");
   }
 });
 
-/**
- * Listens to typing status for a specific conversation (for chat preview display).
- * Sets up a listener for visible chat previews to show typing indicators.
- */
 export const listenToTypingForPreview = createAsyncThunk<
   void,
   { conversationId: string },
@@ -286,7 +253,6 @@ export const listenToTypingForPreview = createAsyncThunk<
     if (!currentUser) throw new Error("Authentication required.");
     const currentUserId = currentUser.uid;
 
-    // If already listening to this conversation, skip 
     if (typingListeners.has(conversationId)) {
       return;
     }
@@ -301,7 +267,6 @@ export const listenToTypingForPreview = createAsyncThunk<
         const data = docSnap.data() as DocumentData;
         const userId = docSnap.id;
 
-        // Skip current user and inactive entries
         if (
           userId !== currentUserId &&
           data.isTyping === true &&
@@ -309,7 +274,6 @@ export const listenToTypingForPreview = createAsyncThunk<
         ) {
           const lastUpdatedRaw = data.lastUpdated?.toMillis?.() ?? 0;
           const lastUpdated = Number.isFinite(lastUpdatedRaw) ? Number(lastUpdatedRaw) : 0;
-          // Only include entries updated within last 5 seconds
           if (now - lastUpdated < 5000) {
             typingUsers.push({
               userId,
@@ -320,24 +284,17 @@ export const listenToTypingForPreview = createAsyncThunk<
         }
       });
 
-      // Update Redux with typing users for this conversation
       dispatch(updateChatTypingUsers({ conversationId, typingUsers }));
     });
 
-    // Store the unsubscribe function
     typingListeners.set(conversationId, unsubscribe);
 
   } catch (err: unknown) {
     const error = err as Error;
-    console.error("[listenToTypingForPreview] ERROR:", error);
     return rejectWithValue(error.message ?? "Failed to listen to typing for preview.");
   }
 });
 
-/**
- * Stops listening to typing status for a specific conversation.
- * Call this when a chat preview is no longer visible.
- */
 export const stopListeningToTypingForPreview = createAsyncThunk<
   void,
   { conversationId: string },
@@ -351,24 +308,54 @@ export const stopListeningToTypingForPreview = createAsyncThunk<
     }
   } catch (err: unknown) {
     const error = err as Error;
-    console.error("[stopListeningToTypingForPreview] ERROR:", error);
     return rejectWithValue(error.message ?? "Failed to stop listening to typing.");
   }
 });
 
-// -----------------------------
-// SLICE DEFINITION
-// -----------------------------
+export const deleteChatPreview = createAsyncThunk<
+  void,
+  { conversationId: string },
+  { rejectValue: string }
+>("chats/deleteChatPreview", async ({ conversationId }, { rejectWithValue }) => {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Authentication required.");
+
+    const previewRef = doc(db, "users", currentUser.uid, "chat_previews", conversationId);
+    await deleteDoc(previewRef);
+  } catch (err: unknown) {
+    const error = err as Error;
+    return rejectWithValue(error.message ?? "Failed to delete chat.");
+  }
+});
+
+export const toggleChatMute = createAsyncThunk<
+  void,
+  { conversationId: string; isMuted: boolean },
+  { rejectValue: string }
+>("chats/toggleMute", async ({ conversationId, isMuted }, { rejectWithValue }) => {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Authentication required.");
+
+    const previewRef = doc(db, "users", currentUser.uid, "chat_previews", conversationId);
+    await updateDoc(previewRef, {
+      isMuted: isMuted,
+    });
+  } catch (err: unknown) {
+    const error = err as Error;
+    return rejectWithValue(error.message ?? "Failed to toggle mute.");
+  }
+});
+
 const chatsSlice = createSlice({
   name: "chats",
   initialState,
   reducers: {
-    // Reducer used by the onSnapshot listener to update the inbox list
     setPreviews: (state, action: PayloadAction<ChatPreview[]>) => {
       state.previews = action.payload;
       state.error = null;
     },
-    // Updates typing users for a specific chat preview
     updateChatTypingUsers: (
       state,
       action: PayloadAction<{ conversationId: string; typingUsers: TypingUser[] }>
@@ -378,31 +365,27 @@ const chatsSlice = createSlice({
         chat.typingUsers = action.payload.typingUsers;
       }
     },
-    // Cleanup function when leaving the inbox screen
     clearInbox: (state) => {
       state.previews = [];
       if (inboxUnsubscribe) {
         inboxUnsubscribe();
         inboxUnsubscribe = null;
       }
-      // Clean up all typing listeners
       typingListeners.forEach((unsubscribe) => unsubscribe());
       typingListeners.clear();
     }
   },
   extraReducers: (builder) => {
     builder
-      // Handle loading state for creating a direct conversation
+    
       .addCase(createConversation.pending, (state) => { state.loading = true; state.error = null; })
       .addCase(createConversation.fulfilled, (state) => { state.loading = false; })
       .addCase(createConversation.rejected, (state, action) => { state.loading = false; state.error = action.payload as string; })
 
-      // Handle loading state for creating a group conversation
       .addCase(createGroupConversation.pending, (state) => { state.loading = true; state.error = null; })
       .addCase(createGroupConversation.fulfilled, (state) => { state.loading = false; })
       .addCase(createGroupConversation.rejected, (state, action) => { state.loading = false; state.error = action.payload as string; })
 
-      // Handle loading state for listening to the inbox
       .addCase(listenToInbox.pending, (state) => { state.loading = true; state.error = null; })
       .addCase(listenToInbox.fulfilled, (state) => { state.loading = false; })
       .addCase(listenToInbox.rejected, (state, action) => { state.loading = false; state.error = action.payload as string; });

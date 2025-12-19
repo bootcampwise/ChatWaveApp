@@ -1,9 +1,8 @@
 import InitialAvatar from "@/components/ui/InitialAvatar";
 import { Colors, Fonts } from "@/constants/Color";
-import { useAppSelector } from "@/hooks/redux";
+import { useSearchContact } from "@/hooks/screens/useSearchContact";
 import { SearchContactScreenProps } from "@/types";
-import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React from "react";
 import {
   FlatList,
   Image,
@@ -16,58 +15,51 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function SearchContactsScreen({ onClose }: SearchContactScreenProps) {
-  const { list } = useAppSelector((state) => state.contacts);
-  const [searchText, setSearchText] = useState("");
-  const router = useRouter();
-
-  const filteredList = list.filter((user) =>
-    user.userName?.toLowerCase().includes(searchText.toLowerCase())
-  );
-
-  const handleUserPress = (user: any) => {
-    onClose();
-    router.push({
-      pathname: "/chat/user-profile",
-      params: {
-        userId: user.uid,
-        userName: user.userName,
-        userPhoto: user.photoURL || "",
-      },
-    });
-  };
+  const {
+    searchText,
+    setSearchText,
+    filteredList,
+    handleUserPress,
+    isNavigating,
+  } = useSearchContact(onClose);
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Search Bar */}
-      <View style={styles.searchHeader}>
-        <TouchableOpacity onPress={onClose}>
-          <Image
-            source={require("../assets/images/search.png")}
-            style={styles.searchIcon}
+      <View style={styles.searchContainer}>
+        <View style={styles.searchInputWrapper}>
+          <View style={styles.searchIconContainer}>
+            <Image
+              source={require("../assets/images/search.png")}
+              style={styles.searchIcon}
+            />
+          </View>
+          <TextInput
+            placeholder="People"
+            placeholderTextColor="#000E08"
+            style={styles.input}
+            autoFocus
+            value={searchText}
+            onChangeText={setSearchText}
           />
-        </TouchableOpacity>
-        <TextInput
-          placeholder="People"
-          placeholderTextColor={Colors.textMuted}
-          style={styles.input}
-          autoFocus
-          value={searchText}
-          onChangeText={setSearchText}
-        />
-        {searchText.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchText("")}>
-            <Text style={styles.clearText}>×</Text>
-          </TouchableOpacity>
-        )}
+          {searchText.trim().length > 0 && (
+            <TouchableOpacity onPress={() => setSearchText("")} style={styles.clearButton}>
+              <Image
+                source={require("../assets/images/remove.png")}
+                style={styles.clearIcon}
+              />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
-      {/* Label*/}
-      {searchText === "" && <Text style={styles.peopleLabel}>People</Text>}
-
-      {/* Results */}
       <FlatList
         data={filteredList}
         keyExtractor={(item) => item.uid}
+        ListHeaderComponent={
+          searchText.trim() === "" ? (
+            <Text style={styles.peopleLabel}>People</Text>
+          ) : null
+        }
         renderItem={({ item }) => {
           const hasPhoto = item.photoURL && item.photoURL.trim() !== "";
 
@@ -75,6 +67,7 @@ export default function SearchContactsScreen({ onClose }: SearchContactScreenPro
             <TouchableOpacity
               style={styles.resultRow}
               onPress={() => handleUserPress(item)}
+              disabled={isNavigating}
             >
               {hasPhoto ? (
                 <Image
@@ -104,21 +97,59 @@ export default function SearchContactsScreen({ onClose }: SearchContactScreenPro
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.white },
-  searchHeader: {
+  searchContainer: {
+    marginTop: 17,
+    paddingHorizontal: 24,
+ 
+  },
+  searchInputWrapper: {
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "#F3F6F6",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
-  searchIcon: { width: 22, height: 22, marginRight: 12 },
-  input: { flex: 1, fontSize: 17, color: Colors.text },
-  clearText: { fontSize: 28, color: Colors.textMuted, paddingHorizontal: 8 },
+  searchIconContainer: {
+    width: 20,
+    height: 20,
+    marginRight: 12,
+    marginTop: 2,
+    marginLeft: 2,
+    justifyContent: "center",
+    alignItems: "center",
+    
+   
+  },
+  searchIcon: {
+    width: 20,
+    height: 20,
+    tintColor: "#000E08",
+  },
+  input: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 22,
+    letterSpacing: 0,
+    color: "#000E08",
+    fontFamily: Fonts.body,
+    fontWeight: "500",
+    padding: 0,
+  },
+  clearButton: {
+    padding: 4,
+    marginLeft: 8,
+  },
+  clearIcon: {
+    width: 22,
+    height: 22,
+    tintColor: "#000E08",
+  },
   peopleLabel: {
     fontSize: 20,
     fontWeight: "700",
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 20,
     paddingBottom: 10,
     color: Colors.text,
     fontFamily: Fonts.heading,

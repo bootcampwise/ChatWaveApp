@@ -9,7 +9,7 @@ type Props = {
   name: string;
   control: Control<any>;
   placeholder?: string;
-  secureTextEntry?: boolean; // if true, enable eye toggle
+  secureTextEntry?: boolean;
 };
 
 const LabeledInput = ({

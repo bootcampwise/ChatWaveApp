@@ -1,7 +1,7 @@
 import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { createGroupConversation } from "@/store/slices/chatPreviewsSlice";
-import { ContactUser } from "@/types";
+import { ContactUser, FirebaseUserProfile } from "@/types";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
@@ -17,7 +17,7 @@ export const useCreateGroup = () => {
   const [groupDescription, setGroupDescription] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<ContactUser[]>([]);
   const [tags] = useState(["Group work", "Team relationship"]);
-  const [userProfile, setUserProfile] = useState<any>(null);
+  const [userProfile, setUserProfile] = useState<FirebaseUserProfile | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export const useCreateGroup = () => {
           setUserProfile(userDocSnap.data());
         }
       } catch (error) {
-        // Failed to fetch user profile
+
       }
     };
 
@@ -45,7 +45,7 @@ export const useCreateGroup = () => {
         const newMembers = JSON.parse(params.selectedMembers as string);
         setSelectedMembers(newMembers);
       } catch (error) {
-        // Failed to parse selectedMembers
+
       }
     }
 
@@ -56,7 +56,7 @@ export const useCreateGroup = () => {
 
   const handleAddMembers = () => {
     router.push({
-      pathname: "/groups/select-members",
+      pathname: "/groups/selectMembers",
       params: {
         alreadySelected: JSON.stringify(selectedMembers.map((m) => m.uid)),
         groupName: groupDescription,
@@ -82,9 +82,12 @@ export const useCreateGroup = () => {
     setIsCreating(true);
 
     try {
-      const memberIds = selectedMembers.map((m) => m.uid);
+      const memberIds = selectedMembers
+        .map((m) => m.uid)
+        .concat(currentUser?.uid || "")
+        .filter(Boolean);
       const groupName = groupDescription.trim();
-      
+
       const conversationId = await dispatch(
         createGroupConversation({
           groupName,
@@ -93,11 +96,9 @@ export const useCreateGroup = () => {
         })
       ).unwrap();
 
-      // Clear inputs after successful creation
       setGroupDescription("");
       setSelectedMembers([]);
 
-      // Navigate to the new group conversation
       router.push({
         pathname: "/chat/conversation",
         params: {
@@ -105,7 +106,7 @@ export const useCreateGroup = () => {
           type: "group",
           groupName,
           groupPhoto: "",
-          memberIds: memberIds.join(","),
+          memberIds: Array.from(new Set(memberIds)).join(","),
         },
       });
     } catch (error) {

@@ -8,9 +8,10 @@ export default function InitialAvatar({ name, size = 56, containerStyle }: Initi
   const backgroundColor = getAvatarColorForLetter(letter);
   const fontSize = Math.max(16, Math.min(24, size * 0.45));
 
-  // Extract backgroundColor from containerStyle if it exists, but we'll override it
-  const { backgroundColor: _, ...restContainerStyle } = containerStyle || {};
-  
+
+  const flatStyle = StyleSheet.flatten(containerStyle) || {};
+  const { backgroundColor: _, ...restContainerStyle } = flatStyle;
+
   const dynamicStyles = {
     width: size,
     height: size,
@@ -21,7 +22,7 @@ export default function InitialAvatar({ name, size = 56, containerStyle }: Initi
   const dynamicTextStyles = {
     fontSize,
   };
-  
+
   return (
     <View
       style={[

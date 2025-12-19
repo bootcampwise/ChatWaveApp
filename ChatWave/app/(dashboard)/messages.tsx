@@ -1,12 +1,12 @@
 import CurrentUserProfile from "@/components/CurrentUserProfile";
 import OtherUserProfile from "@/components/OtherUserProfile";
+import SearchContactsScreen from "@/components/SearchContactScreen";
 import InitialAvatar from "@/components/ui/InitialAvatar";
 import TypingDots from "@/components/ui/TypingDots";
 import { Colors, Fonts } from "@/constants/Color";
 import { useMessages } from "@/hooks/screens/useMessages";
-import { OtherUserProfileData } from "@/types";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -17,58 +17,34 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
+import { Swipeable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// MOCK STATUS (Kept for UI structure)
-const mockStatuses = [
-  { id: "1", name: "My status", image: "https://randomuser.me/api/portraits/men/32.jpg", hasStory: true },
-  { id: "2", name: "Adil", image: "https://randomuser.me/api/portraits/men/45.jpg", hasStory: true },
-  { id: "3", name: "Marina", image: "https://randomuser.me/api/portraits/women/44.jpg", hasStory: true },
-  { id: "4", name: "Dean", image: "https://randomuser.me/api/portraits/men/62.jpg", hasStory: false },
-  { id: "5", name: "Max", image: "https://randomuser.me/api/portraits/men/86.jpg", hasStory: true },
-];
-
-// Helper function to format the timestamp (e.g., "2 min ago" or "Yesterday")
-const formatTime = (isoString: string | null): string => {
-  if (!isoString) return "";
-  try {
-    const date = new Date(isoString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) {
-      return "Just now";
-    } else if (diffMins < 60) {
-      return `${diffMins} min ago`;
-    } else if (diffHours < 24) {
-      return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-    } else if (diffDays === 1) {
-      return "Yesterday";
-    } else if (diffDays < 7) {
-      return `${diffDays} days ago`;
-    } else {
-      return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-    }
-  } catch {
-    return "";
-  }
-};
-
-// Beautiful Skeleton Loader Component
 export default function Messages() {
   const router = useRouter();
   const {
     previews,
     loading,
-    currentUser,
     currentUserId,
-    handleOpenChat,
+    mockStatuses,
+    getChatRowData,
+    handleChatPress,
+    handleCreateGroup,
+    getTypingIndicatorText,
+    isOpening,
+    handleDeleteChat,
+    handleToggleMute,
+    swipeableRefs,
+    swipedRowId,
+    handleSwipeOpen,
+    handleSwipeClose,
   } = useMessages();
-  const [isOpening, setIsOpening] = React.useState(false);
-  const openDebounceRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  const [showSearch, setShowSearch] = useState(false);
+
+  if (showSearch) {
+    return <SearchContactsScreen onClose={() => setShowSearch(false)} />;
+  }
 
   if (loading && previews.length === 0) {
     return (
@@ -83,20 +59,20 @@ export default function Messages() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* BLACK SECTION (Header + Status) */}
       <View style={styles.blackSection}>
-        {/* HEADER */}
         <View style={styles.headerContainer}>
-          <TouchableOpacity style={styles.searchButton}>
+          <TouchableOpacity style={styles.searchButton} onPress={() => setShowSearch(true)}>
             <Image source={require("../../assets/images/search.png")} style={styles.searchIcon} />
           </TouchableOpacity>
           <Text style={styles.title}>Home</Text>
-          <View style={styles.profilePicContainer}>
+          <TouchableOpacity
+            style={styles.profilePicContainer}
+            onPress={() => router.push("/currentUserProfile")}
+          >
             <CurrentUserProfile size="small" showName={false} />
-          </View>
+          </TouchableOpacity>
         </View>
 
-        {/* STATUS BAR */}
         <View style={styles.statusBar}>
           <ScrollView
             horizontal
@@ -116,137 +92,150 @@ export default function Messages() {
             ))}
           </ScrollView>
         </View>
+
       </View>
 
-      {/* CHAT LIST */}
       <View style={styles.chatContainer}>
         {previews.length === 0 ? (
-          // Show loading when no messages are present (initial load)
           loading ? (
             <View style={styles.emptyContainer}>
               <ActivityIndicator size="large" color={Colors.primary} />
               <Text style={styles.emptyText}>Loading messages...</Text>
             </View>
           ) : (
-            // Show empty state only after loading is complete and no messages
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No messages yet</Text>
-            <Text style={styles.emptySub}>Start a conversation!</Text>
-          </View>
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>No messages yet</Text>
+              <Text style={styles.emptySub}>Start a conversation!</Text>
+            </View>
           )
         ) : (
           <FlatList
             data={previews}
             keyExtractor={(item) => item.conversationId}
             showsVerticalScrollIndicator={false}
+            onScrollBeginDrag={() => {
+              if (swipedRowId) {
+                const swipeable = swipeableRefs.current.get(swipedRowId);
+                if (swipeable) {
+                  swipeable.close();
+                }
+                handleSwipeClose();
+              }
+            }}
             renderItem={({ item }) => {
-              const unread = item.unreadCount;
-              const isMine = item.lastMessageBy === currentUserId;
-              const timeDisplay = formatTime(item.lastMessageTime);
+              const chatData = getChatRowData(item);
+              const isMuted = item.isMuted || false;
 
-              // Determine display name and photo based on chat type
-              const isGroup = item.type === 'group';
-              const displayName = isGroup ? item.groupName : (item.otherUserName || item.otherUserId);
-              const displayPhoto = isGroup ? item.groupPhoto : item.otherUserPhoto;
-
-              // Check if anyone is typing
-              const typingUsers = item.typingUsers || [];
-              const isTyping = typingUsers.length > 0;
-
-              // Prepare user data for OtherUserProfile component
-              const userProfileData: OtherUserProfileData | null = isGroup
-                ? null // Groups don't have a single user profile
-                : {
-                  userId: item.otherUserId || "",
-                  userName: item.otherUserName || displayName || "",
-                  photoURL: displayPhoto || null,
-                };
+              const renderRightActions = () => {
+                return (
+                  <View style={styles.swipeActionsContainer}>
+                    <TouchableOpacity
+                      style={styles.swipeActionButton}
+                      onPress={() => handleToggleMute(item.conversationId, isMuted)}
+                    >
+                      <View style={[styles.swipeActionCircle, styles.muteButton]}>
+                        <Image
+                          source={require("../../assets/images/Notification.png")}
+                          style={styles.swipeActionIcon}
+                        />
+                      </View>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.swipeActionButton}
+                      onPress={() => handleDeleteChat(item.conversationId)}
+                    >
+                      <View style={[styles.swipeActionCircle, styles.deleteButton]}>
+                        <Image
+                          source={require("../../assets/images/remove.png")}
+                          style={styles.swipeActionIcon}
+                        />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                );
+              };
 
               return (
-                <TouchableOpacity
-                  style={styles.chatRow}
-                  onPress={() => {
-                    if (isOpening || openDebounceRef.current) return;
-                    setIsOpening(true);
-                    openDebounceRef.current = setTimeout(() => {
-                      openDebounceRef.current = null;
-                    }, 600);
-
-                    Promise.resolve(handleOpenChat(item)).finally(() => {
-                      setIsOpening(false);
-                    });
+                <Swipeable
+                  ref={(ref) => {
+                    if (ref) {
+                      swipeableRefs.current.set(item.conversationId, ref);
+                    } else {
+                      swipeableRefs.current.delete(item.conversationId);
+                    }
                   }}
-                  disabled={isOpening}
+                  renderRightActions={renderRightActions}
+                  onSwipeableOpen={() => handleSwipeOpen(item.conversationId)}
+                  onSwipeableClose={handleSwipeClose}
+                  rightThreshold={30}
+                  overshootFriction={8}
+                  overshootRight={false}
                 >
-                  {/* AVATAR */}
-                  {isGroup ? (
-                    <View style={styles.avatarWrapper}>
-                      {displayPhoto && displayPhoto.trim() !== "" ? (
-                        <Image
-                          source={{ uri: displayPhoto }}
-                          style={styles.avatar}
-                        />
-                      ) : (
-                        <InitialAvatar name={displayName || ""} size={56} />
-                      )}
-                    </View>
-                  ) : (
-                    <OtherUserProfile
-                      user={userProfileData}
-                      size="medium"
-                      showName={false}
-                      showOnlineDot={false}
-                    />
-                  )}
-
-                  {/* NAME + LAST MESSAGE OR TYPING INDICATOR */}
-                  <View style={styles.chatInfo}>
-                    <Text style={styles.chatName}>{displayName}</Text>
-
-                    {isTyping ? (
-                      <View style={styles.typingRow}>
-                        <Text style={styles.typingIndicatorText}>
-                          {isGroup
-                            ? typingUsers.length === 1
-                              ? `${typingUsers[0].userName} is typing`
-                              : typingUsers.length === 2
-                                ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
-                                : `${typingUsers[0].userName}, ${typingUsers[1].userName} and ${typingUsers.length - 2} others are typing`
-                            : "typing"}
-                        </Text>
-                        <TypingDots />
+                  <TouchableOpacity
+                    style={styles.chatRow}
+                    onPress={() => handleChatPress(item)}
+                    disabled={isOpening}
+                  >
+                    {chatData.isGroup ? (
+                      <View style={styles.avatarWrapper}>
+                        {chatData.displayPhoto && chatData.displayPhoto.trim() !== "" ? (
+                          <Image
+                            source={{ uri: chatData.displayPhoto }}
+                            style={styles.avatar}
+                          />
+                        ) : (
+                          <InitialAvatar name={chatData.displayName} size={56} />
+                        )}
                       </View>
                     ) : (
-                      <Text
-                        style={[styles.lastMsg, unread > 0 && styles.unreadMessageText]}
-                        numberOfLines={1}
-                      >
-                        {isMine && "You: "}
-                        {item.lastMessageText}
-                      </Text>
+                      <OtherUserProfile
+                        user={chatData.userProfileData}
+                        size="medium"
+                        showName={false}
+                        showOnlineDot={true}
+                      />
                     )}
-                  </View>
 
-                  {/* TIME & UNREAD COUNT */}
-                  <View style={styles.timeAndBadge}>
-                    <Text style={styles.timeText}>{timeDisplay}</Text>
-                    {unread > 0 && (
-                      <View style={styles.unreadBadge}>
-                        <Text style={styles.unreadText}>{unread}</Text>
-                      </View>
-                    )}
-                  </View>
-                </TouchableOpacity>
+                    <View style={styles.chatInfo}>
+                      <Text style={styles.chatName}>{chatData.displayName}</Text>
+
+                      {chatData.isTyping ? (
+                        <View style={styles.typingRow}>
+                          <Text style={styles.typingIndicatorText}>
+                            {getTypingIndicatorText(chatData.typingUsers, chatData.isGroup)}
+                          </Text>
+                          <TypingDots />
+                        </View>
+                      ) : (
+                        <Text
+                          style={[styles.lastMsg, chatData.unread > 0 && styles.unreadMessageText]}
+                          numberOfLines={1}
+                        >
+                          {chatData.isMine && "You: "}
+                          {item.lastMessageText}
+                        </Text>
+                      )}
+                    </View>
+
+                    <View style={styles.timeAndBadge}>
+                      <Text style={styles.timeText}>{chatData.timeDisplay}</Text>
+                      {chatData.unread > 0 && (
+                        <View style={styles.unreadBadge}>
+                          <Text style={styles.unreadText}>{chatData.unread}</Text>
+                        </View>
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                </Swipeable>
               );
             }}
           />
         )}
       </View>
 
-      {/* Floating Action Button for Creating Group */}
       <TouchableOpacity
         style={styles.fab}
-        onPress={() => router.push('/groups/create')}
+        onPress={handleCreateGroup}
         activeOpacity={0.8}
       >
         <Text style={styles.fabIcon}>+</Text>
@@ -256,13 +245,15 @@ export default function Messages() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.black },
+  container: {
+    flex: 1,
+    backgroundColor: Colors.black
+  },
   loaderContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: Colors.black,
-    paddingHorizontal: 24,
   },
   loaderText: {
     marginTop: 12,
@@ -271,12 +262,11 @@ const styles = StyleSheet.create({
     color: Colors.white,
   },
 
-  // Increased top padding so header items have more margin from top
+
   blackSection: {
     height: 257,
     backgroundColor: Colors.black,
     paddingTop: 30,
-    paddingHorizontal: 24,
 
   },
 
@@ -327,14 +317,14 @@ const styles = StyleSheet.create({
     borderRadius: 22,
   },
 
+
   statusBar: {
-    width: 359,
     height: 92,
     marginTop: 40
-
   },
   statusScrollContent: {
-    paddingHorizontal: 8,
+    paddingLeft: 24,
+    paddingRight: 8,
     paddingVertical: 6,
     alignItems: "flex-start",
   },
@@ -353,7 +343,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 6,
   },
-  // Ring sits behind the avatar and is slightly larger than the image
+
   purpleRing: {
     position: "absolute",
     top: -6,
@@ -397,7 +387,7 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 18, color: Colors.textMuted, fontWeight: "600", marginTop: 12, fontFamily: Fonts.heading },
   emptySub: { fontSize: 14, color: Colors.textMuted, marginTop: 8, fontFamily: Fonts.body },
 
-  // Skeleton Loader Styles
+
   skeletonContainer: {
     flex: 1,
     paddingTop: 8,
@@ -454,9 +444,9 @@ const styles = StyleSheet.create({
   chatInfo: { flex: 1, marginLeft: 16 },
   chatName: { fontSize: 18, lineHeight: 22, fontFamily: Fonts.body, fontWeight: "500", color: Colors.text },
   lastMsg: { fontSize: 14, color: "#666", marginTop: 4 },
-  unreadMessageText: { fontWeight: "bold", color: "#000" }, // Highlight unread messages
+  unreadMessageText: { fontWeight: "bold", color: "#000" },
 
-  // Typing Indicator
+
   typingRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -483,7 +473,7 @@ const styles = StyleSheet.create({
   },
   unreadText: { color: "#fff", fontSize: 11, fontWeight: "bold" },
 
-  // Floating Action Button
+
   fab: {
     position: "absolute",
     bottom: 20,
@@ -504,5 +494,36 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 28,
     fontWeight: "600",
+  },
+
+  swipeActionsContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingRight: 20,
+    gap: 12,
+    width: 145,
+  },
+  swipeActionButton: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  swipeActionCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  muteButton: {
+    backgroundColor: "#000000",
+  },
+  deleteButton: {
+    backgroundColor: "#E91E63",
+  },
+  swipeActionIcon: {
+    width: 24,
+    height: 24,
+    tintColor: Colors.white,
   },
 });

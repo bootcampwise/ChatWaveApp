@@ -25,7 +25,7 @@ export default function ContactPicker() {
   } = useContactPicker();
 
   const renderContact = ({ item }: { item: Contacts.Contact }) => {
-    const name = item.name ;
+    const name = item.name;
     const phone = item.phoneNumbers?.[0]?.number || "";
     const email = item.emails?.[0]?.email || "";
 
@@ -57,7 +57,6 @@ export default function ContactPicker() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => router.back()}

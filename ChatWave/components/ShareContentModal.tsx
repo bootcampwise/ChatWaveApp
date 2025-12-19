@@ -56,7 +56,6 @@ export default function ShareContentModal({
         onClose();
       }
     } catch (error) {
-      console.error("Camera error:", error);
       Alert.alert("Error", "Failed to take photo.");
     }
   };
@@ -69,7 +68,6 @@ export default function ShareContentModal({
         onClose();
       }
     } catch (error) {
-      console.error("Media picker error:", error);
       Alert.alert("Error", "Failed to pick media.");
     }
   };
@@ -82,7 +80,6 @@ export default function ShareContentModal({
         onClose();
       }
     } catch (error) {
-      console.error("Document picker error:", error);
       Alert.alert("Error", "Failed to pick document.");
     }
   };
@@ -108,7 +105,7 @@ export default function ShareContentModal({
           longitude: location.coords.longitude,
         };
 
-        // Send location immediately
+
         await dispatch(
           sendLocation({
             conversationId,
@@ -118,14 +115,13 @@ export default function ShareContentModal({
         ).unwrap();
       }
     } catch (error) {
-      console.error("Failed to send location:", error);
       Alert.alert("Error", "Failed to share location. Please try again.");
     }
   };
 
   const handlePoll = () => {
     onClose();
-    router.push(`/chat/create-poll?conversationId=${conversationId}`);
+    router.push(`/chat/createPoll?conversationId=${conversationId}`);
   };
 
   const shareOptions: ShareOption[] = [
@@ -185,7 +181,7 @@ export default function ShareContentModal({
           style={styles.modalContainer}
           onPress={(e) => e.stopPropagation()}
         >
-          {/* Header */}
+
           <View style={styles.header}>
             <TouchableOpacity
               onPress={onClose}
@@ -203,7 +199,7 @@ export default function ShareContentModal({
             <View style={styles.placeholder} />
           </View>
 
-          {/* Options List */}
+
           <View style={styles.optionsList}>
             {shareOptions.map((option) => (
               <TouchableOpacity
@@ -213,7 +209,7 @@ export default function ShareContentModal({
                 activeOpacity={0.7}
               >
                 <View style={styles.iconContainer}>
-                  <Image source={option.icon} style={styles.optionIcon} />
+                  <Image source={option.icon as any} style={styles.optionIcon} />
                 </View>
                 <View style={styles.optionTextContainer}>
                   <Text style={styles.optionTitle}>{option.title}</Text>
@@ -240,16 +236,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    height: 572, // Fixed height as requested
-    paddingVertical: 24, // Vertical padding 24
-    paddingBottom: 40, // Bottom padding 40
+    height: 572,
+    paddingVertical: 24,
+    paddingBottom: 40,
     paddingHorizontal: 24,
-    width: "100%", // Full width
+    width: "100%",
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between", // Spread items to center title
+    justifyContent: "space-between",
     marginBottom: 32,
   },
   closeButton: {
@@ -311,11 +307,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "bold",
     color: "#000E08",
-    lineHeight: 14,
-    // marginBottom: 4,
+
   },
   optionSubtitle: {
-    // fontFamily: "Cairo_600SemiBold",
     fontSize: 12,
     fontWeight: "400",
     color: "#797C7B",

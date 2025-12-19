@@ -2,72 +2,76 @@ import { db } from "@/firebase/firebase";
 import { ContactState, ContactUser } from "@/types";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { getAuth } from "firebase/auth";
-import { Timestamp, collection, getDocs, limit, orderBy, query } from "firebase/firestore";
+import { DocumentData, Timestamp, collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 
-const initialState: ContactState ={
-    list: [],
-    filteredList:[],
-    searchQuery:"",
-    isLoading:false
+const initialState: ContactState = {
+  list: [],
+  filteredList: [],
+  searchQuery: "",
+  isLoading: false
 }
 
 
-// thunk
-const toSerializableContact = (docData: any, uid: string): ContactUser => {
-  const normalizeTimestamp = (value: any) => {
+
+const toSerializableContact = (docData: DocumentData, uid: string): ContactUser => {
+  const normalizeTimestamp = (value: unknown) => {
     if (value instanceof Timestamp) return value.toDate().toISOString();
-    if (value?.toDate) return value.toDate().toISOString();
+    if (value && typeof value === "object" && "toDate" in value && typeof (value as { toDate: () => Date }).toDate === "function") {
+      return (value as { toDate: () => Date }).toDate().toISOString();
+    }
     return value ?? null;
   };
 
   return {
-    ...docData,
     uid,
-    createdAt: normalizeTimestamp(docData.createdAt),
-    updatedAt: normalizeTimestamp(docData.updatedAt),
-  } as ContactUser;
+    userName: (docData.userName as string) || "",
+    email: (docData.email as string) || "",
+    photoURL: (docData.photoURL as string | null) || null,
+    bio: (docData.bio as string | undefined) || undefined,
+  };
 };
 
-export const fetchContacts = createAsyncThunk("contact/fetch", async (_ ,{rejectWithValue}) => {
-    try {          
+export const fetchContacts = createAsyncThunk("contact/fetch", async (_, { rejectWithValue }) => {
+  try {
     const snapshot = await getDocs(
       query(collection(db, "users"), limit(100), orderBy("userName"))
     );
     const currentUid = getAuth().currentUser?.uid;
 
     const users: ContactUser[] = snapshot.docs
-    .map(doc => toSerializableContact(doc.data(), doc.id))
-    .filter(user => user.uid !== currentUid); // apne aap ko hatao
+      .map(doc => toSerializableContact(doc.data(), doc.id))
+      .filter(user => user.uid !== currentUid);
     return users;
-    } catch (error) {
-        return rejectWithValue(error instanceof Error ? error.message :
-            "Error in the fetchCurrent User"
-        )
-    }
+  } catch (error) {
+    return rejectWithValue(error instanceof Error ? error.message :
+      "Error in the fetchCurrent User"
+    )
+  }
 });
 
 const contactSlice = createSlice({
-    name:'contacts',
-    initialState,
-    reducers:{
-        // for searching the user 
-         searchQuery: (state , action)=>{
-            state.searchQuery = action.payload;
-            // agar kuch nhi search kia to sb jo list m pre h wohi filterd list me
-            if(action.payload === ""){
-                state.filteredList = state.list
-            }else{
-                // filter those based on the nmae
-                state.filteredList = state.list.filter(user =>
-                   user.userName.toLowerCase().includes(action.payload.toLowerCase())
-                )
-        }
+  name: 'contacts',
+  initialState,
+  reducers: {
+
+    searchQuery: (state, action) => {
+      state.searchQuery = action.payload;
+      const trimmedSearch = action.payload.trim();
+
+      if (trimmedSearch === "") {
+        state.filteredList = state.list
+      } else {
+
+        state.filteredList = state.list.filter(user =>
+          user.userName.toLowerCase().includes(trimmedSearch.toLowerCase())
+        )
+      }
     },
 
-    },
-    extraReducers:(builder)=>{
-        builder
-        .addCase(fetchContacts.pending, (state) => {
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchContacts.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(fetchContacts.fulfilled, (state, action) => {
@@ -79,9 +83,9 @@ const contactSlice = createSlice({
         state.isLoading = false;
       });
 
-    }
+  }
 })
 
 
-export const {searchQuery} = contactSlice.actions;
+export const { searchQuery } = contactSlice.actions;
 export default contactSlice.reducer

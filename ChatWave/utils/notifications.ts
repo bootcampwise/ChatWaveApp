@@ -1,47 +1,42 @@
+import { auth, db } from "@/firebase/firebase";
 import * as Device from "expo-device";
 import * as Notification from "expo-notifications";
-import { Alert, Platform } from "react-native";
-//  save token 
-import { auth, db } from "@/firebase/firebase";
 import { router } from "expo-router";
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { Alert, Platform } from "react-native";
 
+export async function registerForPushNotificationsAsync() {
+  let token;
+  if (Device.isDevice) {
+    const { status: existingStatus, canAskAgain } = await Notification.getPermissionsAsync();
+    let finalStatus = existingStatus;
 
-export async function registerForPushNotificationsAsync(){
-    let token;
-    if(Device.isDevice){
-      const {status: existingStatus, canAskAgain} = await Notification.getPermissionsAsync();
-      let finalStatus = existingStatus;
-
-      // Always request permission if not granted
-      if(finalStatus !== "granted"){
-        try {
-          const {status} = await Notification.requestPermissionsAsync();
-          finalStatus = status;
-        } catch (error) {
-          console.error(`[Notifications] Error requesting permission:`, error);
-        }
-        
-        if (finalStatus !== "granted") {
-          // Permission was denied - show alert
-          if (finalStatus === "denied" && !canAskAgain) {
-            Alert.alert(
-              'Notification Permission Required',
-              'Please enable notifications in your device settings to receive messages.',
-              [
-                { text: 'OK', style: 'default' }
-              ]
-            );
-          } else {
-            Alert.alert(
-              'Permission required', 
-              'Enable notifications to receive updates.'
-            );
-          }
-          return null;
-        }
+    if (finalStatus !== "granted") {
+      try {
+        const { status } = await Notification.requestPermissionsAsync();
+        finalStatus = status;
+      } catch (error) {
       }
-      
+
+      if (finalStatus !== "granted") {
+        if (finalStatus === "denied" && !canAskAgain) {
+          Alert.alert(
+            'Notification Permission Required',
+            'Please enable notifications in your device settings to receive messages.',
+            [
+              { text: 'OK', style: 'default' }
+            ]
+          );
+        } else {
+          Alert.alert(
+            'Permission required',
+            'Enable notifications to receive updates.'
+          );
+        }
+        return null;
+      }
+    }
+
     if (finalStatus !== 'granted') {
       return null;
     }
@@ -49,41 +44,33 @@ export async function registerForPushNotificationsAsync(){
     try {
       token = (await Notification.getExpoPushTokenAsync()).data;
     } catch (error: any) {
-      // Handle FCM initialization error gracefully
-      // This error occurs when FCM credentials aren't set up, but Expo Push still works
       if (error?.message?.includes('FirebaseApp') || error?.message?.includes('FCM')) {
-        // Try to get token again after a short delay
         try {
           await new Promise(resolve => setTimeout(resolve, 1000));
           token = (await Notification.getExpoPushTokenAsync()).data;
         } catch (retryError) {
-          console.error("Failed to get push token:", retryError);
           return null;
         }
       } else {
-        console.error("Error getting push token:", error);
         return null;
       }
     }
 
-    if(Platform.OS === "android"){
+    if (Platform.OS === "android") {
       try {
-        await Notification.setNotificationChannelAsync("default",{
-          name : "default",
-          importance:Notification.AndroidImportance.MAX,
+        await Notification.setNotificationChannelAsync("default", {
+          name: "default",
+          importance: Notification.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250],
           lightColor: '#FF231F7C',
         })
       } catch (error) {
-        console.error("Error setting notification channel:", error);
       }
     }
     return token;
-    }
-    return null;
+  }
+  return null;
 }
-
-
 
 export async function saveTokenToFirestore(token: string) {
   const user = auth.currentUser;
@@ -95,17 +82,12 @@ export async function saveTokenToFirestore(token: string) {
     await setDoc(
       doc(db, 'users', user.uid),
       { expoPushToken: token },
-      { merge: true } // merge so we don't overwrite other user data
+      { merge: true }
     );
   } catch (error) {
-    console.error("❌ [Notifications] Error saving push token:", error);
   }
 }
 
-/**
- * Remove expo push token from Firestore when user logs out
- * This prevents notifications from being sent to the old user's device
- */
 export async function removeTokenFromFirestore() {
   const user = auth.currentUser;
   if (!user) {
@@ -116,45 +98,38 @@ export async function removeTokenFromFirestore() {
     await setDoc(
       doc(db, 'users', user.uid),
       { expoPushToken: null },
-      { merge: true } // merge so we don't overwrite other user data
+      { merge: true }
     );
   } catch (error) {
-    console.error("❌ [Notifications] Error removing push token:", error);
   }
 }
 
-// Helper function to handle notification navigation
 async function handleNotificationNavigation(data: any) {
-  // Check if user is authenticated
   if (!auth.currentUser) {
     return;
   }
 
-  // Navigate to conversation if conversationId is present
   if (data?.conversationId) {
     const conversationId = data.conversationId as string;
-    
+
     try {
-      // Fetch conversation details from Firestore
       const conversationDocRef = doc(db, "conversations", conversationId);
       const conversationDoc = await getDoc(conversationDocRef);
-      
+
       if (conversationDoc.exists()) {
         const conversationData = conversationDoc.data();
         const conversationType = conversationData.type || "direct";
         const currentUserId = auth.currentUser.uid;
 
         if (conversationType === "direct") {
-          // For direct chat, get the other user's ID
           const members = conversationData.members || [];
           const otherUserId = members.find((id: string) => id !== currentUserId);
-          
+
           if (otherUserId) {
-            // Fetch other user's details
             const otherUserDocRef = doc(db, "users", otherUserId);
             const otherUserDoc = await getDoc(otherUserDocRef);
             const otherUserData = otherUserDoc.exists() ? otherUserDoc.data() : {};
-            
+
             router.push({
               pathname: "/chat/conversation",
               params: {
@@ -167,7 +142,6 @@ async function handleNotificationNavigation(data: any) {
             });
           }
         } else {
-          // For group chat
           router.push({
             pathname: "/chat/conversation",
             params: {
@@ -181,14 +155,11 @@ async function handleNotificationNavigation(data: any) {
         }
       }
     } catch (error) {
-      console.error("Error navigating to conversation:", error);
     }
   }
 }
 
-// Configure notification behavior
 export function configureNotificationHandlers() {
-  // Handle notifications received while app is in foreground
   Notification.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowAlert: true,
@@ -199,14 +170,11 @@ export function configureNotificationHandlers() {
     }),
   });
 
-  // Handle notification received in foreground
   const foregroundSubscription = Notification.addNotificationReceivedListener(
     (notification) => {
     }
   );
 
-  // Handle notification tap (when user taps on notification)
-  // This works for: foreground, background, and when app opens from closed state
   const responseSubscription = Notification.addNotificationResponseReceivedListener(
     async (response) => {
       const data = response.notification.request.content.data;
@@ -214,23 +182,17 @@ export function configureNotificationHandlers() {
     }
   );
 
-  // Check for initial notification (when app was opened by tapping a notification while closed)
-  // This handles the case when app is completely closed and notification opens it
   Notification.getLastNotificationResponseAsync()
     .then((response) => {
       if (response) {
         const data = response.notification.request.content.data;
-        // Small delay to ensure app is fully initialized
         setTimeout(() => {
           handleNotificationNavigation(data);
         }, 1000);
       }
     })
-    .catch((error) => {
-      console.error("Error getting last notification:", error);
-    });
+    .catch(() => { });
 
-  // Return cleanup function
   return () => {
     foregroundSubscription.remove();
     responseSubscription.remove();

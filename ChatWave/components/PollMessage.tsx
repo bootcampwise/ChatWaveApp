@@ -20,7 +20,7 @@ export default function PollMessage({
 
     const handlePress = () => {
         router.push({
-            pathname: "/chat/poll-details",
+            pathname: "/chat/pollDetails",
             params: { conversationId, pollId, question }
         });
     };
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
         minWidth: 200,
     },
     myPoll: {
-        backgroundColor: "#43116A", // Use brand color for my poll card
+        backgroundColor: "#43116A",
         alignSelf: "flex-end",
     },
     theirPoll: {
@@ -85,14 +85,14 @@ const styles = StyleSheet.create({
     label: {
         fontSize: 14,
         fontWeight: "600",
-        color: "#FFFFFF", // For my poll
+        color: "#FFFFFF",
     },
     question: {
         fontSize: 16,
         fontWeight: "700",
         color: "#FFFFFF",
         marginBottom: 12,
-        fontFamily: "Caros", // Keeping font family if available
+        fontFamily: "Caros",
     },
     textTheir: {
         color: "#000E08",

@@ -1,13 +1,11 @@
 import { Colors, Fonts } from "@/constants/Color";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { OtherUserProfileProps } from "@/types";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import InitialAvatar from "./ui/InitialAvatar";
 
-/**
- * Reusable component for displaying other users' profiles
- * Handles avatar fallback generation and consistent styling
- */
+
 export default function OtherUserProfile({
   user,
   size = "medium",
@@ -37,6 +35,10 @@ export default function OtherUserProfile({
   const userBio = user.bio || "";
   const username = `@${userName.toLowerCase().replace(/\s+/g, "")}`;
 
+  const hookOnlineStatus = useOnlineStatus(user.userId);
+  const onlineStatus = user.isOnline !== undefined ? user.isOnline : hookOnlineStatus;
+  const shouldShowOnlineDot = showOnlineDot && onlineStatus;
+
   const avatarDynamicStyle = {
     width: avatarSizeValue,
     height: avatarSizeValue,
@@ -61,7 +63,9 @@ export default function OtherUserProfile({
         ) : (
           <InitialAvatar name={userName} size={avatarSizeValue} />
         )}
-        {/* online dot removed because online status not available */}
+        {shouldShowOnlineDot && (
+          <View style={[styles.onlineDot, { width: avatarSizeValue * 0.25, height: avatarSizeValue * 0.25, borderRadius: (avatarSizeValue * 0.25) / 2 }]} />
+        )}
       </View>
 
       {showName && (
@@ -107,6 +111,14 @@ const styles = StyleSheet.create({
   },
   avatar: {
     resizeMode: "cover",
+  },
+  onlineDot: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    backgroundColor: "#4CAF50",
+    borderWidth: 2,
+    borderColor: Colors.white,
   },
   textContainer: {
     marginLeft: 16,

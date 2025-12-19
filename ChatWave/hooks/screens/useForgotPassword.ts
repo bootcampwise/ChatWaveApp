@@ -1,10 +1,9 @@
 import { auth } from "@/firebase/firebase";
 import { ForgotPasswordFormValues } from "@/types";
 import { router } from "expo-router";
+import { sendPasswordResetEmail } from "firebase/auth";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Alert } from "react-native";
-import { sendPasswordResetEmail } from "firebase/auth";
 
 export const useForgotPassword = () => {
   const [msg, setMsg] = useState<string>("");
@@ -28,8 +27,9 @@ export const useForgotPassword = () => {
       setTimeout(() => {
         router.replace("/login");
       }, 1200);
-    } catch (err: any) {
-      setMsg(err.message);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to send reset email";
+      setMsg(errorMessage);
     }
   };
 

@@ -1,19 +1,23 @@
 import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
+import { useChatMedia } from "@/hooks/useChatMedia";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import {
-    clearMessages,
-    listenToMessages,
-    listenToTypingStatus,
-    sendMessage,
-    setActiveConversation,
-    stopTyping,
-    updateTypingStatus,
+  clearMessages,
+  listenToMessages,
+  listenToTypingStatus,
+  sendMessage,
+  setActiveConversation,
+  stopTyping,
+  updateTypingStatus,
 } from "@/store/slices/messagesSlice";
+import { Message, OtherUserProfileData } from "@/types";
 import { uploadToCloudinary } from "@/utils/cloudinary";
+import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import { useLocalSearchParams } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Keyboard, Linking } from "react-native";
 
 export const useConversation = () => {
@@ -21,12 +25,12 @@ export const useConversation = () => {
   const conversationId = params.conversationId as string;
   const type = (params.type as string) || "direct";
 
-  // Direct chat params
+
   const otherUserId = params.otherUserId as string;
   const otherUserPhoto = (params.otherUserPhoto as string) || "";
   const otherUserName = params.otherUserName as string;
 
-  // Group chat params
+
   const groupName = params.groupName as string;
   const groupPhoto = (params.groupPhoto as string) || "";
   const memberIds = params.memberIds
@@ -60,7 +64,7 @@ export const useConversation = () => {
     >
   >({});
 
-  // Attachment State
+
   const [pendingAttachment, setPendingAttachment] = useState<{
     uri: string;
     type: "image" | "video" | "document";
@@ -78,8 +82,10 @@ export const useConversation = () => {
   const lastTypingUpdateRef = useRef<number>(0);
 
   const currentUserId = auth.currentUser?.uid;
+  const otherUserOnline = useOnlineStatus(type === "direct" ? otherUserId : undefined);
+  const { takePhoto } = useChatMedia();
 
-  // Initialize conversation listeners
+
   useEffect(() => {
     if (!conversationId) {
       return;
@@ -99,7 +105,7 @@ export const useConversation = () => {
     };
   }, [conversationId, type, otherUserId, dispatch]);
 
-  // Track keyboard visibility
+
   useEffect(() => {
     const showSubscription = Keyboard.addListener("keyboardDidShow", () => {
       setIsKeyboardVisible(true);
@@ -122,7 +128,7 @@ export const useConversation = () => {
     };
   }, [isTyping, conversationId, dispatch]);
 
-  // Fetch current user profile for group chats
+
   useEffect(() => {
     if (type === "group" && currentUserId) {
       const fetchCurrentUserProfile = async () => {
@@ -138,7 +144,7 @@ export const useConversation = () => {
             });
           }
         } catch (error) {
-          // Failed to fetch current user profile
+
         }
       };
 
@@ -146,7 +152,7 @@ export const useConversation = () => {
     }
   }, [type, currentUserId]);
 
-  // Fetch user profiles for group members
+
   useEffect(() => {
     if (type === "group" && memberIds.length > 0) {
       const fetchMemberProfiles = async () => {
@@ -168,7 +174,7 @@ export const useConversation = () => {
               };
             }
           } catch (error) {
-            // Failed to fetch user profile
+
           }
         }
 
@@ -179,13 +185,14 @@ export const useConversation = () => {
     }
   }, [type, memberIds]);
 
-  // Fetch poll data for all poll messages
+
   useEffect(() => {
     if (!conversationId) return;
 
     const pollIds = messages
-      .filter((msg: any) => msg.type === "poll" && msg.pollId)
-      .map((msg: any) => msg.pollId)
+      .filter((msg: Message) => msg.type === "poll" && msg.pollId)
+      .map((msg: Message) => msg.pollId)
+      .filter((id): id is string => Boolean(id))
       .filter(
         (id: string, index: number, self: string[]) =>
           self.indexOf(id) === index
@@ -194,7 +201,6 @@ export const useConversation = () => {
     const unsubscribes: (() => void)[] = [];
 
     pollIds.forEach((pollId: string) => {
-      if (!pollId) return;
 
       const pollRef = doc(db, "conversations", conversationId, "polls", pollId);
       const unsubscribe = onSnapshot(
@@ -214,7 +220,7 @@ export const useConversation = () => {
           }
         },
         (error) => {
-          // Error fetching poll
+
         }
       );
       unsubscribes.push(unsubscribe);
@@ -275,6 +281,21 @@ export const useConversation = () => {
       setPendingAttachment(null);
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleCameraPress = async () => {
+    try {
+      const result = await takePhoto();
+      if (result) {
+        await handleAttachmentSelect({
+          uri: result.uri,
+          type: "image",
+          name: result.name,
+        });
+      }
+    } catch (error) {
+      Alert.alert("Error", "Failed to take photo. Please try again.");
     }
   };
 
@@ -342,9 +363,9 @@ export const useConversation = () => {
       } else {
         throw new Error(`Download failed with status: ${downloadResult.status}`);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       const errorMessage =
-        error?.message || error?.toString() || "Unknown error occurred";
+        error instanceof Error ? error.message : (typeof error === "string" ? error : "Unknown error occurred");
 
       if (
         errorMessage.includes("401") ||
@@ -475,8 +496,54 @@ export const useConversation = () => {
     }
   };
 
+  const handleCopyText = async () => {
+    if (text) {
+      await Clipboard.setStringAsync(text);
+    }
+  };
+
+  const getMessageData = useCallback(
+    (message: Message) => {
+      const isMine = message.senderId === currentUserId;
+      const conversationType = (type === "group" ? "group" : "direct") as "direct" | "group";
+
+      const senderProfile =
+        conversationType === "group" && !isMine && message.senderId
+          ? userProfiles[message.senderId]
+          : null;
+
+      const otherUserData: OtherUserProfileData | null = isMine
+        ? null
+        : conversationType === "group" && senderProfile
+          ? {
+            userId: message.senderId,
+            userName: senderProfile.userName || "Unknown User",
+            photoURL: senderProfile.photoURL,
+          }
+          : {
+            userId: otherUserId || "",
+            userName: otherUserName || "User",
+            photoURL: otherUserPhoto || null,
+          };
+
+      const displayName =
+        conversationType === "group" && senderProfile
+          ? senderProfile.userName
+          : otherUserName;
+
+      return {
+        isMine,
+        conversationType,
+        senderProfile,
+        otherUserData,
+        displayName,
+      };
+    },
+    [currentUserId, type, otherUserId, otherUserName, otherUserPhoto, userProfiles]
+  );
+
   return {
-    // Params
+
     conversationId,
     type,
     otherUserId,
@@ -485,13 +552,14 @@ export const useConversation = () => {
     groupName,
     groupPhoto,
     memberIds,
+    otherUserOnline,
     currentUserId,
 
-    // Redux state
+
     messages,
     typingUsers,
 
-    // Local state
+
     text,
     setText,
     isInputFocused,
@@ -508,13 +576,16 @@ export const useConversation = () => {
     isUploading,
     downloadingDocId,
 
-    // Handlers
+
     handleTextChange,
     handleAttachmentSelect,
     handleDocumentDownload,
     handleSend,
     handleRemoveAttachment,
     handleInputBlur,
+    handleCameraPress,
+    getMessageData,
+    handleCopyText,
   };
 };
 

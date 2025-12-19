@@ -1,4 +1,4 @@
-// components/ui/UiButton.tsx
+
 import { Colors, Fonts } from "@/constants/Color";
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity } from "react-native";
 
@@ -49,21 +49,21 @@ const styles = StyleSheet.create({
   },
 
   active: {
-    backgroundColor: Colors.primary,   
+    backgroundColor: Colors.primary,
   },
 
   disabled: {
-    backgroundColor: Colors.surfaceAlt,  
+    backgroundColor: Colors.surfaceAlt,
   },
 
   text: {
-    color: Colors.white,            
+    color: Colors.white,
     fontSize: 16,
     fontWeight: "600",
     fontFamily: Fonts.heading,
   },
 
   disabledText: {
-    color: Colors.textMuted,             // disabled state → grey text
+    color: Colors.textMuted,
   },
 });

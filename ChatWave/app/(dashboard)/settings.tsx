@@ -2,7 +2,6 @@ import InitialAvatar from "@/components/ui/InitialAvatar";
 import { Colors, Fonts } from "@/constants/Color";
 import { useSettings } from "@/hooks/screens/useSettings";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import React from "react";
 import {
   Image,
@@ -14,51 +13,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const menuItems = [
-  {
-    image: require("../../assets/images/account.png"),
-    title: "Account",
-    subtitle: "Privacy, security, change number",
-    route: "/accountSettings",
-  },
-  {
-    image: require("../../assets/images/Message.png"),
-    title: "Chat",
-    subtitle: "Chat history, theme, wallpapers",
-    route: null,
-  },
-  {
-    image: require("../../assets/images/Notification.png"),
-    title: "Notifications",
-    subtitle: "Messages, groups and others",
-    route: null,
-  },
-  {
-    image: require("../../assets/images/Help.png"),
-    title: "Help",
-    subtitle: "Help center, contact us, privacy policy",
-    route: null,
-  },
-  {
-    image: require("../../assets/images/Data.png"),
-    title: "Storage and data",
-    subtitle: "Network usage, storage usage",
-    route: null,
-  },
-  {
-    image: require("../../assets/images/friend.png"),
-    title: "Invite a friend",
-    route: null,
-  },
-];
-
 export default function Settings() {
-  const router = useRouter();
   const {
     user,
-    handleMenuItemPress,
+    menuItems,
+    handleMenuItemNavigation,
     handleLogout,
     handleProfileUpload,
+    handleBack,
   } = useSettings();
 
   return (
@@ -66,7 +28,7 @@ export default function Settings() {
       <SafeAreaView style={styles.headerSafeArea}>
         <View style={styles.header}>
           <TouchableOpacity
-            onPress={() => router.back()}
+            onPress={handleBack}
             style={styles.backButton}
           >
             <Image
@@ -81,11 +43,11 @@ export default function Settings() {
 
       <View style={styles.whiteCard}>
         <ScrollView showsVerticalScrollIndicator={false}>
-          {/* User Card */}
+
           <View style={styles.userCard}>
             <View style={styles.userCardContent}>
               <View style={styles.profileSection}>
-                {/* Profile Picture with Edit Icon */}
+
                 <TouchableOpacity
                   onPress={handleProfileUpload}
                   style={styles.profileImageContainer}
@@ -99,13 +61,13 @@ export default function Settings() {
                   ) : (
                     <InitialAvatar name={user?.userName || "User"} size={64} />
                   )}
-                  {/* Edit Icon Overlay */}
+
                   <View style={styles.editIconContainer}>
                     <MaterialIcons name="edit" size={12} color="#000000" />
                   </View>
                 </TouchableOpacity>
 
-                {/* User Info */}
+
                 <View style={styles.userInfoContainer}>
                   <Text style={styles.userName} numberOfLines={1}>
                     {user?.userName || "Your Name"}
@@ -115,7 +77,7 @@ export default function Settings() {
                   </Text>
                 </View>
 
-                {/* QR Code Icon */}
+
                 <View style={styles.qrCodeContainer}>
                   <Image
                     source={require("../../assets/images/qrcode.png")}
@@ -126,21 +88,13 @@ export default function Settings() {
               </View>
             </View>
           </View>
-          {/* Menu Items */}
+
           <View style={styles.menuContainer}>
             {menuItems.map((item, index) => (
               <TouchableOpacity
                 key={index}
                 style={styles.menuItem}
-                onPress={() => {
-                  if (item.route) {
-                    router.push({
-                      pathname: item.route as any,
-                    });
-                  } else {
-                    handleMenuItemPress(item.title);
-                  }
-                }}
+                onPress={() => handleMenuItemNavigation(item)}
               >
                 <View style={styles.iconContainer}>
                   <Image
@@ -158,7 +112,7 @@ export default function Settings() {
               </TouchableOpacity>
             ))}
 
-            {/* Logout Item */}
+
             <TouchableOpacity style={styles.menuItem} onPress={handleLogout}>
               <View style={styles.logoutIconContainer}>
                 {user?.photoURL ? (
@@ -182,12 +136,13 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, 
+  container: {
+    flex: 1,
     backgroundColor: Colors.black
-   },
-  headerSafeArea: { 
+  },
+  headerSafeArea: {
     backgroundColor: Colors.black
-   },
+  },
   header: {
     flexDirection: "column",
     alignItems: "center",
@@ -198,7 +153,7 @@ const styles = StyleSheet.create({
     height: 135,
     position: "relative",
   },
-  backButton: { 
+  backButton: {
     position: "absolute",
     top: 0,
     bottom: 0,
@@ -219,7 +174,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.subheading,
     fontWeight: "500",
     color: Colors.white,
-    
+
     textAlign: "center",
 
   },
@@ -238,13 +193,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
   },
   userCardContent: {
-     width: "100%"
-     },
+    width: "100%"
+  },
   profileSection: {
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
-    marginTop:25,
+    marginTop: 25,
   },
   profileImageContainer: {
     position: "relative",
@@ -287,7 +242,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.text,
     lineHeight: 24,
-    marginTop:10,
+    marginTop: 10,
   },
   userStatus: {
     fontFamily: Fonts.body,

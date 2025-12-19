@@ -42,7 +42,7 @@ export default function CreateGroup() {
           <Text style={styles.headerTitle}>Create Group</Text>
         </View>
 
-        {/* Group Description Section */}
+
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Group Description</Text>
           <TextInput
@@ -54,8 +54,8 @@ export default function CreateGroup() {
             multiline
             maxLength={100}
           />
-          
-          {/* Tags */}
+
+
           <View style={styles.tagsContainer}>
             {tags.map((tag, index) => (
               <View key={index} style={styles.tag}>
@@ -65,7 +65,7 @@ export default function CreateGroup() {
           </View>
         </View>
 
-        {/* Group Admin Section */}
+
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Group Admin</Text>
           <View style={styles.adminCard}>
@@ -84,11 +84,11 @@ export default function CreateGroup() {
           </View>
         </View>
 
-        {/* Invited Members Section */}
+
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Invited Members</Text>
           <View style={styles.membersGrid}>
-            {/* Selected Members */}
+
             {selectedMembers.map((member, index) => (
               <View key={index} style={styles.memberItem}>
                 <Image
@@ -106,7 +106,7 @@ export default function CreateGroup() {
               </View>
             ))}
 
-            {/* Add Member Button */}
+
             <TouchableOpacity
               style={styles.addMemberButton}
               onPress={handleAddMembers}
@@ -119,7 +119,7 @@ export default function CreateGroup() {
         </View>
       </ScrollView>
 
-      {/* Create Button */}
+
       <View style={styles.footer}>
         <UiButton
           title="Create"
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   backIcon: {
-    width:18,
+    width: 18,
     height: 18,
     tintColor: Colors.text,
     resizeMode: "contain",
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     color: Colors.text,
     fontFamily: Fonts.body,
     textAlign: "center",
-    marginRight: 40, // Balance the back button
+    marginRight: 40,
   },
   section: {
     paddingHorizontal: 24,

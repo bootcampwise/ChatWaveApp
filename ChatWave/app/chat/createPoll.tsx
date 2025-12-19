@@ -24,11 +24,11 @@ export default function CreatePollPage() {
         updateOption,
         removeOption,
         handleCreate,
+        isCreating,
     } = useCreatePoll();
 
     return (
         <SafeAreaView style={styles.container} edges={["top"]}>
-            {/* Header */}
             <View style={styles.header}>
                 <Text style={styles.headerTitle}>Create Poll</Text>
                 <TouchableOpacity onPress={() => router.back()} style={styles.closeButton}>
@@ -50,7 +50,6 @@ export default function CreatePollPage() {
                     maxLength={200}
                 />
 
-                {/* Options Section */}
                 {options.map((opt, index) => (
                     <View key={index} style={styles.optionContainer}>
                         <TextInput
@@ -72,7 +71,6 @@ export default function CreatePollPage() {
                     </View>
                 ))}
 
-                {/* Add Option Button */}
                 {options.length < 10 && (
                     <TouchableOpacity style={styles.addButton} onPress={addOption}>
                         <Ionicons name="add-circle-outline" size={20} color={Colors.primary} />
@@ -81,18 +79,19 @@ export default function CreatePollPage() {
                 )}
             </ScrollView>
 
-            {/* Create Button */}
             <View style={styles.footer}>
                 <TouchableOpacity
                     style={[
                         styles.createButton,
-                        (!question.trim() || options.filter((o) => o.trim()).length < 2) &&
+                        ((!question.trim() || options.filter((o) => o.trim()).length < 2) || isCreating) &&
                         styles.createButtonDisabled,
                     ]}
                     onPress={handleCreate}
-                    disabled={!question.trim() || options.filter((o) => o.trim()).length < 2}
+                    disabled={!question.trim() || options.filter((o) => o.trim()).length < 2 || isCreating}
                 >
-                    <Text style={styles.createButtonText}>Create Poll</Text>
+                    <Text style={styles.createButtonText}>
+                        {isCreating ? "Creating..." : "Create Poll"}
+                    </Text>
                 </TouchableOpacity>
             </View>
         </SafeAreaView>
@@ -142,13 +141,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: 24,
     },
-    label: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: Colors.text,
-        marginBottom: 12,
-        fontFamily: Fonts.subheading,
-    },
     questionInput: {
         fontSize: 20,
         lineHeight: 24,
@@ -164,9 +156,9 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingVertical: 12,
         backgroundColor: Colors.white,
-      },
+    },
     optionContainer: {
-        flexDirection: "row", 
+        flexDirection: "row",
         alignItems: "center",
         marginBottom: 10,
         backgroundColor: Colors.white,
@@ -174,25 +166,11 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: Colors.border,
     },
-    optionRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginBottom: 16,
-        paddingVertical: 4,
-    },
-    radioCircle: {
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        borderWidth: 2,
-        borderColor: "#D0D0D0",
-        marginRight: 12,
-    },
     optionInput: {
         flex: 1,
         fontSize: 16,
         lineHeight: 20,
-        paddingVertical: 12, 
+        paddingVertical: 12,
         paddingHorizontal: 16,
         minHeight: 50,
         backgroundColor: "transparent",
@@ -203,45 +181,45 @@ const styles = StyleSheet.create({
         padding: 15,
         justifyContent: 'center',
         alignItems: 'center',
-        marginRight: 4, 
+        marginRight: 4,
     },
-    removeIcon: {
-        width: 12,
-        height: 12,
+    removeIcon: {
+        width: 12,
+        height: 12,
         tintColor: Colors.textMuted,
-        resizeMode: "contain",
-    },
-    addButton: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingVertical: 12,
-        marginTop: 8,
-    },
-    addText: {
-        marginLeft: 8,
+        resizeMode: "contain",
+    },
+    addButton: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingVertical: 12,
+        marginTop: 8,
+    },
+    addText: {
+        marginLeft: 8,
         color: Colors.primary,
-        fontSize: 16,
-        fontWeight: "500",
+        fontSize: 16,
+        fontWeight: "500",
         fontFamily: Fonts.body,
-    },
-    footer: {
-        paddingHorizontal: 20,
-        paddingVertical: 16,
-    },
-    createButton: {
+    },
+    footer: {
+        paddingHorizontal: 20,
+        paddingVertical: 16,
+    },
+    createButton: {
         backgroundColor: Colors.primary,
-        borderRadius: 12,
-        paddingVertical: 16,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    createButtonDisabled: {
-        backgroundColor: "#CCC",
-    },
-    createButtonText: {
+        borderRadius: 12,
+        paddingVertical: 16,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    createButtonDisabled: {
+        backgroundColor: "#CCC",
+    },
+    createButtonText: {
         color: Colors.white,
-        fontSize: 16,
-        fontWeight: "700",
+        fontSize: 16,
+        fontWeight: "700",
         fontFamily: Fonts.body,
-    },
+    },
 });

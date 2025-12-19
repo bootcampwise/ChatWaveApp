@@ -39,7 +39,7 @@ export default function AccountSettings() {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.headerSafeArea} edges={["top"]}>
-        {/* Header */}
+
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
             <Image
@@ -52,14 +52,14 @@ export default function AccountSettings() {
         </View>
       </SafeAreaView>
 
-      {/* Content Card */}
+
       <View style={styles.contentCard}>
         <ScrollView
           style={styles.contentCardScroll}
           contentContainerStyle={styles.contentCardContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Display Name */}
+
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Display Name *</Text>
             <View style={styles.inputContainer}>
@@ -80,7 +80,7 @@ export default function AccountSettings() {
             </View>
           </View>
 
-          {/* Phone Number */}
+
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Phone Number</Text>
             <View style={styles.inputContainer}>
@@ -101,7 +101,7 @@ export default function AccountSettings() {
             </View>
           </View>
 
-          {/* Address */}
+
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Address</Text>
             <View style={styles.inputContainer}>
@@ -124,7 +124,7 @@ export default function AccountSettings() {
             </View>
           </View>
 
-          {/* Bio */}
+
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Bio</Text>
             <View style={styles.inputContainer}>
@@ -151,7 +151,7 @@ export default function AccountSettings() {
             </View>
           </View>
 
-          {/* Save Button */}
+
           <TouchableOpacity
             style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
             onPress={handleSubmit(onSubmit)}

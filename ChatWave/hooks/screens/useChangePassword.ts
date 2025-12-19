@@ -53,13 +53,14 @@ export const useChangePassword = () => {
           onPress: () => router.replace("/settings"),
         },
       ]);
-    } catch (error: any) {
-      if (error.code === "auth/wrong-password") {
+    } catch (error: unknown) {
+      const firebaseError = error as { code?: string; message?: string };
+      if (firebaseError.code === "auth/wrong-password") {
         Alert.alert("Error", "Current password is incorrect.");
-      } else if (error.code === "auth/weak-password") {
+      } else if (firebaseError.code === "auth/weak-password") {
         Alert.alert("Error", "New password is too weak.");
       } else {
-        Alert.alert("Error", error.message || "Failed to change password.");
+        Alert.alert("Error", firebaseError.message || "Failed to change password.");
       }
     }
   };

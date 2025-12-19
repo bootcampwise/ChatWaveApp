@@ -6,7 +6,7 @@ const WelcomeSubtitle = () => {
     Cairo_400Regular,
     Cairo_600SemiBold,
   });
-  
+
 
   if (!fontLoaded) return null;
 
@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
   container: {
     width: "90%",
     alignSelf: "flex-start",
-    paddingTop: 25, 
+    paddingTop: 25,
     paddingHorizontal: 24,
     opacity: 1,
   },
@@ -46,13 +46,12 @@ const styles = StyleSheet.create({
     fontFamily: "Cairo_600SemiBold",
     fontSize: 68,
     lineHeight: 78,
-    fontWeight:'bold',
+    fontWeight: 'bold',
     letterSpacing: 0,
     color: "#FFFFFF",
   },
   description: {
     width: "100%",
-    // maxWidth: 284,
     marginTop: 15,
     fontSize: 16,
     lineHeight: 26,

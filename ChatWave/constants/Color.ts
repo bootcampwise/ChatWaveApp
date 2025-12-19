@@ -1,5 +1,5 @@
 
-// Centralized palette and typography
+
 export const Colors = {
   primary: "#43116A",
   secondary: "#FFC746",
@@ -24,7 +24,6 @@ export const Fonts = {
   title: "Caros-Bold",
 };
 
-// Avatar background colors per initial letter (fallback avatars)
 export const AvatarLetterColors: Record<string, string> = {
   A: "#8B4EFF",
   B: "#FF8A65",
@@ -59,7 +58,6 @@ export const getAvatarColorForLetter = (letter: string): string => {
   return AvatarLetterColors[key] || Colors.primary;
 };
 
-// Legacy light/dark structure kept for compatibility
 interface ThemeColors {
   title: string;
   text: string;

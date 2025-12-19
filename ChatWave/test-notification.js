@@ -1,12 +1,4 @@
-/**
- * Quick test script to send a push notification
- * 
- * Usage: node test-notification.js
- * 
- * Make sure to replace the token with your actual Expo Push Token
- */
-
-const EXPO_PUSH_TOKEN = "ExponentPushToken[wp6w7LI0naaBZEXKvrfYAI]"; // Replace with your token
+const EXPO_PUSH_TOKEN = "ExponentPushToken[wp6w7LI0naaBZEXKvrfYAI]";
 
 async function sendTestNotification() {
   try {
@@ -32,9 +24,7 @@ async function sendTestNotification() {
 
     const result = await response.json();
   } catch (error) {
-    console.error("❌ Error sending notification:", error);
   }
 }
 
 sendTestNotification();
-

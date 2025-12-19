@@ -40,7 +40,7 @@ export const useAccountSettings = () => {
         return;
       }
 
-      // Fetch latest user data from Firestore
+
       const userDocRef = doc(db, "users", currentUserId);
       const userDocSnap = await getDoc(userDocRef);
 
@@ -53,7 +53,7 @@ export const useAccountSettings = () => {
           bio: data.bio || "",
         });
       } else {
-        // Fallback to Redux state
+
         reset({
           userName: user?.userName || "",
           phoneNumber: user?.phoneNumber || "",
@@ -92,8 +92,9 @@ export const useAccountSettings = () => {
       ).unwrap();
 
       Alert.alert("Success", "Profile updated successfully!");
-    } catch (error: any) {
-      Alert.alert("Error", error || "Failed to update profile");
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to update profile";
+      Alert.alert("Error", errorMessage);
     }
   };
 

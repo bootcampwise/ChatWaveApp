@@ -36,7 +36,7 @@ export const useContactPicker = () => {
   const loadContacts = async () => {
     const fetchedContacts = await fetchContacts();
     if (fetchedContacts) {
-      // Sort contacts alphabetically
+
       const sorted = fetchedContacts.sort((a, b) => {
         const nameA = a.name || "";
         const nameB = b.name || "";
@@ -50,7 +50,7 @@ export const useContactPicker = () => {
   const handleSelectContact = async (contact: Contacts.Contact) => {
     if (!contact.name) return;
 
-    // Format contact data for sending
+
     const contactData = {
       name: contact.name,
       phoneNumbers: contact.phoneNumbers?.map((p) => p.number).filter((num): num is string => !!num) || [],
@@ -67,10 +67,10 @@ export const useContactPicker = () => {
         })
       ).unwrap();
 
-      // Navigate back after successful send
+
       router.back();
     } catch (error) {
-      // Failed to send contact
+
     }
   };
 

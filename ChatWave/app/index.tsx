@@ -1,5 +1,4 @@
-// app/index.tsx
-import WelcomeScreen from "@/components/welcome/WelcomeScreen"; // move your UI here
+import WelcomeScreen from "@/components/welcome/WelcomeScreen";
 import { useAppSelector } from "@/hooks/redux";
 import { Redirect } from "expo-router";
 
@@ -10,5 +9,5 @@ export default function Home() {
     return <Redirect href="/(dashboard)/messages" />;
   }
 
-  return <WelcomeScreen />;   
+  return <WelcomeScreen />;
 }

@@ -1,8 +1,8 @@
 import { auth, db } from "@/firebase/firebase";
 import { MediaItem, UserData } from "@/types";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { collection, doc, getDoc, getDocs, orderBy, query, where } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { collection, doc, getDoc, getDocs, orderBy, query } from "firebase/firestore";
+import { useEffect, useMemo, useState } from "react";
 
 export const useUserProfile = () => {
   const params = useLocalSearchParams();
@@ -20,7 +20,6 @@ export const useUserProfile = () => {
   const currentUserId = auth.currentUser?.uid;
 
   useEffect(() => {
-    // Prevent viewing own profile (this is for other users only)
     if (userId === currentUserId) {
       router.back();
       return;
@@ -34,7 +33,7 @@ export const useUserProfile = () => {
       setLoading(true);
       setError(null);
 
-      // Fetch user data
+
       const userDocRef = doc(db, "users", userId);
       const userDocSnap = await getDoc(userDocRef);
 
@@ -55,7 +54,6 @@ export const useUserProfile = () => {
         bio: data.bio || null,
       });
 
-      // Fetch shared media
       await fetchSharedMedia();
     } catch (err) {
       setError("Failed to load profile");
@@ -68,53 +66,53 @@ export const useUserProfile = () => {
     try {
       if (!currentUserId || !userId) return;
 
-      // Get conversation ID between current user and this user
       const conversationId = [currentUserId, userId].sort().join("_");
-      
-      // Check if conversation exists
+
       const convoRef = doc(db, "conversations", conversationId);
       const convoSnap = await getDoc(convoRef);
 
       if (!convoSnap.exists()) {
-        // No conversation yet, no media to show
+        setMediaItems([]);
         return;
       }
 
-      // Query messages from this conversation sent by the other user
       const messagesRef = collection(db, "conversations", conversationId, "messages");
-      
+
       let querySnapshot;
       try {
-        const q = query(
-          messagesRef,
-          where("senderId", "==", userId),
-          orderBy("createdAt", "desc")
-        );
+        const q = query(messagesRef, orderBy("createdAt", "desc"));
         querySnapshot = await getDocs(q);
-      } catch (err: any) {
-        const q = query(messagesRef, where("senderId", "==", userId));
-        querySnapshot = await getDocs(q);
+      } catch (err: unknown) {
+        try {
+          querySnapshot = await getDocs(messagesRef);
+        } catch (fetchErr) {
+          setMediaItems([]);
+          return;
+        }
       }
 
       const media: MediaItem[] = [];
 
       querySnapshot.forEach((docSnap) => {
         const data = docSnap.data();
-        // Filter for image or video attachments
         if (
+          (data.senderId === userId || data.senderId === currentUserId) &&
           data.attachmentUrl &&
           (data.attachmentType === "image" || data.attachmentType === "video")
         ) {
+          const createdAt = data.createdAt?.toMillis?.() ||
+            (data.createdAt?.seconds ? data.createdAt.seconds * 1000 : 0) ||
+            (typeof data.createdAt === 'number' ? data.createdAt : 0);
+
           media.push({
             id: docSnap.id,
             url: data.attachmentUrl,
             type: data.attachmentType === "video" ? "video" : "image",
-            createdAt: data.createdAt?.toMillis?.() || 0,
+            createdAt: createdAt,
           });
         }
       });
 
-      // Sort by createdAt descending (newest first) and limit to 10
       const sortedMedia = media.sort((a, b) => {
         const timeA = a.createdAt || 0;
         const timeB = b.createdAt || 0;
@@ -124,9 +122,18 @@ export const useUserProfile = () => {
 
       setMediaItems(limitedMedia);
     } catch (err) {
-      // Don't show error for media, just log it
+      setMediaItems([]);
     }
   };
+
+  const username = useMemo(() => {
+    if (!userData?.userName) return "";
+    return `@${userData.userName.toLowerCase().replace(/\s+/g, "")}`;
+  }, [userData?.userName]);
+
+  const displayedMedia = useMemo(() => {
+    return showAllMedia ? mediaItems : mediaItems.slice(0, 3);
+  }, [showAllMedia, mediaItems]);
 
   return {
     userId,
@@ -138,6 +145,8 @@ export const useUserProfile = () => {
     error,
     showAllMedia,
     setShowAllMedia,
+    username,
+    displayedMedia,
   };
 };
 

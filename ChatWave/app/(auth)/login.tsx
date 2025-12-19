@@ -1,23 +1,41 @@
-// app/(auth)/login.tsx
 import BackButton from "@/components/ui/BackButton";
 import LabeledInput from "@/components/ui/LabeledInput";
 import OrSeperator from "@/components/ui/OrSeparator";
 import UiButton from "@/components/ui/UIButton";
 import SocialButtons from "@/components/welcome/SocialButtons";
 import { Colors, Fonts } from "@/constants/Color";
-import { useLogin } from "@/hooks/screens/useLogin";
-import { Link } from "expo-router";
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
+import { doLogin } from "@/store/slices/authSlice";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Link, useRouter } from "expo-router";
+import { useForm } from 'react-hook-form';
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { z } from 'zod';
+
+const loginSchema = z.object({
+  email: z.string().email("Enter a valid email"),
+  password: z.string().min(6, "Password must contain at least 6 characters"),
+});
+type loginFromValues = z.infer<typeof loginSchema>;
 
 export default function Login() {
-  const {
-    control,
-    handleSubmit,
-    isLoading,
-    errorMessage,
-    onSubmit,
-  } = useLogin();
+  const { control, handleSubmit } = useForm<loginFromValues>({
+    resolver: zodResolver(loginSchema),
+    mode: "onChange",
+  });
+  const { isLoading, errorMessage } = useAppSelector((state) => state.auth);
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+
+
+  const onSubmit = async (loginData: loginFromValues) => {
+    const result = await dispatch(doLogin(loginData)).unwrap();
+    if (doLogin.fulfilled.match(result)) {
+      router.replace("/(dashboard)/contacts");
+    } else if (doLogin.rejected.match(result)) {
+    }
+  };
 
 
   return (
@@ -31,7 +49,6 @@ export default function Login() {
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
-        {/* Inline Header */}
         <View style={styles.headerContainer}>
           <View style={styles.headerTitleRow}>
             <View>
@@ -44,7 +61,6 @@ export default function Login() {
             Get chatting with friends and family today by signing up for our chat app!
           </Text>
         </View>
-
         <SocialButtons iconTheme="light" />
 
         <View style={styles.separatorContainer}>
@@ -73,7 +89,6 @@ export default function Login() {
               disabled={isLoading}
               loading={isLoading}
             />
-            {/* Show Firebase error */}
             {errorMessage && (
               <Text style={styles.errorText}>
                 {errorMessage}
@@ -115,9 +130,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontFamily: Fonts.heading, // bold heading
+    fontFamily: Fonts.heading,
     fontSize: 20,
-    fontWeight:'bold',
+    fontWeight: 'bold',
     color: Colors.text,
     textAlign: "center",
     lineHeight: 32,

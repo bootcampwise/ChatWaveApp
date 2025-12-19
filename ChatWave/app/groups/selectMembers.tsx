@@ -28,37 +28,47 @@ export default function SelectMembers() {
     handleDone,
   } = useSelectMembers();
 
-  // Search view
+
   if (showSearch) {
     return (
-      <SafeAreaView style={styles.container}>
-        {/* Search Bar */}
-        <View style={styles.searchHeader}>
+      <SafeAreaView style={styles.searchContainerView}>
+        <View style={styles.searchHeaderContainer}>
           <TouchableOpacity onPress={() => setShowSearch(false)} style={styles.searchBackButton}>
             <Image
               source={require("../../assets/images/arrow.png")}
               style={styles.searchBackIcon}
             />
           </TouchableOpacity>
-
-          <TextInput
-            placeholder="Search contacts..."
-            placeholderTextColor={Colors.textMuted}
-            style={styles.searchInput}
-            autoFocus
-            value={searchText}
-            onChangeText={setSearchText}
-          />
-
-          {searchText.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchText("")}>
-              <Text style={styles.clearText}>×</Text>
-            </TouchableOpacity>
-          )}
+          <View style={styles.searchContainer}>
+            <View style={styles.searchInputWrapper}>
+              <View style={styles.searchIconContainer}>
+                <Image
+                  source={require("../../assets/images/search.png")}
+                  style={styles.searchIcon}
+                />
+              </View>
+              <TextInput
+                placeholder="Search contacts..."
+                placeholderTextColor="#000E08"
+                style={styles.input}
+                autoFocus
+                value={searchText}
+                onChangeText={setSearchText}
+              />
+              {searchText.length > 0 && (
+                <TouchableOpacity onPress={() => setSearchText("")} style={styles.clearButton}>
+                  <Image
+                    source={require("../../assets/images/remove.png")}
+                    style={styles.clearIcon}
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
         </View>
 
-        {/* Search Results */}
-        <View style={styles.whiteCard}>
+
+        <View style={styles.searchWhiteCard}>
           <SectionList
             sections={sections}
             keyExtractor={(item) => item.uid}
@@ -68,7 +78,7 @@ export default function SelectMembers() {
                 activeOpacity={0.7}
                 style={styles.userRow}
               >
-                {/* Checkbox */}
+
                 <View
                   style={[
                     styles.checkbox,
@@ -95,25 +105,25 @@ export default function SelectMembers() {
                 </View>
               </TouchableOpacity>
             )}
-          renderSectionHeader={({ section }) => (
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionLetter}>{section.title}</Text>
-            </View>
-          )}
+            renderSectionHeader={({ section }) => (
+              <View style={styles.searchSectionHeader}>
+                <Text style={styles.sectionLetter}>{section.title}</Text>
+              </View>
+            )}
             showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
+            contentContainerStyle={styles.listContent}
           />
         </View>
       </SafeAreaView>
     );
   }
 
-  // Main view
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* Black Header */}
+
       <View style={styles.header}>
-        {/* Left: Arrow Icon */}
+
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Image
             source={require("../../assets/images/arrow.png")}
@@ -121,7 +131,7 @@ export default function SelectMembers() {
           />
         </TouchableOpacity>
 
-        {/* Center: Selected Members Count */}
+
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Select Members</Text>
           {selectedIds.length > 0 && (
@@ -131,7 +141,7 @@ export default function SelectMembers() {
           )}
         </View>
 
-        {/* Right: Search Icon */}
+
         <TouchableOpacity onPress={() => setShowSearch(true)}>
           <View style={styles.iconCircle}>
             <Image
@@ -142,7 +152,7 @@ export default function SelectMembers() {
         </TouchableOpacity>
       </View>
 
-      {/* White Card - Contact List */}
+
       <View style={styles.whiteCard}>
         <Text style={styles.myContactLabel}>Select from contacts</Text>
 
@@ -155,7 +165,7 @@ export default function SelectMembers() {
               activeOpacity={0.7}
               style={styles.userRow}
             >
-              {/* Checkbox */}
+
               <View
                 style={[
                   styles.checkbox,
@@ -192,7 +202,7 @@ export default function SelectMembers() {
         />
       </View>
 
-      {/* Done Button - Fixed at bottom */}
+
       {selectedIds.length > 0 && (
         <View style={styles.doneButtonContainer}>
           <TouchableOpacity style={styles.doneButton} onPress={handleDone}>
@@ -210,6 +220,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.black,
+  },
+  searchContainerView: {
+    flex: 1,
+    backgroundColor: Colors.white,
   },
   header: {
     height: 130,
@@ -285,7 +299,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     paddingHorizontal: 24,
     paddingVertical: 8,
-    backgroundColor: Colors.surfaceAlt,
+
   },
   sectionLetter: {
     fontSize: 14,
@@ -369,40 +383,79 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontFamily: Fonts.body,
   },
-  // Search view styles
-  searchHeader: {
+
+  searchHeaderContainer: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    marginTop: 17,
+    paddingHorizontal: 24,
   },
   searchBackButton: {
     width: 40,
     height: 40,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 8,
+    marginRight: 12,
   },
   searchBackIcon: {
     width: 20,
     height: 20,
-    tintColor: Colors.text,
+    tintColor: "#000E08",
     resizeMode: "contain",
   },
-  searchInput: {
+  searchContainer: {
     flex: 1,
-    fontSize: 17,
-    lineHeight: 20,
-    color: Colors.text,
-    fontFamily: Fonts.body,
   },
-  clearText: {
-    fontSize: 28,
-    color: Colors.textMuted,
-    paddingHorizontal: 8,
+  searchInputWrapper: {
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "#F3F6F6",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+  },
+  searchIconContainer: {
+    width: 20,
+    height: 20,
+    marginRight: 12,
+    marginTop: 2,
+    marginLeft: 2,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  searchIcon: {
+    width: 20,
+    height: 20,
+    tintColor: "#000E08",
+  },
+  input: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 22,
+    letterSpacing: 0,
+    color: "#000E08",
+    fontFamily: Fonts.body,
+    fontWeight: "500",
+    padding: 0,
+  },
+  clearButton: {
+    padding: 4,
+    marginLeft: 8,
+  },
+  clearIcon: {
+    width: 22,
+    height: 22,
+    tintColor: "#000E08",
+  },
+  searchWhiteCard: {
+    flex: 1,
+    backgroundColor: Colors.white,
+    marginTop: 12,
+  },
+  searchSectionHeader: {
+    paddingHorizontal: 24,
+    paddingVertical: 8,
+    backgroundColor: "transparent",
   },
   listContent: {
     paddingBottom: 20,

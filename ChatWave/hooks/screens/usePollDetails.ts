@@ -4,7 +4,7 @@ import { voteOnPoll } from "@/store/slices/messagesSlice";
 import { PollData, UserProfile } from "@/types";
 import { useLocalSearchParams } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export const usePollDetails = () => {
   const dispatch = useAppDispatch();
@@ -20,6 +20,11 @@ export const usePollDetails = () => {
   const [votedUsers, setVotedUsers] = useState<Record<string, UserProfile>>({});
   const currentUserId = auth.currentUser?.uid;
 
+
+  const isVotingRef = useRef<boolean>(false);
+  const votingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastVotedOptionRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!pollId || !conversationId) return;
 
@@ -33,13 +38,15 @@ export const usePollDetails = () => {
           setPollData(data);
 
           if (currentUserId) {
-            const userVotedOption = Object.keys(data.options).find((key) =>
-              data.options[key].votes.includes(currentUserId)
-            );
+
+            const userVotedOption = Object.keys(data.options).find((key) => {
+              const option = data.options[key];
+              return option && Array.isArray(option.votes) && option.votes.includes(currentUserId);
+            });
             setVotedOptionKey(userVotedOption || null);
           }
 
-          // Fetch user profiles for voters
+
           const allVoterIds = new Set<string>();
           Object.values(data.options).forEach((opt) =>
             opt.votes.forEach((uid) => allVoterIds.add(uid))
@@ -64,7 +71,7 @@ export const usePollDetails = () => {
                     } as UserProfile;
                   }
                 } catch (e) {
-                  // Error fetching user
+
                 }
               })
             );
@@ -78,13 +85,28 @@ export const usePollDetails = () => {
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribe();
+      if (votingTimeoutRef.current) {
+        clearTimeout(votingTimeoutRef.current);
+      }
+      isVotingRef.current = false;
+      lastVotedOptionRef.current = null;
+    };
   }, [pollId, conversationId, currentUserId]);
 
   const handleVote = async (optionKey: string) => {
     if (!currentUserId || !pollData) return;
-    if (voteInProgress) return;
+    if (voteInProgress || isVotingRef.current) return;
 
+
+    if (votingTimeoutRef.current) {
+      clearTimeout(votingTimeoutRef.current);
+      votingTimeoutRef.current = null;
+    }
+
+    isVotingRef.current = true;
+    lastVotedOptionRef.current = optionKey;
     setVoteInProgress(true);
 
     const prevPoll = pollData;
@@ -96,28 +118,40 @@ export const usePollDetails = () => {
       totalVotes: prevPoll.totalVotes,
     };
 
-    const cloneVotes = (key: string) => [
-      ...(optimistic.options[key]?.votes ?? []),
-    ];
+    const cloneVotes = (key: string): string[] => {
+      const option = optimistic.options[key];
+      return option && Array.isArray(option.votes) ? [...option.votes] : [];
+    };
 
     if (prevVoted === optionKey) {
+
       optimistic.options[optionKey] = {
         ...optimistic.options[optionKey],
         votes: cloneVotes(optionKey).filter((id) => id !== currentUserId),
       };
       optimistic.totalVotes = Math.max(0, optimistic.totalVotes - 1);
     } else {
+
       if (prevVoted) {
+
         optimistic.options[prevVoted] = {
           ...optimistic.options[prevVoted],
           votes: cloneVotes(prevVoted).filter((id) => id !== currentUserId),
         };
       }
+
+      const newVotes = cloneVotes(optionKey);
+      if (!newVotes.includes(currentUserId)) {
+        newVotes.push(currentUserId);
+      }
       optimistic.options[optionKey] = {
         ...optimistic.options[optionKey],
-        votes: [...new Set([...cloneVotes(optionKey), currentUserId])],
+        votes: newVotes,
       };
-      if (!prevVoted) optimistic.totalVotes++;
+
+      if (!prevVoted) {
+        optimistic.totalVotes = (optimistic.totalVotes || 0) + 1;
+      }
     }
 
     setPollData(optimistic);
@@ -127,13 +161,44 @@ export const usePollDetails = () => {
       await dispatch(
         voteOnPoll({ conversationId, pollId, optionKey })
       ).unwrap();
+
+
+      votingTimeoutRef.current = setTimeout(() => {
+        isVotingRef.current = false;
+        lastVotedOptionRef.current = null;
+        setVoteInProgress(false);
+        votingTimeoutRef.current = null;
+      }, 800);
     } catch (e) {
+
       setPollData(prevPoll);
       setVotedOptionKey(prevVoted);
+      isVotingRef.current = false;
+      lastVotedOptionRef.current = null;
+      setVoteInProgress(false);
+      if (votingTimeoutRef.current) {
+        clearTimeout(votingTimeoutRef.current);
+        votingTimeoutRef.current = null;
+      }
     }
-
-    setVoteInProgress(false);
   };
+
+
+  const optionKeys = useMemo(() => {
+    if (!pollData) return [];
+    return pollData.optionOrder && Array.isArray(pollData.optionOrder) && pollData.optionOrder.length > 0
+      ? pollData.optionOrder.filter((key: string) => pollData.options[key])
+      : Object.keys(pollData.options);
+  }, [pollData]);
+
+  const allVoters = useMemo(() => {
+    if (!pollData) return [];
+    return optionKeys.flatMap((key: string) => pollData.options[key]?.votes || []);
+  }, [pollData, optionKeys]);
+
+  const uniqueVoters = useMemo(() => {
+    return Array.from(new Set(allVoters)) as string[];
+  }, [allVoters]);
 
   return {
     pollData,
@@ -142,6 +207,9 @@ export const usePollDetails = () => {
     votedUsers,
     voteInProgress,
     handleVote,
+    optionKeys,
+    allVoters,
+    uniqueVoters,
   };
 };
 

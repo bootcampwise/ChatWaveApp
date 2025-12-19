@@ -10,7 +10,6 @@ const EmailSignupSection = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Sign up with mail Button */}
       <Link href='/register' asChild>
         <TouchableOpacity style={styles.emailButton}>
           <Text style={styles.emailText}>Sign up with mail</Text>

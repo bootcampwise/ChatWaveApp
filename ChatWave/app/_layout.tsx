@@ -1,6 +1,6 @@
 import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch } from "@/hooks/redux";
-import { setUser } from "@/store/slices/authSlice";
+import { setUser, toIso } from "@/store/slices/authSlice";
 import { store } from "@/store/store";
 import {
   cleanupClientNotifications,
@@ -11,6 +11,7 @@ import {
   registerForPushNotificationsAsync,
   saveTokenToFirestore,
 } from "@/utils/notifications";
+import { cleanupPresence, initializePresence } from "@/utils/presence";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -19,11 +20,12 @@ import { StatusBar } from "expo-status-bar";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-get-random-values";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Provider } from "react-redux";
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -34,7 +36,7 @@ export default function RootLayout() {
     "Caros-Medium": require("../assets/fonts/Caros-Medium.otf"),
   });
 
-  // Google configure — safe outside Provider
+
   useEffect(() => {
     GoogleSignin.configure({
       webClientId: process.env.EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID,
@@ -47,7 +49,7 @@ export default function RootLayout() {
     });
   }, []);
 
-  // Configure notification handlers on app start
+
   useEffect(() => {
     const cleanup = configureNotificationHandlers();
     return cleanup;
@@ -58,26 +60,28 @@ export default function RootLayout() {
   }
 
   return (
-    <Provider store={store}>
-      <KeyboardProvider>
-        <AuthInitializer onReady={() => {
-          setIsReady(true);
-          SplashScreen.hideAsync();
-        }} />
-        <StatusBar style="auto" />
-        {isReady && (
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(auth)" />
-            <Stack.Screen name="(dashboard)" />
-          </Stack>
-        )}
-      </KeyboardProvider>
-    </Provider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Provider store={store}>
+        <KeyboardProvider>
+          <AuthInitializer onReady={() => {
+            setIsReady(true);
+            SplashScreen.hideAsync();
+          }} />
+          <StatusBar style="auto" />
+          {isReady && (
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="(auth)" />
+              <Stack.Screen name="(dashboard)" />
+            </Stack>
+          )}
+        </KeyboardProvider>
+      </Provider>
+    </GestureHandlerRootView>
   );
 }
 
-// seperate component inside the provider now redux will work here
+
 function AuthInitializer({ onReady }: { onReady: () => void }) {
   const dispatch = useAppDispatch();
 
@@ -86,32 +90,42 @@ function AuthInitializer({ onReady }: { onReady: () => void }) {
       if (firebaseUser) {
         const userDoc = await getDoc(doc(db, "users", firebaseUser.uid));
         if (userDoc.exists()) {
-          dispatch(setUser({ uid: firebaseUser.uid, ...userDoc.data() }));
+          const userData = userDoc.data();
+          const normalizedData = {
+            ...userData,
+            uid: firebaseUser.uid,
+            createdAt: toIso(userData.createdAt),
+            updatedAt: toIso(userData.updatedAt),
+          };
+          dispatch(setUser(normalizedData));
 
           async function setupNotifications() {
-            if (!firebaseUser) return; // Safety check
+            if (!firebaseUser) return;
             const token = await registerForPushNotificationsAsync();
             if (token) {
               await saveTokenToFirestore(token);
             } else {
             }
           }
-          // Small delay to ensure user is fully logged in
+
           setTimeout(() => {
             setupNotifications();
           }, 500);
 
           initializeClientNotifications();
+          initializePresence();
         } else {
           dispatch(setUser(null));
           cleanupClientNotifications();
+          cleanupPresence();
         }
       } else {
         dispatch(setUser(null));
         cleanupClientNotifications();
+        cleanupPresence();
       }
 
-      // Notify that auth check is complete
+
       onReady();
     });
 

@@ -4,26 +4,23 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import {
-  ActivityIndicator,
-  Dimensions,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Image,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
+    Easing,
+    useAnimatedStyle,
+    useSharedValue,
+    withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PollOption } from "@/types";
-
-const { width } = Dimensions.get("window");
 
 const PollOptionItem = ({
   optionKey,
@@ -31,14 +28,16 @@ const PollOptionItem = ({
   totalVotes,
   isSelected,
   onPress,
+  voteInProgress,
 }: {
   optionKey: string;
   option: PollOption;
   totalVotes: number;
   isSelected: boolean;
   onPress: () => void;
+  voteInProgress: boolean;
 }) => {
-  const voteCount = option.votes.length;
+  const voteCount = Array.isArray(option.votes) ? option.votes.length : 0;
   const percentage =
     totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
 
@@ -60,6 +59,7 @@ const PollOptionItem = ({
       style={styles.optionButton}
       onPress={onPress}
       activeOpacity={0.9}
+      disabled={voteInProgress}
     >
       <Animated.View
         style={[
@@ -109,6 +109,8 @@ export default function PollDetailsPage() {
     votedUsers,
     voteInProgress,
     handleVote,
+    optionKeys,
+    uniqueVoters,
   } = usePollDetails();
 
   if (loading)
@@ -139,10 +141,6 @@ export default function PollDetailsPage() {
       </SafeAreaView>
     );
 
-  const optionKeys = Object.keys(pollData.options);
-  const allVoters = optionKeys.flatMap((key) => pollData.options[key].votes);
-  const uniqueVoters = Array.from(new Set(allVoters));
-
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
@@ -162,21 +160,24 @@ export default function PollDetailsPage() {
         <Text style={styles.question}>{pollData.question}</Text>
 
         <View style={styles.optionsContainer}>
-       {optionKeys.map((key) => {
-  const option = pollData.options[key];
-  const isSelected = votedOptionKey === key;
+          {optionKeys.map((key: string) => {
+            const option = pollData.options[key];
+            if (!option) return null;
+            
+            const isSelected = votedOptionKey === key;
 
-  return (
-    <PollOptionItem
-      key={key}            
-      optionKey={key}      
-      option={option}      
-      totalVotes={pollData.totalVotes}
-      isSelected={isSelected}
-      onPress={() => handleVote(key)}
-    />
-  );
-})}
+            return (
+              <PollOptionItem
+                key={key}
+                optionKey={key}
+                option={option}
+                totalVotes={pollData.totalVotes || 0}
+                isSelected={isSelected}
+                onPress={() => handleVote(key)}
+                voteInProgress={voteInProgress}
+              />
+            );
+          })}
 
         </View>
 
@@ -184,7 +185,7 @@ export default function PollDetailsPage() {
           <View style={styles.votedSection}>
             <Text style={styles.votedTitle}>Voted member</Text>
             <View style={styles.avatarsContainer}>
-              {uniqueVoters.map((uid, i) => (
+              {uniqueVoters.map((uid: string, i: number) => (
                 <Image
                   key={uid}
                   source={{

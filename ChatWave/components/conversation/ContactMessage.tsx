@@ -10,13 +10,13 @@ interface ContactMessageProps {
 export const ContactMessage: React.FC<ContactMessageProps> = ({ contactData }) => {
   const handlePhonePress = (phone: string) => {
     Linking.openURL(`tel:${phone}`).catch(() => {
-      // Failed to open phone
+
     });
   };
 
   const handleEmailPress = (email: string) => {
     Linking.openURL(`mailto:${email}`).catch(() => {
-      // Failed to open email
+
     });
   };
 
