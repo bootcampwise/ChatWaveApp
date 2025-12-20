@@ -2,7 +2,7 @@ import { auth, db } from "@/firebase/firebase";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useRouter } from "expo-router";
 import { GoogleAuthProvider, signInWithCredential, UserCredential } from 'firebase/auth';
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { Alert, Image, StyleSheet, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -22,11 +22,29 @@ const SocialButtons = ({ iconTheme }: Props) => {
   const upsertUserProfile = async (userCredential: UserCredential, provider: "google" | "facebook") => {
     const user = userCredential.user;
     const displayName = user.displayName || user.email?.split("@")[0] || "User";
-    const photoURL = user.photoURL || "";
+    const providerPhotoURL = user.photoURL || "";
     const email = user.email || "";
 
+    const userRef = doc(db, "users", user.uid);
+    const userDoc = await getDoc(userRef);
+    
+    let photoURL = providerPhotoURL;
+    if (userDoc.exists()) {
+      const existingData = userDoc.data();
+      const existingPhotoURL = existingData.photoURL;
+      
+      if (existingPhotoURL && existingPhotoURL.trim() !== "") {
+        const isCloudinaryUrl = existingPhotoURL.includes("cloudinary.com") || existingPhotoURL.includes("res.cloudinary.com");
+        const isProviderUrl = existingPhotoURL.includes("googleusercontent.com") || existingPhotoURL.includes("fbcdn.net") || existingPhotoURL.includes("facebook.com");
+        
+        if (isCloudinaryUrl || (!isProviderUrl && existingPhotoURL !== providerPhotoURL)) {
+          photoURL = existingPhotoURL;
+        }
+      }
+    }
+
     await setDoc(
-      doc(db, "users", user.uid),
+      userRef,
       {
         userName: displayName,
         displayName,

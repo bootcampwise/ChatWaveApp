@@ -2,17 +2,17 @@ import { auth, db } from "@/firebase/firebase";
 import { ChatPreview, ChatsState, TypingUser } from "@/types";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
-    collection,
-    deleteDoc,
-    doc,
-    DocumentData,
-    getDoc,
-    onSnapshot,
-    orderBy,
-    query,
-    serverTimestamp,
-    updateDoc,
-    writeBatch
+  collection,
+  deleteDoc,
+  doc,
+  DocumentData,
+  getDoc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+  writeBatch
 } from "firebase/firestore";
 
 const initialState: ChatsState = {
@@ -75,7 +75,7 @@ export const createConversation = createAsyncThunk<
       lastMessageText: "Conversation created.",
       lastMessageBy: currentUserId,
       lastMessageTime: serverTimestamp(),
-      unreadCount: 1,
+      unreadCount: 0,
       otherUserId: currentUserId,
     }, { merge: true });
 
@@ -165,6 +165,7 @@ export const listenToInbox = createAsyncThunk<
 
     const q = query(inboxRef, orderBy("lastMessageTime", "desc"));
 
+    let isFirstSnapshot = true;
     inboxUnsubscribe = onSnapshot(q, async (snapshot) => {
       const fetchPromises = snapshot.docs.map(async (docSnap) => {
         const data = docSnap.data();
@@ -188,24 +189,21 @@ export const listenToInbox = createAsyncThunk<
 
           if (otherUserId) {
             try {
-              const userDocRef = doc(db, "users", otherUserId);
-              const userDocSnap = await getDoc(userDocRef);
+              const [userDocSnap, presenceDocSnap] = await Promise.all([
+                getDoc(doc(db, "users", otherUserId)),
+                getDoc(doc(db, "presence", otherUserId)).catch(() => null),
+              ]);
 
               if (userDocSnap.exists()) {
                 const userData = userDocSnap.data();
-                otherUserName = userData.userName || userData.displayName;
+                otherUserName = userData.userName || userData.displayName || "Unknown User";
                 const photoURL = userData.photoURL;
                 otherUserPhoto = (photoURL && photoURL.trim() !== '') ? photoURL : undefined;
               }
 
-              try {
-                const presenceDocRef = doc(db, "presence", otherUserId);
-                const presenceDocSnap = await getDoc(presenceDocRef);
-                if (presenceDocSnap.exists()) {
-                  const presenceData = presenceDocSnap.data();
-                  otherUserOnline = presenceData.isOnline === true;
-                }
-              } catch (presenceError) {
+              if (presenceDocSnap?.exists()) {
+                const presenceData = presenceDocSnap.data();
+                otherUserOnline = presenceData.isOnline === true;
               }
             } catch (error) {
             }
@@ -233,8 +231,12 @@ export const listenToInbox = createAsyncThunk<
       });
 
       const previews = await Promise.all(fetchPromises);
-
       dispatch(setPreviews(previews));
+      
+      if (isFirstSnapshot) {
+        isFirstSnapshot = false;
+        dispatch(setLoading(false));
+      }
     });
 
   } catch (error: unknown) {
@@ -356,6 +358,9 @@ const chatsSlice = createSlice({
       state.previews = action.payload;
       state.error = null;
     },
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.loading = action.payload;
+    },
     updateChatTypingUsers: (
       state,
       action: PayloadAction<{ conversationId: string; typingUsers: TypingUser[] }>
@@ -386,11 +391,19 @@ const chatsSlice = createSlice({
       .addCase(createGroupConversation.fulfilled, (state) => { state.loading = false; })
       .addCase(createGroupConversation.rejected, (state, action) => { state.loading = false; state.error = action.payload as string; })
 
-      .addCase(listenToInbox.pending, (state) => { state.loading = true; state.error = null; })
-      .addCase(listenToInbox.fulfilled, (state) => { state.loading = false; })
-      .addCase(listenToInbox.rejected, (state, action) => { state.loading = false; state.error = action.payload as string; });
+      .addCase(listenToInbox.pending, (state) => { 
+        state.loading = true; 
+        state.error = null; 
+      })
+      .addCase(listenToInbox.fulfilled, (state) => { 
+        state.loading = false; 
+      })
+      .addCase(listenToInbox.rejected, (state, action) => { 
+        state.loading = false; 
+        state.error = action.payload as string; 
+      });
   },
 });
 
-export const { setPreviews, clearInbox, updateChatTypingUsers } = chatsSlice.actions;
+export const { setPreviews, clearInbox, updateChatTypingUsers, setLoading } = chatsSlice.actions;
 export default chatsSlice.reducer;

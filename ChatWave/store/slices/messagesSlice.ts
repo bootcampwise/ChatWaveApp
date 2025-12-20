@@ -16,6 +16,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  updateDoc,
   writeBatch,
 } from "firebase/firestore";
 import { v4 as uuidv4 } from 'uuid';
@@ -30,6 +31,7 @@ const initialState: MessageState = {
 
 let messagesUnsubscribe: (() => void) | null = null;
 let typingUnsubscribe: (() => void) | null = null;
+const unreadCountResetConversations = new Set<string>();
 
 const safeToISOString = (ts: unknown): string | null => {
   try {
@@ -704,6 +706,8 @@ export const listenToMessages = createAsyncThunk(
         messagesUnsubscribe = null;
       }
 
+      dispatch(setMessages([]));
+
       const messagesRef = collection(
         db,
         "conversations",
@@ -713,6 +717,13 @@ export const listenToMessages = createAsyncThunk(
 
       const q = query(messagesRef, orderBy("createdAt", "desc"));
       messagesUnsubscribe = onSnapshot(q, (snapshot) => {
+        const state = getState() as { messages: MessageState };
+        const activeConversationId = state.messages.activeConversationId;
+
+        if (activeConversationId !== conversationId) {
+          return;
+        }
+
         const currentUserId = currentUser.uid;
         const list: Message[] = [];
 
@@ -740,13 +751,9 @@ export const listenToMessages = createAsyncThunk(
 
         dispatch(setMessages(list));
 
-        const state = getState() as { messages: MessageState };
-        const activeConversationId = state.messages.activeConversationId;
-
         if (activeConversationId === conversationId) {
           const batch = writeBatch(db);
           let updatesNeeded = false;
-
 
           snapshot.docs.forEach((docSnap) => {
             const data = docSnap.data();
@@ -758,17 +765,19 @@ export const listenToMessages = createAsyncThunk(
             }
           });
 
-          const myPreviewRef = doc(
-            db,
-            "users",
-            currentUserId,
-            "chat_previews",
-            conversationId
-          );
-          batch.set(myPreviewRef, { unreadCount: 0 }, { merge: true });
-
-
-          if (updatesNeeded || list.length > 0) {
+          if (!unreadCountResetConversations.has(conversationId)) {
+            unreadCountResetConversations.add(conversationId);
+            const myPreviewRef = doc(
+              db,
+              "users",
+              currentUserId,
+              "chat_previews",
+              conversationId
+            );
+            updateDoc(myPreviewRef, { unreadCount: 0 }).catch(() => {});
+          }
+          
+          if (updatesNeeded) {
             batch
               .commit()
               .catch(() => { });
@@ -921,33 +930,57 @@ const messagesSlice = createSlice({
     },
 
 
-    clearMessages: (state) => {
-      state.messages = [];
-      state.activeConversationId = null;
-      state.typingUsers = [];
-      if (messagesUnsubscribe) {
-        messagesUnsubscribe();
-        messagesUnsubscribe = null;
-      }
-      if (typingUnsubscribe) {
-        typingUnsubscribe();
-        typingUnsubscribe = null;
-      }
-    },
+          clearMessages: (state) => {
+            state.messages = [];
+            const previousConversationId = state.activeConversationId;
+            state.activeConversationId = null;
+            state.typingUsers = [];
+            if (previousConversationId) {
+              unreadCountResetConversations.delete(previousConversationId);
+            }
+            if (messagesUnsubscribe) {
+              messagesUnsubscribe();
+              messagesUnsubscribe = null;
+            }
+            if (typingUnsubscribe) {
+              typingUnsubscribe();
+              typingUnsubscribe = null;
+            }
+          },
   },
   extraReducers: (builder) => {
     builder
 
-      .addCase(sendMessage.pending, (state) => {
+      .addCase(sendMessage.pending, (state, action) => {
         state.loading = true;
         state.error = null;
+        const { conversationId, text, attachmentUrl, attachmentType, attachmentName } = action.meta.arg;
+        const currentUserId = auth.currentUser?.uid;
+        if (currentUserId && state.activeConversationId === conversationId) {
+          const optimisticMessage: Message = {
+            id: `temp-${Date.now()}`,
+            senderId: currentUserId,
+            text: text || "",
+            attachmentUrl: attachmentUrl || null,
+            attachmentType: attachmentType || null,
+            attachmentName: attachmentName || null,
+            createdAt: new Date().toISOString(),
+            readBy: [currentUserId],
+            type: "text",
+          };
+          state.messages = [optimisticMessage, ...state.messages];
+        }
       })
-      .addCase(sendMessage.fulfilled, (state) => {
+      .addCase(sendMessage.fulfilled, (state, action) => {
         state.loading = false;
+        if (action.payload) {
+          state.messages = state.messages.filter(msg => !msg.id.startsWith('temp-'));
+        }
       })
       .addCase(sendMessage.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
+        state.messages = state.messages.filter(msg => !msg.id.startsWith('temp-'));
       })
 
 

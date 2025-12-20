@@ -83,46 +83,48 @@ function AuthInitializer({ onReady }: { onReady: () => void }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        const userDoc = await getDoc(doc(db, "users", firebaseUser.uid));
-        if (userDoc.exists()) {
-          const userData = userDoc.data();
-          const normalizedData = {
-            ...userData,
-            uid: firebaseUser.uid,
-            createdAt: toIso(userData.createdAt),
-            updatedAt: toIso(userData.updatedAt),
-          };
-          dispatch(setUser(normalizedData));
+      try {
+        if (firebaseUser) {
+          const userDoc = await getDoc(doc(db, "users", firebaseUser.uid));
+          if (userDoc.exists()) {
+            const userData = userDoc.data();
+            dispatch(setUser({
+              ...userData,
+              uid: firebaseUser.uid,
+              createdAt: toIso(userData.createdAt),
+              updatedAt: toIso(userData.updatedAt),
+            }));
 
-          async function setupNotifications() {
-            if (!firebaseUser) return;
-            const token = await registerForPushNotificationsAsync();
-            if (token) {
-              await saveTokenToFirestore(token);
-            } else {
+            async function setupNotifications() {
+              if (!firebaseUser) return;
+              const token = await registerForPushNotificationsAsync();
+              if (token) {
+                await saveTokenToFirestore(token);
+              } else {
+              }
             }
+
+            setTimeout(() => {
+              setupNotifications();
+            }, 500);
+
+            initializeClientNotifications();
+            initializePresence();
+          } else {
+            dispatch(setUser(null));
+            cleanupClientNotifications();
+            cleanupPresence();
           }
-
-          setTimeout(() => {
-            setupNotifications();
-          }, 500);
-
-          initializeClientNotifications();
-          initializePresence();
         } else {
           dispatch(setUser(null));
           cleanupClientNotifications();
           cleanupPresence();
         }
-      } else {
+      } catch (e) {
         dispatch(setUser(null));
-        cleanupClientNotifications();
-        cleanupPresence();
+      } finally {
+        onReady();
       }
-
-
-      onReady();
     });
 
     return unsubscribe;

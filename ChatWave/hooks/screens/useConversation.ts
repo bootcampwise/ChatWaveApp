@@ -100,8 +100,8 @@ export const useConversation = () => {
     dispatch(listenToTypingStatus({ conversationId }));
 
     return () => {
-      dispatch(stopTyping({ conversationId }));
       dispatch(clearMessages());
+      dispatch(stopTyping({ conversationId }));
     };
   }, [conversationId, type, otherUserId, dispatch]);
 
