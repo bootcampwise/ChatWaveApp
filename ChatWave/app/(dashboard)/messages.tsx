@@ -15,7 +15,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -61,8 +61,14 @@ export default function Messages() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.blackSection}>
         <View style={styles.headerContainer}>
-          <TouchableOpacity style={styles.searchButton} onPress={() => setShowSearch(true)}>
-            <Image source={require("../../assets/images/search.png")} style={styles.searchIcon} />
+          <TouchableOpacity
+            style={styles.searchButton}
+            onPress={() => setShowSearch(true)}
+          >
+            <Image
+              source={require("../../assets/images/search.png")}
+              style={styles.searchIcon}
+            />
           </TouchableOpacity>
           <Text style={styles.title}>Home</Text>
           <TouchableOpacity
@@ -83,7 +89,10 @@ export default function Messages() {
               <TouchableOpacity key={item.id} style={styles.statusItem}>
                 <View style={styles.statusPhotoContainer}>
                   {item.hasStory && <View style={styles.purpleRing} />}
-                  <Image source={{ uri: item.image }} style={styles.statusImage} />
+                  <Image
+                    source={{ uri: item.image }}
+                    style={styles.statusImage}
+                  />
                 </View>
                 <Text style={styles.statusName} numberOfLines={1}>
                   {item.name}
@@ -92,7 +101,6 @@ export default function Messages() {
             ))}
           </ScrollView>
         </View>
-
       </View>
 
       <View style={styles.chatContainer}>
@@ -131,9 +139,13 @@ export default function Messages() {
                   <View style={styles.swipeActionsContainer}>
                     <TouchableOpacity
                       style={styles.swipeActionButton}
-                      onPress={() => handleToggleMute(item.conversationId, isMuted)}
+                      onPress={() =>
+                        handleToggleMute(item.conversationId, isMuted)
+                      }
                     >
-                      <View style={[styles.swipeActionCircle, styles.muteButton]}>
+                      <View
+                        style={[styles.swipeActionCircle, styles.muteButton]}
+                      >
                         <Image
                           source={require("../../assets/images/Notification.png")}
                           style={styles.swipeActionIcon}
@@ -144,7 +156,9 @@ export default function Messages() {
                       style={styles.swipeActionButton}
                       onPress={() => handleDeleteChat(item.conversationId)}
                     >
-                      <View style={[styles.swipeActionCircle, styles.deleteButton]}>
+                      <View
+                        style={[styles.swipeActionCircle, styles.deleteButton]}
+                      >
                         <Image
                           source={require("../../assets/images/remove.png")}
                           style={styles.swipeActionIcon}
@@ -178,13 +192,17 @@ export default function Messages() {
                   >
                     {chatData.isGroup ? (
                       <View style={styles.avatarWrapper}>
-                        {chatData.displayPhoto && chatData.displayPhoto.trim() !== "" ? (
+                        {chatData.displayPhoto &&
+                        chatData.displayPhoto.trim() !== "" ? (
                           <Image
                             source={{ uri: chatData.displayPhoto }}
                             style={styles.avatar}
                           />
                         ) : (
-                          <InitialAvatar name={chatData.displayName} size={56} />
+                          <InitialAvatar
+                            name={chatData.displayName}
+                            size={56}
+                          />
                         )}
                       </View>
                     ) : (
@@ -197,18 +215,26 @@ export default function Messages() {
                     )}
 
                     <View style={styles.chatInfo}>
-                      <Text style={styles.chatName}>{chatData.displayName}</Text>
+                      <Text style={styles.chatName}>
+                        {chatData.displayName}
+                      </Text>
 
                       {chatData.isTyping ? (
                         <View style={styles.typingRow}>
                           <Text style={styles.typingIndicatorText}>
-                            {getTypingIndicatorText(chatData.typingUsers, chatData.isGroup)}
+                            {getTypingIndicatorText(
+                              chatData.typingUsers,
+                              chatData.isGroup
+                            )}
                           </Text>
                           <TypingDots />
                         </View>
                       ) : (
                         <Text
-                          style={[styles.lastMsg, chatData.unread > 0 && styles.unreadMessageText]}
+                          style={[
+                            styles.lastMsg,
+                            chatData.unread > 0 && styles.unreadMessageText,
+                          ]}
                           numberOfLines={1}
                         >
                           {chatData.isMine && "You: "}
@@ -218,10 +244,14 @@ export default function Messages() {
                     </View>
 
                     <View style={styles.timeAndBadge}>
-                      <Text style={styles.timeText}>{chatData.timeDisplay}</Text>
+                      <Text style={styles.timeText}>
+                        {chatData.timeDisplay}
+                      </Text>
                       {chatData.unread > 0 && (
                         <View style={styles.unreadBadge}>
-                          <Text style={styles.unreadText}>{chatData.unread}</Text>
+                          <Text style={styles.unreadText}>
+                            {chatData.unread}
+                          </Text>
                         </View>
                       )}
                     </View>
@@ -247,7 +277,7 @@ export default function Messages() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.black
+    backgroundColor: Colors.black,
   },
   loaderContainer: {
     flex: 1,
@@ -262,12 +292,10 @@ const styles = StyleSheet.create({
     color: Colors.white,
   },
 
-
   blackSection: {
     height: 257,
     backgroundColor: Colors.black,
     paddingTop: 30,
-
   },
 
   headerContainer: {
@@ -289,7 +317,7 @@ const styles = StyleSheet.create({
   searchIcon: {
     width: 18,
     height: 18,
-    tintColor: Colors.white
+    tintColor: Colors.white,
   },
   title: {
     fontFamily: Fonts.heading,
@@ -317,10 +345,9 @@ const styles = StyleSheet.create({
     borderRadius: 22,
   },
 
-
   statusBar: {
     height: 92,
-    marginTop: 40
+    marginTop: 40,
   },
   statusScrollContent: {
     paddingLeft: 24,
@@ -332,7 +359,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginRight: 16,
     width: 64,
-
   },
 
   statusPhotoContainer: {
@@ -361,13 +387,12 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 29,
     zIndex: 1,
-
   },
   statusName: {
     color: Colors.textMuted,
     fontSize: 14,
     fontFamily: Fonts.body,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     marginTop: 4,
     textAlign: "center",
     width: 64,
@@ -384,9 +409,19 @@ const styles = StyleSheet.create({
   },
 
   emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-  emptyText: { fontSize: 18, color: Colors.textMuted, fontWeight: "600", marginTop: 12, fontFamily: Fonts.heading },
-  emptySub: { fontSize: 14, color: Colors.textMuted, marginTop: 8, fontFamily: Fonts.body },
-
+  emptyText: {
+    fontSize: 18,
+    color: Colors.textMuted,
+    fontWeight: "600",
+    marginTop: 12,
+    fontFamily: Fonts.heading,
+  },
+  emptySub: {
+    fontSize: 14,
+    color: Colors.textMuted,
+    marginTop: 8,
+    fontFamily: Fonts.body,
+  },
 
   skeletonContainer: {
     flex: 1,
@@ -442,20 +477,25 @@ const styles = StyleSheet.create({
   avatarWrapper: { position: "relative" },
   avatar: { width: 56, height: 56, borderRadius: 28 },
   chatInfo: { flex: 1, marginLeft: 16 },
-  chatName: { fontSize: 18, lineHeight: 22, fontFamily: Fonts.body, fontWeight: "500", color: Colors.text },
+  chatName: {
+    fontSize: 18,
+    lineHeight: 22,
+    fontFamily: Fonts.body,
+    fontWeight: "500",
+    color: Colors.text,
+  },
   lastMsg: { fontSize: 14, color: "#666", marginTop: 4 },
   unreadMessageText: { fontWeight: "bold", color: "#000" },
-
 
   typingRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 4
+    marginTop: 4,
   },
   typingIndicatorText: {
     fontSize: 14,
     color: "#797C7B",
-    fontStyle: "italic"
+    fontStyle: "italic",
   },
 
   timeAndBadge: { alignItems: "flex-end" },
@@ -472,7 +512,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   unreadText: { color: "#fff", fontSize: 11, fontWeight: "bold" },
-
 
   fab: {
     position: "absolute",

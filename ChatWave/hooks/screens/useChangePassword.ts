@@ -2,9 +2,9 @@ import { auth } from "@/firebase/firebase";
 import { ChangePasswordFormValues } from "@/types";
 import { router } from "expo-router";
 import {
-    EmailAuthProvider,
-    reauthenticateWithCredential,
-    updatePassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
 } from "firebase/auth";
 import { useForm } from "react-hook-form";
 import { Alert } from "react-native";
@@ -60,7 +60,10 @@ export const useChangePassword = () => {
       } else if (firebaseError.code === "auth/weak-password") {
         Alert.alert("Error", "New password is too weak.");
       } else {
-        Alert.alert("Error", firebaseError.message || "Failed to change password.");
+        Alert.alert(
+          "Error",
+          firebaseError.message || "Failed to change password."
+        );
       }
     }
   };
@@ -73,4 +76,3 @@ export const useChangePassword = () => {
     onSubmit,
   };
 };
-

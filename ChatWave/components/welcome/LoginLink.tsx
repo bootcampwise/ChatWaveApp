@@ -1,4 +1,8 @@
-import { Cairo_400Regular, Cairo_500Medium, useFonts } from "@expo-google-fonts/cairo";
+import {
+  Cairo_400Regular,
+  Cairo_500Medium,
+  useFonts,
+} from "@expo-google-fonts/cairo";
 import { Link } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -30,7 +34,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: 15,
-    marginBottom:10,
+    marginBottom: 10,
     paddingHorizontal: 20,
   },
   normalText: {

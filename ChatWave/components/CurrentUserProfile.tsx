@@ -5,7 +5,6 @@ import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import InitialAvatar from "./ui/InitialAvatar";
 
-
 export default function CurrentUserProfile({
   size = "medium",
   showName = true,
@@ -51,7 +50,10 @@ export default function CurrentUserProfile({
     <View style={[styles.container, containerStyle]}>
       <View style={styles.avatarContainer}>
         {hasPhoto ? (
-          <Image source={{ uri: user?.photoURL as string }} style={[styles.avatar, avatarDynamicStyle]} />
+          <Image
+            source={{ uri: user?.photoURL as string }}
+            style={[styles.avatar, avatarDynamicStyle]}
+          />
         ) : (
           <InitialAvatar name={userName} size={avatarSizeValue} />
         )}
@@ -142,4 +144,3 @@ const styles = StyleSheet.create({
     height: 24,
   },
 });
-

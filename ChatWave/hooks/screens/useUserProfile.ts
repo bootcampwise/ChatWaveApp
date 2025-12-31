@@ -1,7 +1,14 @@
 import { auth, db } from "@/firebase/firebase";
 import { MediaItem, UserData } from "@/types";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { collection, doc, getDoc, getDocs, orderBy, query } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+} from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 
 export const useUserProfile = () => {
@@ -32,7 +39,6 @@ export const useUserProfile = () => {
     try {
       setLoading(true);
       setError(null);
-
 
       const userDocRef = doc(db, "users", userId);
       const userDocSnap = await getDoc(userDocRef);
@@ -76,7 +82,12 @@ export const useUserProfile = () => {
         return;
       }
 
-      const messagesRef = collection(db, "conversations", conversationId, "messages");
+      const messagesRef = collection(
+        db,
+        "conversations",
+        conversationId,
+        "messages"
+      );
 
       let querySnapshot;
       try {
@@ -100,9 +111,10 @@ export const useUserProfile = () => {
           data.attachmentUrl &&
           (data.attachmentType === "image" || data.attachmentType === "video")
         ) {
-          const createdAt = data.createdAt?.toMillis?.() ||
+          const createdAt =
+            data.createdAt?.toMillis?.() ||
             (data.createdAt?.seconds ? data.createdAt.seconds * 1000 : 0) ||
-            (typeof data.createdAt === 'number' ? data.createdAt : 0);
+            (typeof data.createdAt === "number" ? data.createdAt : 0);
 
           media.push({
             id: docSnap.id,
@@ -149,4 +161,3 @@ export const useUserProfile = () => {
     displayedMedia,
   };
 };
-

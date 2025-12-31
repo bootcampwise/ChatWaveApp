@@ -91,7 +91,10 @@ const styles = StyleSheet.create({
   },
 });
 
-export const useLocationMessage = (locationData: LocationData, isSender: boolean) => {
+export const useLocationMessage = (
+  locationData: LocationData,
+  isSender: boolean
+) => {
   const handlePress = () => {
     const { latitude, longitude } = locationData;
     if (latitude && longitude) {
@@ -100,13 +103,19 @@ export const useLocationMessage = (locationData: LocationData, isSender: boolean
     }
   };
 
-  const cardStyle = isSender ? styles.locationCardSender : styles.locationCardReceiver;
+  const cardStyle = isSender
+    ? styles.locationCardSender
+    : styles.locationCardReceiver;
   const iconContainerStyle = isSender
     ? styles.locationIconContainerSender
     : styles.locationIconContainerReceiver;
   const iconStyle = isSender ? styles.locationIconSender : styles.locationIcon;
-  const contentStyle = isSender ? styles.locationContentSender : styles.locationContent;
-  const labelStyle = isSender ? styles.locationLabelSender : styles.locationLabel;
+  const contentStyle = isSender
+    ? styles.locationContentSender
+    : styles.locationContent;
+  const labelStyle = isSender
+    ? styles.locationLabelSender
+    : styles.locationLabel;
   const textStyle = isSender ? styles.locationTextSender : styles.locationText;
 
   return {

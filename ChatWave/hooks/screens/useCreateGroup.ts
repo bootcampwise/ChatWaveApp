@@ -17,7 +17,9 @@ export const useCreateGroup = () => {
   const [groupDescription, setGroupDescription] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<ContactUser[]>([]);
   const [tags] = useState(["Group work", "Team relationship"]);
-  const [userProfile, setUserProfile] = useState<FirebaseUserProfile | null>(null);
+  const [userProfile, setUserProfile] = useState<FirebaseUserProfile | null>(
+    null
+  );
   const [isCreating, setIsCreating] = useState(false);
 
   useEffect(() => {
@@ -31,9 +33,7 @@ export const useCreateGroup = () => {
         if (userDocSnap.exists()) {
           setUserProfile(userDocSnap.data());
         }
-      } catch (error) {
-
-      }
+      } catch (error) {}
     };
 
     fetchUserProfile();
@@ -44,9 +44,7 @@ export const useCreateGroup = () => {
       try {
         const newMembers = JSON.parse(params.selectedMembers as string);
         setSelectedMembers(newMembers);
-      } catch (error) {
-
-      }
+      } catch (error) {}
     }
 
     if (params.groupName && typeof params.groupName === "string") {
@@ -129,4 +127,3 @@ export const useCreateGroup = () => {
     handleCreateGroup,
   };
 };
-

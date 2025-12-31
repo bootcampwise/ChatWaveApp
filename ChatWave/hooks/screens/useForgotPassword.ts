@@ -28,7 +28,8 @@ export const useForgotPassword = () => {
         router.replace("/(auth)/Login");
       }, 1200);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to send reset email";
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to send reset email";
       setMsg(errorMessage);
     }
   };
@@ -41,4 +42,3 @@ export const useForgotPassword = () => {
     onReset,
   };
 };
-

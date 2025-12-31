@@ -25,7 +25,6 @@ import "react-native-get-random-values";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Provider } from "react-redux";
 
-
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -35,7 +34,6 @@ export default function RootLayout() {
     "Caros-Bold": require("../assets/fonts/Caros-Bold.otf"),
     "Caros-Medium": require("../assets/fonts/Caros-Medium.otf"),
   });
-
 
   useEffect(() => {
     GoogleSignin.configure({
@@ -48,7 +46,6 @@ export default function RootLayout() {
       scopes: ["profile", "email"],
     });
   }, []);
-
 
   useEffect(() => {
     const cleanup = configureNotificationHandlers();
@@ -63,20 +60,19 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Provider store={store}>
         <KeyboardProvider>
-          <AuthInitializer onReady={() => {
-            setIsReady(true);
-            SplashScreen.hideAsync();
-          }} />
+          <AuthInitializer
+            onReady={() => {
+              setIsReady(true);
+              SplashScreen.hideAsync();
+            }}
+          />
           <StatusBar style="auto" />
-          {isReady && (
-            <Stack screenOptions={{ headerShown: false }} />
-          )}
+          {isReady && <Stack screenOptions={{ headerShown: false }} />}
         </KeyboardProvider>
       </Provider>
     </GestureHandlerRootView>
   );
 }
-
 
 function AuthInitializer({ onReady }: { onReady: () => void }) {
   const dispatch = useAppDispatch();
@@ -88,12 +84,14 @@ function AuthInitializer({ onReady }: { onReady: () => void }) {
           const userDoc = await getDoc(doc(db, "users", firebaseUser.uid));
           if (userDoc.exists()) {
             const userData = userDoc.data();
-            dispatch(setUser({
-              ...userData,
-              uid: firebaseUser.uid,
-              createdAt: toIso(userData.createdAt),
-              updatedAt: toIso(userData.updatedAt),
-            }));
+            dispatch(
+              setUser({
+                ...userData,
+                uid: firebaseUser.uid,
+                createdAt: toIso(userData.createdAt),
+                updatedAt: toIso(userData.updatedAt),
+              })
+            );
 
             async function setupNotifications() {
               if (!firebaseUser) return;

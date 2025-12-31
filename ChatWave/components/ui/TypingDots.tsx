@@ -76,4 +76,3 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.textMuted,
   },
 });
-

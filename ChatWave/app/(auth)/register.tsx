@@ -7,14 +7,8 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Register() {
-  const {
-    control,
-    handleSubmit,
-    isSubmitting,
-    isValid,
-    isLoading,
-    onSubmit,
-  } = useRegister();
+  const { control, handleSubmit, isSubmitting, isValid, isLoading, onSubmit } =
+    useRegister();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -26,25 +20,49 @@ export default function Register() {
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
-
         <View style={styles.headerContainer}>
           <View style={styles.headerTitleRow}>
             <Text style={styles.headerTitle}>Sign up with </Text>
             <View>
               <View style={styles.headerUnderline} />
-              <Text style={[styles.headerTitle, styles.headerHighlight]}>Email</Text>
+              <Text style={[styles.headerTitle, styles.headerHighlight]}>
+                Email
+              </Text>
             </View>
           </View>
           <Text style={styles.headerDescription}>
-            Get chatting with friends and family today by signing up for our chat app!
+            Get chatting with friends and family today by signing up for our
+            chat app!
           </Text>
         </View>
 
         <View style={styles.form}>
-          <LabeledInput control={control} name="userName" label="Your name" placeholder="John Doe" />
-          <LabeledInput control={control} name="email" label="Your email" placeholder="example@gmail.com" />
-          <LabeledInput control={control} name="password" label="Password" placeholder="••••••••" secureTextEntry />
-          <LabeledInput control={control} name="confirmPassword" label="Confirm Password" placeholder="••••••••" secureTextEntry />
+          <LabeledInput
+            control={control}
+            name="userName"
+            label="Your name"
+            placeholder="John Doe"
+          />
+          <LabeledInput
+            control={control}
+            name="email"
+            label="Your email"
+            placeholder="example@gmail.com"
+          />
+          <LabeledInput
+            control={control}
+            name="password"
+            label="Password"
+            placeholder="••••••••"
+            secureTextEntry
+          />
+          <LabeledInput
+            control={control}
+            name="confirmPassword"
+            label="Confirm Password"
+            placeholder="••••••••"
+            secureTextEntry
+          />
 
           <View style={styles.buttonContainer}>
             <UiButton
@@ -77,10 +95,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
   },
   headerTitleRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    alignItems: "center",
   },
   headerTitle: {
     fontFamily: Fonts.heading,

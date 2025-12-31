@@ -6,13 +6,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const ForgotPassword = () => {
-  const {
-    control,
-    handleSubmit,
-    isSubmitting,
-    msg,
-    onReset,
-  } = useForgotPassword();
+  const { control, handleSubmit, isSubmitting, msg, onReset } =
+    useForgotPassword();
 
   return (
     <SafeAreaView style={styles.container}>

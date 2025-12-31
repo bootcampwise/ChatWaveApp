@@ -1,6 +1,25 @@
-
 import { auth, db } from "@/firebase/firebase";
-import { collection, doc, getDoc, onSnapshot, query, where } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  onSnapshot,
+  query,
+  where,
+} from "firebase/firestore";
+
+interface ContactData {
+  name?: string;
+}
+
+interface MessageData {
+  type?: string;
+  text?: string;
+  contactData?: ContactData;
+  attachmentName?: string;
+  senderId?: string;
+  [key: string]: unknown;
+}
 
 let conversationListeners: (() => void)[] = [];
 let messageListeners: Map<string, () => void> = new Map();
@@ -33,11 +52,10 @@ async function sendPushNotificationToUser(
 
     const result = await response.json();
     return result;
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
-function getNotificationBody(message: any): string {
+function getNotificationBody(message: MessageData): string {
   const messageType = message.type || "text";
   const text = message.text || "";
 
@@ -90,7 +108,12 @@ function setupConversationListener(conversationId: string) {
         return;
       }
 
-      const messagesRef = collection(db, "conversations", conversationId, "messages");
+      const messagesRef = collection(
+        db,
+        "conversations",
+        conversationId,
+        "messages"
+      );
       const processedMessageIds = new Set<string>();
       const MAX_PROCESSED_IDS = 1000;
 
@@ -135,8 +158,7 @@ function setupConversationListener(conversationId: string) {
                 if (senderDoc.exists()) {
                   senderName = senderDoc.data()?.userName || "Someone";
                 }
-              } catch (error) {
-              }
+              } catch (error) {}
 
               const notificationTitle =
                 conversationType === "group"
@@ -144,42 +166,45 @@ function setupConversationListener(conversationId: string) {
                   : senderName;
 
               const notificationBody = getNotificationBody(messageData);
-              const recipients = members.filter((id: string) => id !== currentUser && id);
+              const recipients = members.filter(
+                (id: string) => id !== currentUser && id
+              );
 
               if (recipients.length === 0) {
                 return;
               }
 
-              const notificationPromises = recipients.map(async (userId: string) => {
-                if (!userId) return;
-                try {
-                  const userCheck = auth.currentUser?.uid;
-                  if (!userCheck || userCheck !== currentUser) {
-                    return;
-                  }
-
-                  const userDoc = await getDoc(doc(db, "users", userId));
-                  if (!userDoc.exists()) {
-                    return;
-                  }
-
-                  const expoPushToken = userDoc.data()?.expoPushToken;
-                  if (!expoPushToken) {
-                    return;
-                  }
-
-                  await sendPushNotificationToUser(
-                    expoPushToken,
-                    notificationTitle,
-                    notificationBody,
-                    {
-                      conversationId,
-                      senderId,
+              const notificationPromises = recipients.map(
+                async (userId: string) => {
+                  if (!userId) return;
+                  try {
+                    const userCheck = auth.currentUser?.uid;
+                    if (!userCheck || userCheck !== currentUser) {
+                      return;
                     }
-                  );
-                } catch (error) {
+
+                    const userDoc = await getDoc(doc(db, "users", userId));
+                    if (!userDoc.exists()) {
+                      return;
+                    }
+
+                    const expoPushToken = userDoc.data()?.expoPushToken;
+                    if (!expoPushToken) {
+                      return;
+                    }
+
+                    await sendPushNotificationToUser(
+                      expoPushToken,
+                      notificationTitle,
+                      notificationBody,
+                      {
+                        conversationId,
+                        senderId,
+                      }
+                    );
+                  } catch (error) {}
                 }
-              });
+              );
 
               await Promise.all(notificationPromises);
             }
@@ -187,14 +212,12 @@ function setupConversationListener(conversationId: string) {
 
           await Promise.all(processPromises);
         },
-        (error) => {
-        }
+        (error) => {}
       );
 
       messageListeners.set(conversationId, unsubscribe);
     })
-    .catch((error) => {
-    });
+    .catch((error) => {});
 }
 
 export function initializeClientNotifications() {
@@ -232,8 +255,7 @@ export function initializeClientNotifications() {
         setupConversationListener(conversationId);
       });
     },
-    (error) => {
-    }
+    (error) => {}
   );
 
   conversationListeners.push(unsubscribe);
@@ -244,16 +266,14 @@ export function cleanupClientNotifications() {
   conversationListeners.forEach((unsubscribe) => {
     try {
       unsubscribe();
-    } catch (error) {
-    }
+    } catch (error) {}
   });
   conversationListeners = [];
 
   messageListeners.forEach((unsubscribe) => {
     try {
       unsubscribe();
-    } catch (error) {
-    }
+    } catch (error) {}
   });
   messageListeners.clear();
 

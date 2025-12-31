@@ -1,7 +1,18 @@
 import { auth } from "@/firebase/firebase";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { deleteChatPreview, listenToInbox, listenToTypingForPreview, toggleChatMute } from "@/store/slices/chatPreviewsSlice";
-import { ChatPreview, ChatRowData, OtherUserProfileData, StatusItem, TypingUser } from "@/types";
+import {
+  deleteChatPreview,
+  listenToInbox,
+  listenToTypingForPreview,
+  toggleChatMute,
+} from "@/store/slices/chatPreviewsSlice";
+import {
+  ChatPreview,
+  ChatRowData,
+  OtherUserProfileData,
+  StatusItem,
+  TypingUser,
+} from "@/types";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
@@ -18,15 +29,42 @@ export const useMessages = () => {
   const [swipedRowId, setSwipedRowId] = useState<string | null>(null);
   const isNavigatingRef = useRef<boolean>(false);
   const openingConversationIdRef = useRef<string | null>(null);
-  const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
   const swipeableRefs = useRef<Map<string, Swipeable>>(new Map());
 
   const mockStatuses: StatusItem[] = [
-    { id: "1", name: "My status", image: "https://randomuser.me/api/portraits/men/32.jpg", hasStory: true },
-    { id: "2", name: "Adil", image: "https://randomuser.me/api/portraits/men/45.jpg", hasStory: true },
-    { id: "3", name: "Marina", image: "https://randomuser.me/api/portraits/women/44.jpg", hasStory: true },
-    { id: "4", name: "Dean", image: "https://randomuser.me/api/portraits/men/62.jpg", hasStory: false },
-    { id: "5", name: "Max", image: "https://randomuser.me/api/portraits/men/86.jpg", hasStory: true },
+    {
+      id: "1",
+      name: "My status",
+      image: "https://randomuser.me/api/portraits/men/32.jpg",
+      hasStory: true,
+    },
+    {
+      id: "2",
+      name: "Adil",
+      image: "https://randomuser.me/api/portraits/men/45.jpg",
+      hasStory: true,
+    },
+    {
+      id: "3",
+      name: "Marina",
+      image: "https://randomuser.me/api/portraits/women/44.jpg",
+      hasStory: true,
+    },
+    {
+      id: "4",
+      name: "Dean",
+      image: "https://randomuser.me/api/portraits/men/62.jpg",
+      hasStory: false,
+    },
+    {
+      id: "5",
+      name: "Max",
+      image: "https://randomuser.me/api/portraits/men/86.jpg",
+      hasStory: true,
+    },
   ];
 
   const formatTime = (isoString: string | null): string => {
@@ -44,13 +82,13 @@ export const useMessages = () => {
       } else if (diffMins < 60) {
         return `${diffMins} min ago`;
       } else if (diffHours < 24) {
-        return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+        return `${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
       } else if (diffDays === 1) {
         return "Yesterday";
       } else if (diffDays < 7) {
         return `${diffDays} days ago`;
       } else {
-        return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        return date.toLocaleDateString([], { month: "short", day: "numeric" });
       }
     } catch {
       return "";
@@ -61,8 +99,10 @@ export const useMessages = () => {
     const unread = item.unreadCount;
     const isMine = item.lastMessageBy === currentUserId;
     const timeDisplay = formatTime(item.lastMessageTime);
-    const isGroup = item.type === 'group';
-    const displayName = isGroup ? item.groupName : (item.otherUserName || item.otherUserId);
+    const isGroup = item.type === "group";
+    const displayName = isGroup
+      ? item.groupName
+      : item.otherUserName || item.otherUserId;
     const displayPhoto = isGroup ? item.groupPhoto : item.otherUserPhoto;
     const typingUsers = item.typingUsers || [];
     const isTyping = typingUsers.length > 0;
@@ -70,11 +110,11 @@ export const useMessages = () => {
     const userProfileData: OtherUserProfileData | null = isGroup
       ? null
       : {
-        userId: item.otherUserId || "",
-        userName: item.otherUserName || displayName || "",
-        photoURL: displayPhoto || null,
-        isOnline: item.otherUserOnline || false,
-      };
+          userId: item.otherUserId || "",
+          userName: item.otherUserName || displayName || "",
+          photoURL: displayPhoto || null,
+          isOnline: item.otherUserOnline || false,
+        };
 
     return {
       unread,
@@ -113,7 +153,7 @@ export const useMessages = () => {
   };
 
   const handleCreateGroup = () => {
-    router.push('/groups/Create');
+    router.push("/groups/Create");
   };
 
   const handleDeleteChat = (conversationId: string) => {
@@ -146,7 +186,9 @@ export const useMessages = () => {
 
   const handleToggleMute = async (conversationId: string, isMuted: boolean) => {
     try {
-      await dispatch(toggleChatMute({ conversationId, isMuted: !isMuted })).unwrap();
+      await dispatch(
+        toggleChatMute({ conversationId, isMuted: !isMuted })
+      ).unwrap();
       closeSwipeable(conversationId);
     } catch (error) {
       Alert.alert("Error", "Failed to update mute status. Please try again.");
@@ -172,7 +214,10 @@ export const useMessages = () => {
     setSwipedRowId(null);
   };
 
-  const getTypingIndicatorText = (typingUsers: TypingUser[], isGroup: boolean): string => {
+  const getTypingIndicatorText = (
+    typingUsers: TypingUser[],
+    isGroup: boolean
+  ): string => {
     if (!isGroup) {
       return "typing";
     }
@@ -181,7 +226,9 @@ export const useMessages = () => {
     } else if (typingUsers.length === 2) {
       return `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`;
     } else {
-      return `${typingUsers[0].userName}, ${typingUsers[1].userName} and ${typingUsers.length - 2} others are typing`;
+      return `${typingUsers[0].userName}, ${typingUsers[1].userName} and ${
+        typingUsers.length - 2
+      } others are typing`;
     }
   };
 
@@ -198,34 +245,32 @@ export const useMessages = () => {
 
   // 2. LISTENING TO TYPING STATUS FOR VISIBLE CHATS
   useEffect(() => {
-
     const visibleChats = previews.slice(0, 15);
     visibleChats.forEach((chat) => {
-      dispatch(listenToTypingForPreview({ conversationId: chat.conversationId }));
+      dispatch(
+        listenToTypingForPreview({ conversationId: chat.conversationId })
+      );
     });
   }, [previews, dispatch]);
 
-
   const handleOpenChat = (item: ChatPreview) => {
-    if (item.type === 'group') {
-
+    if (item.type === "group") {
       router.push({
         pathname: "/chat/Conversation",
         params: {
           conversationId: item.conversationId,
-          type: 'group',
+          type: "group",
           groupName: item.groupName,
           groupPhoto: item.groupPhoto || "",
           memberIds: (item.memberIds || []).join(","),
         },
       });
     } else {
-
       router.push({
         pathname: "/chat/Conversation",
         params: {
           conversationId: item.conversationId,
-          type: 'direct',
+          type: "direct",
           otherUserId: item.otherUserId,
           otherUserName: item.otherUserName,
           otherUserPhoto: item.otherUserPhoto,
@@ -255,4 +300,3 @@ export const useMessages = () => {
     handleSwipeClose,
   };
 };
-

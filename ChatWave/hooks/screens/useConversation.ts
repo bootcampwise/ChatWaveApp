@@ -25,11 +25,9 @@ export const useConversation = () => {
   const conversationId = params.conversationId as string;
   const type = (params.type as string) || "direct";
 
-
   const otherUserId = params.otherUserId as string;
   const otherUserPhoto = (params.otherUserPhoto as string) || "";
   const otherUserName = params.otherUserName as string;
-
 
   const groupName = params.groupName as string;
   const groupPhoto = (params.groupPhoto as string) || "";
@@ -64,7 +62,6 @@ export const useConversation = () => {
     >
   >({});
 
-
   const [pendingAttachment, setPendingAttachment] = useState<{
     uri: string;
     type: "image" | "video" | "document";
@@ -82,9 +79,10 @@ export const useConversation = () => {
   const lastTypingUpdateRef = useRef<number>(0);
 
   const currentUserId = auth.currentUser?.uid;
-  const otherUserOnline = useOnlineStatus(type === "direct" ? otherUserId : undefined);
+  const otherUserOnline = useOnlineStatus(
+    type === "direct" ? otherUserId : undefined
+  );
   const { takePhoto } = useChatMedia();
-
 
   useEffect(() => {
     if (!conversationId) {
@@ -104,7 +102,6 @@ export const useConversation = () => {
       dispatch(stopTyping({ conversationId }));
     };
   }, [conversationId, type, otherUserId, dispatch]);
-
 
   useEffect(() => {
     const showSubscription = Keyboard.addListener("keyboardDidShow", () => {
@@ -128,7 +125,6 @@ export const useConversation = () => {
     };
   }, [isTyping, conversationId, dispatch]);
 
-
   useEffect(() => {
     if (type === "group" && currentUserId) {
       const fetchCurrentUserProfile = async () => {
@@ -143,15 +139,12 @@ export const useConversation = () => {
               photoURL: userData.photoURL || null,
             });
           }
-        } catch (error) {
-
-        }
+        } catch (error) {}
       };
 
       fetchCurrentUserProfile();
     }
   }, [type, currentUserId]);
-
 
   useEffect(() => {
     if (type === "group" && memberIds.length > 0) {
@@ -173,9 +166,7 @@ export const useConversation = () => {
                 photoURL: userData.photoURL || null,
               };
             }
-          } catch (error) {
-
-          }
+          } catch (error) {}
         }
 
         setUserProfiles(profiles);
@@ -184,7 +175,6 @@ export const useConversation = () => {
       fetchMemberProfiles();
     }
   }, [type, memberIds]);
-
 
   useEffect(() => {
     if (!conversationId) return;
@@ -201,7 +191,6 @@ export const useConversation = () => {
     const unsubscribes: (() => void)[] = [];
 
     pollIds.forEach((pollId: string) => {
-
       const pollRef = doc(db, "conversations", conversationId, "polls", pollId);
       const unsubscribe = onSnapshot(
         pollRef,
@@ -219,9 +208,7 @@ export const useConversation = () => {
             }));
           }
         },
-        (error) => {
-
-        }
+        (error) => {}
       );
       unsubscribes.push(unsubscribe);
     });
@@ -321,8 +308,10 @@ export const useConversation = () => {
         : `${fileName}.${fileExtension}`;
 
       const directory =
-        (FileSystem as any).documentDirectory ||
-        (FileSystem as any).cacheDirectory;
+        ("documentDirectory" in FileSystem
+          ? FileSystem.documentDirectory
+          : null) ||
+        ("cacheDirectory" in FileSystem ? FileSystem.cacheDirectory : null);
 
       if (!directory) {
         throw new Error("No file system directory available");
@@ -361,11 +350,17 @@ export const useConversation = () => {
           ]
         );
       } else {
-        throw new Error(`Download failed with status: ${downloadResult.status}`);
+        throw new Error(
+          `Download failed with status: ${downloadResult.status}`
+        );
       }
     } catch (error: unknown) {
       const errorMessage =
-        error instanceof Error ? error.message : (typeof error === "string" ? error : "Unknown error occurred");
+        error instanceof Error
+          ? error.message
+          : typeof error === "string"
+          ? error
+          : "Unknown error occurred";
 
       if (
         errorMessage.includes("401") ||
@@ -393,7 +388,10 @@ export const useConversation = () => {
           ]
         );
       } else {
-        Alert.alert("Download Failed", `Unable to download document.\n\n${errorMessage}`);
+        Alert.alert(
+          "Download Failed",
+          `Unable to download document.\n\n${errorMessage}`
+        );
       }
     } finally {
       setDownloadingDocId(null);
@@ -451,7 +449,10 @@ export const useConversation = () => {
             attachmentName = storedPendingAttachment.name || null;
           } catch (uploadError) {
             setText(messageText);
-            Alert.alert("Error", "Failed to upload attachment. Please try again.");
+            Alert.alert(
+              "Error",
+              "Failed to upload attachment. Please try again."
+            );
             return;
           } finally {
             setIsUploading(false);
@@ -505,7 +506,9 @@ export const useConversation = () => {
   const getMessageData = useCallback(
     (message: Message) => {
       const isMine = message.senderId === currentUserId;
-      const conversationType = (type === "group" ? "group" : "direct") as "direct" | "group";
+      const conversationType = (type === "group" ? "group" : "direct") as
+        | "direct"
+        | "group";
 
       const senderProfile =
         conversationType === "group" && !isMine && message.senderId
@@ -515,12 +518,12 @@ export const useConversation = () => {
       const otherUserData: OtherUserProfileData | null = isMine
         ? null
         : conversationType === "group" && senderProfile
-          ? {
+        ? {
             userId: message.senderId,
             userName: senderProfile.userName || "Unknown User",
             photoURL: senderProfile.photoURL,
           }
-          : {
+        : {
             userId: otherUserId || "",
             userName: otherUserName || "User",
             photoURL: otherUserPhoto || null,
@@ -539,11 +542,17 @@ export const useConversation = () => {
         displayName,
       };
     },
-    [currentUserId, type, otherUserId, otherUserName, otherUserPhoto, userProfiles]
+    [
+      currentUserId,
+      type,
+      otherUserId,
+      otherUserName,
+      otherUserPhoto,
+      userProfiles,
+    ]
   );
 
   return {
-
     conversationId,
     type,
     otherUserId,
@@ -555,10 +564,8 @@ export const useConversation = () => {
     otherUserOnline,
     currentUserId,
 
-
     messages,
     typingUsers,
-
 
     text,
     setText,
@@ -576,7 +583,6 @@ export const useConversation = () => {
     isUploading,
     downloadingDocId,
 
-
     handleTextChange,
     handleAttachmentSelect,
     handleDocumentDownload,
@@ -588,4 +594,3 @@ export const useConversation = () => {
     handleCopyText,
   };
 };
-

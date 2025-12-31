@@ -1,8 +1,12 @@
 import { auth, db } from "@/firebase/firebase";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { AppState, AppStateStatus } from "react-native";
+import {
+  AppState,
+  AppStateStatus,
+  NativeEventSubscription,
+} from "react-native";
 
-let appStateSubscription: any = null;
+let appStateSubscription: NativeEventSubscription | null = null;
 let isPresenceInitialized = false;
 let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -22,8 +26,7 @@ export const initializePresence = () => {
         },
         { merge: true }
       );
-    } catch (error) {
-    }
+    } catch (error) {}
   };
 
   const setOffline = async () => {
@@ -36,8 +39,7 @@ export const initializePresence = () => {
         },
         { merge: true }
       );
-    } catch (error) {
-    }
+    } catch (error) {}
   };
 
   setOnline();
@@ -56,7 +58,10 @@ export const initializePresence = () => {
     }
   };
 
-  appStateSubscription = AppState.addEventListener("change", handleAppStateChange);
+  appStateSubscription = AppState.addEventListener(
+    "change",
+    handleAppStateChange
+  );
   isPresenceInitialized = true;
 
   return () => {
@@ -87,8 +92,7 @@ export const cleanupPresence = async () => {
         },
         { merge: true }
       );
-    } catch (error) {
-    }
+    } catch (error) {}
   }
 
   isPresenceInitialized = false;

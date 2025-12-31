@@ -3,44 +3,49 @@ import { useVideoPlayer } from "@/hooks/components/useVideoPlayer";
 import { VideoPlayerProps } from "@/types";
 import { ResizeMode, Video } from "expo-av";
 import React, { useRef } from "react";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
-export const VideoPlayer: React.FC<VideoPlayerProps> = React.memo(({ videoUrl, isSender }) => {
-  const videoRef = useRef<Video>(null);
-  const { isLoading, hasError, handleLoadStart, handleLoad, handleError } = useVideoPlayer();
+export const VideoPlayer: React.FC<VideoPlayerProps> = React.memo(
+  ({ videoUrl, isSender }) => {
+    const videoRef = useRef<Video>(null);
+    const { isLoading, hasError, handleLoadStart, handleLoad, handleError } =
+      useVideoPlayer();
 
-  return (
-    <View style={isSender ? styles.videoContainerSender : styles.videoContainerReceiver}>
-      <Video
-        ref={videoRef}
-        style={styles.video}
-        source={{ uri: videoUrl }}
-        useNativeControls
-        resizeMode={ResizeMode.CONTAIN}
-        isLooping={false}
-        shouldPlay={false}
-        onLoadStart={handleLoadStart}
-        onLoad={handleLoad}
-        onError={handleError}
-      />
-      {isLoading && !hasError && (
-        <View style={styles.videoLoadingOverlay}>
-          <ActivityIndicator size="large" color={isSender ? Colors.white : Colors.primary} />
-        </View>
-      )}
-      {hasError && (
-        <View style={styles.videoErrorOverlay}>
-          <Text style={styles.videoErrorText}>Unable to load video</Text>
-        </View>
-      )}
-    </View>
-  );
-});
+    return (
+      <View
+        style={
+          isSender ? styles.videoContainerSender : styles.videoContainerReceiver
+        }
+      >
+        <Video
+          ref={videoRef}
+          style={styles.video}
+          source={{ uri: videoUrl }}
+          useNativeControls
+          resizeMode={ResizeMode.CONTAIN}
+          isLooping={false}
+          shouldPlay={false}
+          onLoadStart={handleLoadStart}
+          onLoad={handleLoad}
+          onError={handleError}
+        />
+        {isLoading && !hasError && (
+          <View style={styles.videoLoadingOverlay}>
+            <ActivityIndicator
+              size="large"
+              color={isSender ? Colors.white : Colors.primary}
+            />
+          </View>
+        )}
+        {hasError && (
+          <View style={styles.videoErrorOverlay}>
+            <Text style={styles.videoErrorText}>Unable to load video</Text>
+          </View>
+        )}
+      </View>
+    );
+  }
+);
 
 VideoPlayer.displayName = "VideoPlayer";
 
@@ -94,4 +99,3 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 });
-

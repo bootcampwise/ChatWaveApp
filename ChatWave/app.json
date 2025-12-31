@@ -5,7 +5,7 @@
     "slug": "ChatWave",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/adaptive-icon.png",
+    "icon": "./assets/images/adaptiveIcon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
@@ -30,7 +30,7 @@
       }
     },
     "notification": {
-      "icon": "./assets/images/adaptive-icon.png",
+      "icon": "./assets/images/adaptiveIcon.png",
       "color": "#43116A",
       "iosDisplayInForeground": true,
       "androidMode": "default",
@@ -39,7 +39,7 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/images/adaptive-icon.png"
+        "foregroundImage": "./assets/images/adaptiveIcon.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -77,7 +77,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon-dark.png",
+          "image": "./assets/images/splashDark.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",
@@ -105,4 +105,3 @@
     "owner": "nomanbaghoor"
   }
 }
-

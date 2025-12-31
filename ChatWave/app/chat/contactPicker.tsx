@@ -15,13 +15,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ContactPicker() {
   const router = useRouter();
-  const {
-    loading,
-    contacts,
-    searchText,
-    setSearchText,
-    handleSelectContact,
-  } = useContactPicker();
+  const { loading, contacts, searchText, setSearchText, handleSelectContact } =
+    useContactPicker();
 
   const renderContact = ({ item }: { item: Contacts.Contact }) => {
     const name = item.name;
@@ -48,7 +43,9 @@ export default function ContactPicker() {
         <View style={styles.contactInfo}>
           <Text style={styles.contactName}>{name}</Text>
           {phone ? <Text style={styles.contactDetail}>{phone}</Text> : null}
-          {email && !phone ? <Text style={styles.contactDetail}>{email}</Text> : null}
+          {email && !phone ? (
+            <Text style={styles.contactDetail}>{email}</Text>
+          ) : null}
         </View>
       </TouchableOpacity>
     );
@@ -79,7 +76,7 @@ export default function ContactPicker() {
         <FlatList
           data={contacts}
           renderItem={renderContact}
-          keyExtractor={(item, index) => (item as any).id || item.name || `contact-${index}`}
+          keyExtractor={(item, index) => item.name || `contact-${index}`}
           contentContainerStyle={styles.listContainer}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
@@ -195,4 +192,3 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.body,
   },
 });
-

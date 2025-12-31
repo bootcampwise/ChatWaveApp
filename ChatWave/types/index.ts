@@ -1,4 +1,3 @@
-
 export interface User {
   uid: string;
   userName: string;
@@ -37,7 +36,6 @@ export interface FirebaseUserProfile {
   createdAt?: unknown;
 }
 
-
 export interface LoginData {
   email: string;
   password: string;
@@ -62,7 +60,6 @@ export interface AuthState {
   user: User | null;
   errorMessage: string | null;
 }
-
 
 export interface AccountSettingsFormValues {
   userName: string;
@@ -186,7 +183,6 @@ export interface ContactState {
   isLoading: boolean;
 }
 
-
 export interface MediaItem {
   id: string;
   url: string;
@@ -201,7 +197,6 @@ export interface MediaResult {
   size?: number;
   mimeType?: string;
 }
-
 
 export interface OtherUserProfileData {
   userId: string;
@@ -220,7 +215,9 @@ export interface OtherUserProfileProps {
   showName?: boolean;
   showBio?: boolean;
   showOnlineDot?: boolean;
-  containerStyle?: import("react-native").ViewStyle | import("react-native").ViewStyle[];
+  containerStyle?:
+    | import("react-native").ViewStyle
+    | import("react-native").ViewStyle[];
   onPress?: () => void;
   avatarSize?: number;
   avatarBackgroundColor?: string;
@@ -233,7 +230,9 @@ export interface CurrentUserProfileProps {
   showBio?: boolean;
   showStatus?: boolean;
   statusText?: string;
-  containerStyle?: import("react-native").ViewStyle | import("react-native").ViewStyle[];
+  containerStyle?:
+    | import("react-native").ViewStyle
+    | import("react-native").ViewStyle[];
   onPress?: () => void;
   showQRCode?: boolean;
   avatarSize?: number;
@@ -242,12 +241,14 @@ export interface CurrentUserProfileProps {
 export interface InitialAvatarProps {
   name?: string | null;
   size?: number;
-  containerStyle?: import("react-native").ViewStyle | import("react-native").ViewStyle[];
+  containerStyle?:
+    | import("react-native").ViewStyle
+    | import("react-native").ViewStyle[];
 }
 
 export interface ShareOption {
   id: string;
-  icon: number | React.ComponentType<{ size?: number; color?: string }>;
+  icon: number;
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -256,12 +257,15 @@ export interface ShareOption {
 export interface ShareContentModalProps {
   visible: boolean;
   onClose: () => void;
-  onAttachmentSelect: (attachment: { uri: string; type: "image" | "video" | "document"; name?: string }) => void;
+  onAttachmentSelect: (attachment: {
+    uri: string;
+    type: "image" | "video" | "document";
+    name?: string;
+  }) => void;
   conversationId: string;
   type?: string;
   otherUserId?: string;
 }
-
 
 export interface PollOptionItemProps {
   optionKey: string;
@@ -289,7 +293,11 @@ export interface TextMessageProps {
   isSender: boolean;
   downloadingDocId: string | null;
   messageId: string;
-  onDocumentDownload: (url: string, name: string | undefined, id: string) => void;
+  onDocumentDownload: (
+    url: string,
+    name: string | undefined,
+    id: string
+  ) => void;
 }
 
 export interface ContactMessageProps {
@@ -316,7 +324,11 @@ export interface MessageItemProps {
   currentUserId: string | undefined;
   conversationId: string;
   downloadingDocId: string | null;
-  onDocumentDownload: (url: string, name: string | undefined, id: string) => void;
+  onDocumentDownload: (
+    url: string,
+    name: string | undefined,
+    id: string
+  ) => void;
 }
 
 export interface SearchContactScreenProps {
@@ -359,4 +371,3 @@ export interface ChatRowData {
   isTyping: boolean;
   userProfileData: OtherUserProfileData | null;
 }
-

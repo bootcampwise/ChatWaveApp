@@ -10,13 +10,8 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Login() {
-  const {
-    control,
-    handleSubmit,
-    isLoading,
-    errorMessage,
-    onSubmit,
-  } = useLogin();
+  const { control, handleSubmit, isLoading, errorMessage, onSubmit } =
+    useLogin();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -34,12 +29,15 @@ export default function Login() {
           <View style={styles.headerTitleRow}>
             <View>
               <View style={styles.headerUnderline} />
-              <Text style={[styles.headerTitle, styles.headerHighlight]}>Log in</Text>
+              <Text style={[styles.headerTitle, styles.headerHighlight]}>
+                Log in
+              </Text>
             </View>
             <Text style={styles.headerTitle}> to Chatbox</Text>
           </View>
           <Text style={styles.headerDescription}>
-            Get chatting with friends and family today by signing up for our chat app!
+            Get chatting with friends and family today by signing up for our
+            chat app!
           </Text>
         </View>
 
@@ -72,16 +70,12 @@ export default function Login() {
               loading={isLoading}
             />
             {errorMessage && (
-              <Text style={styles.errorText}>
-                {errorMessage}
-              </Text>
+              <Text style={styles.errorText}>{errorMessage}</Text>
             )}
           </View>
 
-          <Link href='/(auth)/ForgotPassword' asChild>
-            <Text style={styles.forgotPassword}>
-              Forgot password?
-            </Text>
+          <Link href="/(auth)/ForgotPassword" asChild>
+            <Text style={styles.forgotPassword}>Forgot password?</Text>
           </Link>
         </View>
       </ScrollView>
@@ -106,15 +100,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
   },
   headerTitleRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    alignItems: "center",
   },
   headerTitle: {
     fontFamily: Fonts.heading, // bold heading
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     color: Colors.text,
     textAlign: "center",
     lineHeight: 32,
@@ -165,5 +159,5 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: Colors.primary,
     fontFamily: Fonts.body,
-  }
+  },
 });

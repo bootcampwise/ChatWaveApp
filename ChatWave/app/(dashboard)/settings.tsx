@@ -26,10 +26,7 @@ export default function Settings() {
     <View style={styles.container}>
       <SafeAreaView style={styles.headerSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            onPress={handleBack}
-            style={styles.backButton}
-          >
+          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
             <Image
               source={require("../../assets/images/arrow.png")}
               style={styles.backIcon}
@@ -42,11 +39,9 @@ export default function Settings() {
 
       <View style={styles.whiteCard}>
         <ScrollView showsVerticalScrollIndicator={false}>
-
           <View style={styles.userCard}>
             <View style={styles.userCardContent}>
               <View style={styles.profileSection}>
-
                 <TouchableOpacity
                   onPress={handleProfileUpload}
                   style={styles.profileImageContainer}
@@ -66,7 +61,6 @@ export default function Settings() {
                   </View>
                 </TouchableOpacity>
 
-
                 <View style={styles.userInfoContainer}>
                   <Text style={styles.userName} numberOfLines={1}>
                     {user?.userName || "Your Name"}
@@ -75,7 +69,6 @@ export default function Settings() {
                     Tap edit icon to change profile picture
                   </Text>
                 </View>
-
 
                 <View style={styles.qrCodeContainer}>
                   <Image
@@ -111,7 +104,6 @@ export default function Settings() {
               </TouchableOpacity>
             ))}
 
-
             <TouchableOpacity style={styles.menuItem} onPress={handleLogout}>
               <View style={styles.logoutIconContainer}>
                 {user?.photoURL ? (
@@ -137,10 +129,10 @@ export default function Settings() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.black
+    backgroundColor: Colors.black,
   },
   headerSafeArea: {
-    backgroundColor: Colors.black
+    backgroundColor: Colors.black,
   },
   header: {
     flexDirection: "column",
@@ -175,7 +167,6 @@ const styles = StyleSheet.create({
     color: Colors.white,
 
     textAlign: "center",
-
   },
   whiteCard: {
     flex: 1,
@@ -192,7 +183,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
   },
   userCardContent: {
-    width: "100%"
+    width: "100%",
   },
   profileSection: {
     flexDirection: "row",

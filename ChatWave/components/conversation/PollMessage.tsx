@@ -53,12 +53,13 @@ export const PollMessage: React.FC<PollMessageProps> = ({
     <View style={cardStyle}>
       <Text style={questionStyle}>{question}</Text>
       <Text style={subtitleStyle}>
-        {maxSelections
-          ? `Select up to ${maxSelections}`
-          : "Select one or more"}
+        {maxSelections ? `Select up to ${maxSelections}` : "Select one or more"}
       </Text>
       {optionsArray.map((opt, index) => {
-        const { voteCount, percent, isSelected } = calculateOptionData(opt, totalVotes);
+        const { voteCount, percent, isSelected } = calculateOptionData(
+          opt,
+          totalVotes
+        );
         const {
           checkboxStyle,
           checkboxSelectedStyle,
@@ -125,4 +126,3 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
-

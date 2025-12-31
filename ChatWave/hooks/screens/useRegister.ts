@@ -5,25 +5,34 @@ import { useRouter } from "expo-router";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-const signupSchema = z.object({
-  userName: z.string().min(4, "Username must be at least 4 characters"),
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(6, "Password must contain at least 6 characters"),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords do not match",
-  path: ["confirmPassword"],
-});
+const signupSchema = z
+  .object({
+    userName: z.string().min(4, "Username must be at least 4 characters"),
+    email: z.string().email("Enter a valid email"),
+    password: z.string().min(6, "Password must contain at least 6 characters"),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
 type SignupValues = z.infer<typeof signupSchema>;
 
 export const useRegister = () => {
-  const { control, handleSubmit, watch, formState: { errors, isSubmitting, isValid } } = useForm<SignupValues>({
+  const {
+    control,
+    handleSubmit,
+    watch,
+    formState: { errors, isSubmitting, isValid },
+  } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
     mode: "onChange",
   });
 
-  const { user, isError, isLoading, errorMessage } = useAppSelector((state) => state.auth);
+  const { user, isError, isLoading, errorMessage } = useAppSelector(
+    (state) => state.auth
+  );
   const dispatch = useAppDispatch();
   const router = useRouter();
 
@@ -47,4 +56,3 @@ export const useRegister = () => {
     onSubmit,
   };
 };
-

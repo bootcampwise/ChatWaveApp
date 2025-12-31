@@ -1,7 +1,7 @@
 import { auth, db } from "@/firebase/firebase";
 import { useAppDispatch } from "@/hooks/redux";
 import { voteOnPoll } from "@/store/slices/messagesSlice";
-import { PollData, UserProfile } from "@/types";
+import { PollData, PollOption, UserProfile } from "@/types";
 import { useLocalSearchParams } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,7 +26,6 @@ export const usePollDetails = () => {
   const [votedUsers, setVotedUsers] = useState<Record<string, UserProfile>>({});
   const currentUserId = auth.currentUser?.uid;
 
-
   const isVotingRef = useRef<boolean>(false);
   const votingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastVotedOptionRef = useRef<string | null>(null);
@@ -44,14 +43,16 @@ export const usePollDetails = () => {
           setPollData(data);
 
           if (currentUserId) {
-
             const userVotedOption = Object.keys(data.options).find((key) => {
               const option = data.options[key];
-              return option && Array.isArray(option.votes) && option.votes.includes(currentUserId);
+              return (
+                option &&
+                Array.isArray(option.votes) &&
+                option.votes.includes(currentUserId)
+              );
             });
             setVotedOptionKey(userVotedOption || null);
           }
-
 
           const allVoterIds = new Set<string>();
           Object.values(data.options).forEach((opt) =>
@@ -76,9 +77,7 @@ export const usePollDetails = () => {
                         uData.profilePicture || uData.photoURL || "",
                     } as UserProfile;
                   }
-                } catch (e) {
-
-                }
+                } catch (e) {}
               })
             );
             setVotedUsers((prev) => ({ ...prev, ...newUsers }));
@@ -105,7 +104,6 @@ export const usePollDetails = () => {
     if (!currentUserId || !pollData) return;
     if (voteInProgress || isVotingRef.current) return;
 
-
     if (votingTimeoutRef.current) {
       clearTimeout(votingTimeoutRef.current);
       votingTimeoutRef.current = null;
@@ -130,16 +128,13 @@ export const usePollDetails = () => {
     };
 
     if (prevVoted === optionKey) {
-
       optimistic.options[optionKey] = {
         ...optimistic.options[optionKey],
         votes: cloneVotes(optionKey).filter((id) => id !== currentUserId),
       };
       optimistic.totalVotes = Math.max(0, optimistic.totalVotes - 1);
     } else {
-
       if (prevVoted) {
-
         optimistic.options[prevVoted] = {
           ...optimistic.options[prevVoted],
           votes: cloneVotes(prevVoted).filter((id) => id !== currentUserId),
@@ -168,7 +163,6 @@ export const usePollDetails = () => {
         voteOnPoll({ conversationId, pollId, optionKey })
       ).unwrap();
 
-
       votingTimeoutRef.current = setTimeout(() => {
         isVotingRef.current = false;
         lastVotedOptionRef.current = null;
@@ -176,7 +170,6 @@ export const usePollDetails = () => {
         votingTimeoutRef.current = null;
       }, 800);
     } catch (e) {
-
       setPollData(prevPoll);
       setVotedOptionKey(prevVoted);
       isVotingRef.current = false;
@@ -189,17 +182,20 @@ export const usePollDetails = () => {
     }
   };
 
-
   const optionKeys = useMemo(() => {
     if (!pollData) return [];
-    return pollData.optionOrder && Array.isArray(pollData.optionOrder) && pollData.optionOrder.length > 0
+    return pollData.optionOrder &&
+      Array.isArray(pollData.optionOrder) &&
+      pollData.optionOrder.length > 0
       ? pollData.optionOrder.filter((key: string) => pollData.options[key])
       : Object.keys(pollData.options);
   }, [pollData]);
 
   const allVoters = useMemo(() => {
     if (!pollData) return [];
-    return optionKeys.flatMap((key: string) => pollData.options[key]?.votes || []);
+    return optionKeys.flatMap(
+      (key: string) => pollData.options[key]?.votes || []
+    );
   }, [pollData, optionKeys]);
 
   const uniqueVoters = useMemo(() => {
@@ -239,4 +235,3 @@ export const usePollOptionItem = (option: PollOption, totalVotes: number) => {
 
   return { voteCount, percentage, animatedStyle };
 };
-

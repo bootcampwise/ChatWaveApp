@@ -1,25 +1,44 @@
 import { db } from "@/firebase/firebase";
-import { AuthState, LoginData, RegisterData, UpdateProfileData, User } from "@/types";
+import {
+  AuthState,
+  LoginData,
+  RegisterData,
+  UpdateProfileData,
+  User,
+} from "@/types";
 import { removeTokenFromFirestore } from "@/utils/notifications";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import {
   createUserWithEmailAndPassword,
   getAuth,
   signInWithEmailAndPassword,
-  signOut
+  signOut,
 } from "firebase/auth";
 import { Timestamp, doc, getDoc, setDoc } from "firebase/firestore";
 
-type FirestoreTimestamp = Timestamp | { seconds: number; nanoseconds?: number } | string | null | undefined;
+type FirestoreTimestamp =
+  | Timestamp
+  | { seconds: number; nanoseconds?: number }
+  | string
+  | null
+  | undefined;
 
 export const toIso = (value: FirestoreTimestamp): string | null | undefined => {
   if (!value) return value as null | undefined;
   if (typeof value === "string") return value;
-  if (value instanceof Timestamp || (value && typeof value === "object" && "toDate" in value)) {
+  if (
+    value instanceof Timestamp ||
+    (value && typeof value === "object" && "toDate" in value)
+  ) {
     return (value as Timestamp).toDate().toISOString();
   }
-  if (typeof value === "object" && "seconds" in value && typeof value.seconds === "number") {
-    const ms = value.seconds * 1000 + (value.nanoseconds ? value.nanoseconds / 1e6 : 0);
+  if (
+    typeof value === "object" &&
+    "seconds" in value &&
+    typeof value.seconds === "number"
+  ) {
+    const ms =
+      value.seconds * 1000 + (value.nanoseconds ? value.nanoseconds / 1e6 : 0);
     return new Date(ms).toISOString();
   }
   return value as unknown as string;
@@ -69,7 +88,9 @@ export const doRegister = createAsyncThunk(
       await setDoc(doc(db, "users", firebaseUser.uid), userProfile);
       return normalizeUser(userProfile);
     } catch (error) {
-      return rejectWithValue(error instanceof Error ? error.message : "Failed to register")
+      return rejectWithValue(
+        error instanceof Error ? error.message : "Failed to register"
+      );
     }
   }
 );
@@ -94,12 +115,12 @@ export const doLogin = createAsyncThunk(
 
       return normalizeUser(docSnap.data());
     } catch (error) {
-      return rejectWithValue(error instanceof Error ? error.message : "Failed to login");
+      return rejectWithValue(
+        error instanceof Error ? error.message : "Failed to login"
+      );
     }
   }
 );
-
-
 
 export const doLogout = createAsyncThunk(
   "auth/logout",
@@ -107,14 +128,15 @@ export const doLogout = createAsyncThunk(
     try {
       try {
         await removeTokenFromFirestore();
-      } catch (tokenError) {
-      }
+      } catch (tokenError) {}
 
       const auth = getAuth();
       await signOut(auth);
       return true;
     } catch (error) {
-      return rejectWithValue(error instanceof Error ? error.message :  "Failed to logout");
+      return rejectWithValue(
+        error instanceof Error ? error.message : "Failed to logout"
+      );
     }
   }
 );
@@ -142,7 +164,9 @@ export const updateProfile = createAsyncThunk(
 
       return normalizeUser(userDoc.data());
     } catch (error) {
-      return rejectWithValue(error instanceof Error ? error.message : "Failed to update profile");
+      return rejectWithValue(
+        error instanceof Error ? error.message : "Failed to update profile"
+      );
     }
   }
 );
@@ -155,7 +179,7 @@ const authSlice = createSlice({
       state.isError = false;
       state.errorMessage = null;
     },
-    setUser: (state, action ) => {
+    setUser: (state, action) => {
       state.user = normalizeUser(action.payload);
       state.isLoggedIn = !!action.payload;
       state.isLoading = false;
@@ -218,5 +242,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError , setUser } = authSlice.actions;
+export const { clearError, setUser } = authSlice.actions;
 export default authSlice.reducer;

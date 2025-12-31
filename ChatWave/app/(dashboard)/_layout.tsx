@@ -24,9 +24,7 @@ export default function DashboardLayout() {
             />
           ),
           tabBarLabel: ({ focused }) => (
-            <Text
-              style={[styles.label, focused && styles.labelActive]}
-            >
+            <Text style={[styles.label, focused && styles.labelActive]}>
               Message
             </Text>
           ),
@@ -45,9 +43,7 @@ export default function DashboardLayout() {
             />
           ),
           tabBarLabel: ({ focused }) => (
-            <Text
-              style={[styles.label, focused && styles.labelActive]}
-            >
+            <Text style={[styles.label, focused && styles.labelActive]}>
               Contacts
             </Text>
           ),
@@ -66,9 +62,7 @@ export default function DashboardLayout() {
             />
           ),
           tabBarLabel: ({ focused }) => (
-            <Text
-              style={[styles.label, focused && styles.labelActive]}
-            >
+            <Text style={[styles.label, focused && styles.labelActive]}>
               Settings
             </Text>
           ),

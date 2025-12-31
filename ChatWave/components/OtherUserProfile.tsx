@@ -5,7 +5,6 @@ import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import InitialAvatar from "./ui/InitialAvatar";
 
-
 export default function OtherUserProfile({
   user,
   size = "medium",
@@ -36,7 +35,8 @@ export default function OtherUserProfile({
   const username = `@${userName.toLowerCase().replace(/\s+/g, "")}`;
 
   const hookOnlineStatus = useOnlineStatus(user.userId);
-  const onlineStatus = user.isOnline !== undefined ? user.isOnline : hookOnlineStatus;
+  const onlineStatus =
+    user.isOnline !== undefined ? user.isOnline : hookOnlineStatus;
   const shouldShowOnlineDot = showOnlineDot && onlineStatus;
 
   const avatarDynamicStyle = {
@@ -59,12 +59,24 @@ export default function OtherUserProfile({
     <View style={[styles.container, containerStyle]}>
       <View style={styles.avatarWrapper}>
         {hasPhoto ? (
-          <Image source={{ uri: user.photoURL as string }} style={[styles.avatar, avatarDynamicStyle]} />
+          <Image
+            source={{ uri: user.photoURL as string }}
+            style={[styles.avatar, avatarDynamicStyle]}
+          />
         ) : (
           <InitialAvatar name={userName} size={avatarSizeValue} />
         )}
         {shouldShowOnlineDot && (
-          <View style={[styles.onlineDot, { width: avatarSizeValue * 0.25, height: avatarSizeValue * 0.25, borderRadius: (avatarSizeValue * 0.25) / 2 }]} />
+          <View
+            style={[
+              styles.onlineDot,
+              {
+                width: avatarSizeValue * 0.25,
+                height: avatarSizeValue * 0.25,
+                borderRadius: (avatarSizeValue * 0.25) / 2,
+              },
+            ]}
+          />
         )}
       </View>
 
@@ -143,4 +155,3 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 });
-

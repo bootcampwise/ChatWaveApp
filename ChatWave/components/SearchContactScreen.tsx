@@ -14,7 +14,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-export default function SearchContactsScreen({ onClose }: SearchContactScreenProps) {
+export default function SearchContactsScreen({
+  onClose,
+}: SearchContactScreenProps) {
   const {
     searchText,
     setSearchText,
@@ -42,7 +44,10 @@ export default function SearchContactsScreen({ onClose }: SearchContactScreenPro
             onChangeText={setSearchText}
           />
           {searchText.trim().length > 0 && (
-            <TouchableOpacity onPress={() => setSearchText("")} style={styles.clearButton}>
+            <TouchableOpacity
+              onPress={() => setSearchText("")}
+              style={styles.clearButton}
+            >
               <Image
                 source={require("../assets/images/remove.png")}
                 style={styles.clearIcon}
@@ -100,7 +105,6 @@ const styles = StyleSheet.create({
   searchContainer: {
     marginTop: 17,
     paddingHorizontal: 24,
- 
   },
   searchInputWrapper: {
     height: 44,
@@ -118,8 +122,6 @@ const styles = StyleSheet.create({
     marginLeft: 2,
     justifyContent: "center",
     alignItems: "center",
-    
-   
   },
   searchIcon: {
     width: 20,
@@ -154,7 +156,12 @@ const styles = StyleSheet.create({
     color: Colors.text,
     fontFamily: Fonts.heading,
   },
-  resultRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 14 },
+  resultRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+  },
   avatar: { width: 50, height: 50, borderRadius: 25, marginRight: 16 },
   avatarWrapper: {
     marginRight: 16,

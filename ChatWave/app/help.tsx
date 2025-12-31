@@ -24,72 +24,67 @@ export default function Help() {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.headerSafeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity
-            onPress={handleBack}
-          style={styles.backButton}
-        >
+        <View style={styles.header}>
+          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
             <Image
               source={require("../assets/images/arrow.png")}
               style={styles.backIcon}
             />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Help & Support</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Help & Support</Text>
           <View style={styles.headerSpacer} />
-      </View>
+        </View>
       </SafeAreaView>
 
       <View style={styles.whiteCard}>
-      <ScrollView
+        <ScrollView
           showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {sections.map((section) => (
-          <View key={section.id} style={styles.section}>
-            <TouchableOpacity
-              style={styles.sectionHeader}
-              onPress={() => toggleSection(section.id)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.sectionTitle}>{section.title}</Text>
+          contentContainerStyle={styles.scrollContent}
+        >
+          {sections.map((section) => (
+            <View key={section.id} style={styles.section}>
+              <TouchableOpacity
+                style={styles.sectionHeader}
+                onPress={() => toggleSection(section.id)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.sectionTitle}>{section.title}</Text>
                 <Image
                   source={require("../assets/images/arrow.png")}
                   style={[
                     styles.arrowIcon,
                     expandedSection === section.id && styles.arrowIconRotated,
                   ]}
-              />
-            </TouchableOpacity>
+                />
+              </TouchableOpacity>
 
-            {expandedSection === section.id && (
-              <View style={styles.itemsContainer}>
-                {section.items.map((item) => (
-                  <View key={item.id} style={styles.item}>
-                    <TouchableOpacity
-                      style={styles.itemHeader}
-                      onPress={() => toggleItem(item.id)}
-                      activeOpacity={0.7}
-                    >
-                        <Text style={styles.itemQuestion}>
-                          {item.question}
-                        </Text>
+              {expandedSection === section.id && (
+                <View style={styles.itemsContainer}>
+                  {section.items.map((item) => (
+                    <View key={item.id} style={styles.item}>
+                      <TouchableOpacity
+                        style={styles.itemHeader}
+                        onPress={() => toggleItem(item.id)}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={styles.itemQuestion}>{item.question}</Text>
                         <Text style={styles.expandIcon}>
                           {expandedItem === item.id ? "−" : "+"}
                         </Text>
-                    </TouchableOpacity>
+                      </TouchableOpacity>
 
-                    {expandedItem === item.id && (
-                      <View style={styles.answerContainer}>
-                        <Text style={styles.itemAnswer}>{item.answer}</Text>
-                      </View>
-                    )}
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-        ))}
-      </ScrollView>
+                      {expandedItem === item.id && (
+                        <View style={styles.answerContainer}>
+                          <Text style={styles.itemAnswer}>{item.answer}</Text>
+                        </View>
+                      )}
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          ))}
+        </ScrollView>
       </View>
     </View>
   );

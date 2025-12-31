@@ -13,7 +13,9 @@ export const useContacts = () => {
   const [isNavigating, setIsNavigating] = useState(false);
   const isNavigatingRef = useRef<boolean>(false);
   const navigatingUserIdRef = useRef<string | null>(null);
-  const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
 
   useEffect(() => {
     dispatch(fetchContacts());
@@ -25,7 +27,6 @@ export const useContacts = () => {
       navigatingUserIdRef.current = null;
     };
   }, [dispatch]);
-
 
   const sections = useMemo(() => {
     const groups: Record<string, User[]> = {};
@@ -45,7 +46,9 @@ export const useContacts = () => {
 
   const handleUserPress = async (user: User) => {
     try {
-      const result = await dispatch(createConversation({ targetUserId: user.uid })).unwrap();
+      const result = await dispatch(
+        createConversation({ targetUserId: user.uid })
+      ).unwrap();
       const conversationId = result;
 
       router.push({
@@ -57,9 +60,7 @@ export const useContacts = () => {
           otherUserPhoto: user.photoURL || "",
         },
       });
-    } catch (error) {
-
-    }
+    } catch (error) {}
   };
 
   const handleContactPress = (user: User) => {
@@ -111,4 +112,3 @@ export const useContacts = () => {
     isNavigating,
   };
 };
-

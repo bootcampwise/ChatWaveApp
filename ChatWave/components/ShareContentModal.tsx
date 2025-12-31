@@ -52,7 +52,11 @@ export default function ShareContentModal({
     try {
       const result = await takePhoto();
       if (result) {
-        onAttachmentSelect({ uri: result.uri, type: 'image', name: result.name });
+        onAttachmentSelect({
+          uri: result.uri,
+          type: "image",
+          name: result.name,
+        });
         onClose();
       }
     } catch (error) {
@@ -64,7 +68,11 @@ export default function ShareContentModal({
     try {
       const result = await pickMedia();
       if (result) {
-        onAttachmentSelect({ uri: result.uri, type: result.type as 'image' | 'video', name: result.name });
+        onAttachmentSelect({
+          uri: result.uri,
+          type: result.type as "image" | "video",
+          name: result.name,
+        });
         onClose();
       }
     } catch (error) {
@@ -76,7 +84,11 @@ export default function ShareContentModal({
     try {
       const result = await pickDocument();
       if (result) {
-        onAttachmentSelect({ uri: result.uri, type: 'document', name: result.name });
+        onAttachmentSelect({
+          uri: result.uri,
+          type: "document",
+          name: result.name,
+        });
         onClose();
       }
     } catch (error) {
@@ -94,7 +106,6 @@ export default function ShareContentModal({
     router.push(`/chat/ContactPicker?${params.toString()}`);
   };
 
-
   const handleLocation = async () => {
     onClose();
     try {
@@ -104,7 +115,6 @@ export default function ShareContentModal({
           latitude: location.coords.latitude,
           longitude: location.coords.longitude,
         };
-
 
         await dispatch(
           sendLocation({
@@ -181,7 +191,6 @@ export default function ShareContentModal({
           style={styles.modalContainer}
           onPress={(e) => e.stopPropagation()}
         >
-
           <View style={styles.header}>
             <TouchableOpacity
               onPress={onClose}
@@ -199,7 +208,6 @@ export default function ShareContentModal({
             <View style={styles.placeholder} />
           </View>
 
-
           <View style={styles.optionsList}>
             {shareOptions.map((option) => (
               <TouchableOpacity
@@ -209,7 +217,7 @@ export default function ShareContentModal({
                 activeOpacity={0.7}
               >
                 <View style={styles.iconContainer}>
-                  <Image source={option.icon as any} style={styles.optionIcon} />
+                  <Image source={option.icon} style={styles.optionIcon} />
                 </View>
                 <View style={styles.optionTextContainer}>
                   <Text style={styles.optionTitle}>{option.title}</Text>
@@ -307,7 +315,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "bold",
     color: "#000E08",
-
   },
   optionSubtitle: {
     fontSize: 12,

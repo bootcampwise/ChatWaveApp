@@ -27,7 +27,6 @@ export default function AccountSettings() {
     onSubmit,
   } = useAccountSettings();
 
-
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -39,9 +38,11 @@ export default function AccountSettings() {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.headerSafeArea} edges={["top"]}>
-
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backButton}
+          >
             <Image
               source={require("../assets/images/arrow.png")}
               style={styles.backIcon}
@@ -52,14 +53,12 @@ export default function AccountSettings() {
         </View>
       </SafeAreaView>
 
-
       <View style={styles.contentCard}>
         <ScrollView
           style={styles.contentCardScroll}
           contentContainerStyle={styles.contentCardContent}
           showsVerticalScrollIndicator={false}
         >
-
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Display Name *</Text>
             <View style={styles.inputContainer}>
@@ -80,7 +79,6 @@ export default function AccountSettings() {
             </View>
           </View>
 
-
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Phone Number</Text>
             <View style={styles.inputContainer}>
@@ -100,7 +98,6 @@ export default function AccountSettings() {
               />
             </View>
           </View>
-
 
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Address</Text>
@@ -124,7 +121,6 @@ export default function AccountSettings() {
             </View>
           </View>
 
-
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Bio</Text>
             <View style={styles.inputContainer}>
@@ -147,13 +143,15 @@ export default function AccountSettings() {
               />
             </View>
             <View style={styles.charCountContainer}>
-              <Text style={styles.charCount}>{(bioValue?.length || 0)}/139</Text>
+              <Text style={styles.charCount}>{bioValue?.length || 0}/139</Text>
             </View>
           </View>
 
-
           <TouchableOpacity
-            style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
+            style={[
+              styles.saveButton,
+              isSubmitting && styles.saveButtonDisabled,
+            ]}
             onPress={handleSubmit(onSubmit)}
             disabled={isSubmitting}
             activeOpacity={0.8}
@@ -309,4 +307,3 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
   },
 });
-

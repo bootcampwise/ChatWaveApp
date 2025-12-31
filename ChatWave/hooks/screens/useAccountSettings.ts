@@ -14,7 +14,14 @@ export const useAccountSettings = () => {
   const user = useAppSelector((state) => state.auth.user);
   const currentUserId = auth.currentUser?.uid;
 
-  const { control, handleSubmit, watch, reset, setValue, formState: { isSubmitting } } = useForm<AccountSettingsFormValues>({
+  const {
+    control,
+    handleSubmit,
+    watch,
+    reset,
+    setValue,
+    formState: { isSubmitting },
+  } = useForm<AccountSettingsFormValues>({
     defaultValues: {
       userName: "",
       phoneNumber: "",
@@ -40,7 +47,6 @@ export const useAccountSettings = () => {
         return;
       }
 
-
       const userDocRef = doc(db, "users", currentUserId);
       const userDocSnap = await getDoc(userDocRef);
 
@@ -53,7 +59,6 @@ export const useAccountSettings = () => {
           bio: data.bio || "",
         });
       } else {
-
         reset({
           userName: user?.userName || "",
           phoneNumber: user?.phoneNumber || "",
@@ -93,7 +98,8 @@ export const useAccountSettings = () => {
 
       Alert.alert("Success", "Profile updated successfully!");
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to update profile";
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to update profile";
       Alert.alert("Error", errorMessage);
     }
   };
@@ -109,4 +115,3 @@ export const useAccountSettings = () => {
     onSubmit,
   };
 };
-

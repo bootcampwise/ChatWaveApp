@@ -9,24 +9,22 @@ export const useSelectMembers = () => {
   const dispatch = useAppDispatch();
   const { list } = useAppSelector((state) => state.contacts);
   const params = useLocalSearchParams();
-  const groupNameParam = typeof params.groupName === "string" ? params.groupName : "";
+  const groupNameParam =
+    typeof params.groupName === "string" ? params.groupName : "";
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchText, setSearchText] = useState("");
   const [showSearch, setShowSearch] = useState(false);
 
-
   useEffect(() => {
     setSelectedIds([]);
   }, []);
-
 
   useEffect(() => {
     if (list.length === 0) {
       dispatch(fetchContacts());
     }
   }, [dispatch, list.length]);
-
 
   const filteredList = useMemo(() => {
     const trimmedSearch = searchText.trim();
@@ -35,7 +33,6 @@ export const useSelectMembers = () => {
       user.userName.toLowerCase().includes(trimmedSearch.toLowerCase())
     );
   }, [list, searchText]);
-
 
   const sections = useMemo(() => {
     const groups: Record<string, ContactUser[]> = {};
@@ -52,7 +49,6 @@ export const useSelectMembers = () => {
       }));
   }, [filteredList]);
 
-
   const toggleSelect = (userId: string) => {
     setSelectedIds((prev) =>
       prev.includes(userId)
@@ -60,7 +56,6 @@ export const useSelectMembers = () => {
         : [...prev, userId]
     );
   };
-
 
   const handleDone = () => {
     const selectedMembers = list.filter((u) => selectedIds.includes(u.uid));
@@ -86,4 +81,3 @@ export const useSelectMembers = () => {
     handleDone,
   };
 };
-

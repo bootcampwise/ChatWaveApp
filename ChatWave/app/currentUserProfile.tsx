@@ -22,7 +22,10 @@ export default function CurrentUserProfileScreen() {
       <View style={styles.container}>
         <SafeAreaView style={styles.headerSafeArea} edges={["top"]}>
           <View style={styles.header}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={styles.backButton}
+            >
               <Image
                 source={require("../assets/images/arrow.png")}
                 style={styles.backIcon}
@@ -41,7 +44,10 @@ export default function CurrentUserProfileScreen() {
     <View style={styles.container}>
       <SafeAreaView style={styles.headerSafeArea} edges={["top"]}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backButton}
+          >
             <Image
               source={require("../assets/images/arrow.png")}
               style={styles.backIcon}
@@ -50,7 +56,10 @@ export default function CurrentUserProfileScreen() {
 
           <View style={styles.profilePictureContainer}>
             {userData.photoURL && userData.photoURL.trim() !== "" ? (
-              <Image source={{ uri: userData.photoURL }} style={styles.profilePicture} />
+              <Image
+                source={{ uri: userData.photoURL }}
+                style={styles.profilePicture}
+              />
             ) : (
               <InitialAvatar name={userData.userName} size={82} />
             )}

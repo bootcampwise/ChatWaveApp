@@ -4,14 +4,19 @@ import { ContactMessageProps } from "@/types";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-export const ContactMessage: React.FC<ContactMessageProps> = ({ contactData }) => {
+export const ContactMessage: React.FC<ContactMessageProps> = ({
+  contactData,
+}) => {
   const { handlePhonePress, handleEmailPress } = useContactMessage();
 
   return (
     <View style={styles.contactCard}>
       <View style={styles.contactCardHeader}>
         {contactData.imageUri ? (
-          <Image source={{ uri: contactData.imageUri }} style={styles.contactAvatar} />
+          <Image
+            source={{ uri: contactData.imageUri }}
+            style={styles.contactAvatar}
+          />
         ) : (
           <View style={styles.contactAvatarPlaceholder}>
             <Text style={styles.contactAvatarText}>
@@ -42,9 +47,7 @@ export const ContactMessage: React.FC<ContactMessageProps> = ({ contactData }) =
           activeOpacity={0.7}
           onPress={() => handleEmailPress(contactData.emails[0])}
         >
-          <Text style={styles.contactEmailText}>
-            {contactData.emails[0]}
-          </Text>
+          <Text style={styles.contactEmailText}>{contactData.emails[0]}</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -119,4 +122,3 @@ const styles = StyleSheet.create({
     fontWeight: "400",
   },
 });
-

@@ -49,7 +49,11 @@ export const TextMessage: React.FC<TextMessageProps> = ({
         <TouchableOpacity
           style={documentPreviewStyle}
           onPress={() => {
-            onDocumentDownload(attachmentUrl!, attachmentName ?? undefined, messageId);
+            onDocumentDownload(
+              attachmentUrl!,
+              attachmentName ?? undefined,
+              messageId
+            );
           }}
           disabled={downloadingDocId === messageId}
           activeOpacity={0.7}
@@ -109,4 +113,3 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
 });
-

@@ -12,7 +12,6 @@ export const useCreatePoll = () => {
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", ""]);
 
-
   const isCreatingRef = useRef<boolean>(false);
   const [isCreating, setIsCreating] = useState(false);
 
@@ -35,7 +34,6 @@ export const useCreatePoll = () => {
   };
 
   const handleCreate = async () => {
-
     if (isCreatingRef.current || isCreating) {
       return;
     }
@@ -57,7 +55,6 @@ export const useCreatePoll = () => {
       return;
     }
 
-
     isCreatingRef.current = true;
     setIsCreating(true);
 
@@ -69,7 +66,6 @@ export const useCreatePoll = () => {
           options: validOptions,
         })
       ).unwrap();
-
 
       router.back();
     } catch (error) {
@@ -91,4 +87,3 @@ export const useCreatePoll = () => {
     isCreating,
   };
 };
-

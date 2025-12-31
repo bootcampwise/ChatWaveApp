@@ -32,14 +32,20 @@ export default function Contacts() {
       <View style={styles.header}>
         <TouchableOpacity onPress={handleSearchPress}>
           <View style={styles.iconCircle}>
-            <Image source={require("../../assets/images/search.png")} style={styles.headerIcon} />
+            <Image
+              source={require("../../assets/images/search.png")}
+              style={styles.headerIcon}
+            />
           </View>
         </TouchableOpacity>
 
         <Text style={styles.headerTitle}>Contacts</Text>
 
         <View style={styles.iconCircle}>
-          <Image source={require("../../assets/images/contact.png")} style={styles.headerIcon} />
+          <Image
+            source={require("../../assets/images/contact.png")}
+            style={styles.headerIcon}
+          />
         </View>
       </View>
 
@@ -91,7 +97,6 @@ export default function Contacts() {
   );
 }
 
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -126,7 +131,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontFamily: Fonts.heading,
     fontWeight: "bold",
-    lineHeight: 20
+    lineHeight: 20,
   },
   whiteCard: {
     flex: 1,
@@ -147,14 +152,13 @@ const styles = StyleSheet.create({
   sectionHeader: {
     paddingHorizontal: 24,
     paddingVertical: 8,
-
   },
   sectionLetter: {
     fontSize: 16,
     fontWeight: "bold",
     fontFamily: Fonts.heading,
     color: Colors.text,
-    lineHeight: 16
+    lineHeight: 16,
   },
   userRow: {
     flexDirection: "row",
@@ -191,5 +195,3 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.body,
   },
 });
-
-

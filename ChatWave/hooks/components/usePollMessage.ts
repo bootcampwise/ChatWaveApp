@@ -2,6 +2,11 @@ import { Colors, Fonts } from "@/constants/Color";
 import { PollMessageData } from "@/types";
 import { StyleSheet } from "react-native";
 
+interface PollOption {
+  text: string;
+  votes: string[];
+}
+
 const styles = StyleSheet.create({
   pollCardReceiver: {
     backgroundColor: Colors.surface,
@@ -191,7 +196,11 @@ export const usePollMessage = (
   currentUserId: string | undefined
 ) => {
   const processPollData = () => {
-    if (!pollData || !pollData.options || typeof pollData.options !== "object") {
+    if (
+      !pollData ||
+      !pollData.options ||
+      typeof pollData.options !== "object"
+    ) {
       return { optionsArray: [], isValid: false };
     }
 
@@ -207,7 +216,9 @@ export const usePollMessage = (
       pollData.optionOrder.length > 0
     ) {
       optionsArray = pollData.optionOrder
-        .filter((key: string) => pollData.options[key] && pollData.options[key].text)
+        .filter(
+          (key: string) => pollData.options[key] && pollData.options[key].text
+        )
         .map((key: string) => {
           const opt = pollData.options[key];
           return {
@@ -218,11 +229,11 @@ export const usePollMessage = (
         });
     } else {
       optionsArray = Object.entries(pollData.options)
-        .filter(
-          ([key, opt]: [string, any]) =>
-            opt && typeof opt === "object" && opt.text
-        )
-        .map(([key, opt]: [string, any]) => ({
+        .filter((entry): entry is [string, PollOption] => {
+          const opt = entry[1];
+          return opt !== null && typeof opt === "object" && "text" in opt;
+        })
+        .map(([key, opt]) => ({
           key,
           text: opt.text || "",
           votes: Array.isArray(opt.votes) ? opt.votes : [],
@@ -236,30 +247,48 @@ export const usePollMessage = (
 
   const getOptionStyles = () => {
     return {
-      checkboxStyle: isSender ? styles.pollCheckboxSender : styles.pollCheckboxReceiver,
+      checkboxStyle: isSender
+        ? styles.pollCheckboxSender
+        : styles.pollCheckboxReceiver,
       checkboxSelectedStyle: isSender
         ? styles.pollCheckboxSelectedSender
         : styles.pollCheckboxSelectedReceiver,
-      checkmarkStyle: isSender ? styles.pollCheckmarkSender : styles.pollCheckmarkReceiver,
-      optionTextStyle: isSender ? styles.pollOptionTextSender : styles.pollOptionTextReceiver,
-      optionRowStyle: isSender ? styles.pollOptionRowSender : styles.pollOptionRowReceiver,
+      checkmarkStyle: isSender
+        ? styles.pollCheckmarkSender
+        : styles.pollCheckmarkReceiver,
+      optionTextStyle: isSender
+        ? styles.pollOptionTextSender
+        : styles.pollOptionTextReceiver,
+      optionRowStyle: isSender
+        ? styles.pollOptionRowSender
+        : styles.pollOptionRowReceiver,
       progressBackgroundStyle: isSender
         ? styles.pollProgressBackgroundSender
         : styles.pollProgressBackgroundReceiver,
-      progressFillStyle: isSender ? styles.pollProgressFillSender : styles.pollProgressFillReceiver,
-      voteCountStyle: isSender ? styles.pollVoteCountSender : styles.pollVoteCount,
+      progressFillStyle: isSender
+        ? styles.pollProgressFillSender
+        : styles.pollProgressFillReceiver,
+      voteCountStyle: isSender
+        ? styles.pollVoteCountSender
+        : styles.pollVoteCount,
     };
   };
 
   const getPollStyles = () => {
     return {
       cardStyle: isSender ? styles.pollCardSender : styles.pollCardReceiver,
-      questionStyle: isSender ? styles.pollQuestionSender : styles.pollQuestionReceiver,
-      subtitleStyle: isSender ? styles.pollSubtitleSender : styles.pollSubtitleReceiver,
+      questionStyle: isSender
+        ? styles.pollQuestionSender
+        : styles.pollQuestionReceiver,
+      subtitleStyle: isSender
+        ? styles.pollSubtitleSender
+        : styles.pollSubtitleReceiver,
       viewVotesContainerStyle: isSender
         ? styles.pollViewVotesContainerSender
         : styles.pollViewVotesContainer,
-      viewVotesTextStyle: isSender ? styles.pollViewVotesTextSender : styles.pollViewVotesText,
+      viewVotesTextStyle: isSender
+        ? styles.pollViewVotesTextSender
+        : styles.pollViewVotesText,
     };
   };
 
@@ -268,7 +297,8 @@ export const usePollMessage = (
     totalVotes: number
   ) => {
     const voteCount = opt.votes.length;
-    const percent = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
+    const percent =
+      totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
     const isSelected = opt.votes.includes(currentUserId || "");
 
     return { voteCount, percent, isSelected };

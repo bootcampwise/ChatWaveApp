@@ -2,51 +2,59 @@ import { auth, db } from "@/firebase/firebase";
 import * as Device from "expo-device";
 import * as Notification from "expo-notifications";
 import { router } from "expo-router";
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { Alert, Platform } from "react-native";
+
+interface NotificationData {
+  conversationId?: string;
+  senderId?: string;
+  [key: string]: unknown;
+}
 
 export async function registerForPushNotificationsAsync() {
   let token;
   if (Device.isDevice) {
-    const { status: existingStatus, canAskAgain } = await Notification.getPermissionsAsync();
+    const { status: existingStatus, canAskAgain } =
+      await Notification.getPermissionsAsync();
     let finalStatus = existingStatus;
 
     if (finalStatus !== "granted") {
       try {
         const { status } = await Notification.requestPermissionsAsync();
         finalStatus = status;
-      } catch (error) {
-      }
+      } catch (error) {}
 
       if (finalStatus !== "granted") {
         if (finalStatus === "denied" && !canAskAgain) {
           Alert.alert(
-            'Notification Permission Required',
-            'Please enable notifications in your device settings to receive messages.',
-            [
-              { text: 'OK', style: 'default' }
-            ]
+            "Notification Permission Required",
+            "Please enable notifications in your device settings to receive messages.",
+            [{ text: "OK", style: "default" }]
           );
         } else {
           Alert.alert(
-            'Permission required',
-            'Enable notifications to receive updates.'
+            "Permission required",
+            "Enable notifications to receive updates."
           );
         }
         return null;
       }
     }
 
-    if (finalStatus !== 'granted') {
+    if (finalStatus !== "granted") {
       return null;
     }
 
     try {
       token = (await Notification.getExpoPushTokenAsync()).data;
-    } catch (error: any) {
-      if (error?.message?.includes('FirebaseApp') || error?.message?.includes('FCM')) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "";
+      if (
+        errorMessage?.includes("FirebaseApp") ||
+        errorMessage?.includes("FCM")
+      ) {
         try {
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          await new Promise((resolve) => setTimeout(resolve, 1000));
           token = (await Notification.getExpoPushTokenAsync()).data;
         } catch (retryError) {
           return null;
@@ -62,10 +70,9 @@ export async function registerForPushNotificationsAsync() {
           name: "default",
           importance: Notification.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#FF231F7C',
-        })
-      } catch (error) {
-      }
+          lightColor: "#FF231F7C",
+        });
+      } catch (error) {}
     }
     return token;
   }
@@ -80,12 +87,11 @@ export async function saveTokenToFirestore(token: string) {
 
   try {
     await setDoc(
-      doc(db, 'users', user.uid),
+      doc(db, "users", user.uid),
       { expoPushToken: token },
       { merge: true }
     );
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
 export async function removeTokenFromFirestore() {
@@ -96,15 +102,14 @@ export async function removeTokenFromFirestore() {
 
   try {
     await setDoc(
-      doc(db, 'users', user.uid),
+      doc(db, "users", user.uid),
       { expoPushToken: null },
       { merge: true }
     );
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
-async function handleNotificationNavigation(data: any) {
+async function handleNotificationNavigation(data: NotificationData) {
   if (!auth.currentUser) {
     return;
   }
@@ -123,12 +128,16 @@ async function handleNotificationNavigation(data: any) {
 
         if (conversationType === "direct") {
           const members = conversationData.members || [];
-          const otherUserId = members.find((id: string) => id !== currentUserId);
+          const otherUserId = members.find(
+            (id: string) => id !== currentUserId
+          );
 
           if (otherUserId) {
             const otherUserDocRef = doc(db, "users", otherUserId);
             const otherUserDoc = await getDoc(otherUserDocRef);
-            const otherUserData = otherUserDoc.exists() ? otherUserDoc.data() : {};
+            const otherUserData = otherUserDoc.exists()
+              ? otherUserDoc.data()
+              : {};
 
             router.push({
               pathname: "/chat/Conversation",
@@ -154,8 +163,7 @@ async function handleNotificationNavigation(data: any) {
           });
         }
       }
-    } catch (error) {
-    }
+    } catch (error) {}
   }
 }
 
@@ -171,16 +179,14 @@ export function configureNotificationHandlers() {
   });
 
   const foregroundSubscription = Notification.addNotificationReceivedListener(
-    (notification) => {
-    }
+    (notification) => {}
   );
 
-  const responseSubscription = Notification.addNotificationResponseReceivedListener(
-    async (response) => {
+  const responseSubscription =
+    Notification.addNotificationResponseReceivedListener(async (response) => {
       const data = response.notification.request.content.data;
       await handleNotificationNavigation(data);
-    }
-  );
+    });
 
   Notification.getLastNotificationResponseAsync()
     .then((response) => {
@@ -191,7 +197,7 @@ export function configureNotificationHandlers() {
         }, 1000);
       }
     })
-    .catch(() => { });
+    .catch(() => {});
 
   return () => {
     foregroundSubscription.remove();

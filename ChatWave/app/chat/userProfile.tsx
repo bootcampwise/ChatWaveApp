@@ -11,7 +11,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -46,7 +46,10 @@ export default function UserProfile() {
       <View style={styles.container}>
         <SafeAreaView style={styles.headerSafeArea} edges={["top"]}>
           <View style={styles.header}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={styles.backButton}
+            >
               <Image
                 source={require("../../assets/images/arrow.png")}
                 style={styles.backIcon}
@@ -65,7 +68,10 @@ export default function UserProfile() {
     <View style={styles.container}>
       <SafeAreaView style={styles.headerSafeArea} edges={["top"]}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backButton}
+          >
             <Image
               source={require("../../assets/images/arrow.png")}
               style={styles.backIcon}
@@ -74,7 +80,10 @@ export default function UserProfile() {
 
           <View style={styles.profilePictureContainer}>
             {userData.photoURL && userData.photoURL.trim() !== "" ? (
-              <Image source={{ uri: userData.photoURL }} style={styles.profilePicture} />
+              <Image
+                source={{ uri: userData.photoURL }}
+                style={styles.profilePicture}
+              />
             ) : (
               <InitialAvatar name={userData.userName} size={82} />
             )}
@@ -82,12 +91,11 @@ export default function UserProfile() {
 
           <Text style={styles.userName}>{userData.userName}</Text>
           <Text style={styles.username}>{username}</Text>
-          
         </View>
       </SafeAreaView>
 
       <View style={styles.contentCard}>
-        <ScrollView 
+        <ScrollView
           style={styles.contentCardScroll}
           contentContainerStyle={styles.contentCardContent}
           showsVerticalScrollIndicator={false}
@@ -121,53 +129,62 @@ export default function UserProfile() {
           </View>
 
           <View style={styles.mediaSection}>
-          <View style={styles.mediaSectionHeader}>
-            <Text style={styles.mediaSectionLabel}>Media Shared</Text>
-            {mediaItems.length > 3 && (
-              <TouchableOpacity onPress={() => setShowAllMedia(!showAllMedia)}>
-                <Text style={styles.viewAllText}>
-                  {showAllMedia ? "Show Less" : "View All"}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {mediaItems.length > 0 ? (
-            <View style={showAllMedia ? styles.mediaGridScroll : styles.mediaGrid}>
-              {displayedMedia.map((item, index) => (
-                <View 
-                  key={item.id} 
-                  style={[
-                    styles.mediaThumbnailContainer,
-                    showAllMedia && styles.mediaThumbnailContainerExpanded
-                  ]}
+            <View style={styles.mediaSectionHeader}>
+              <Text style={styles.mediaSectionLabel}>Media Shared</Text>
+              {mediaItems.length > 3 && (
+                <TouchableOpacity
+                  onPress={() => setShowAllMedia(!showAllMedia)}
                 >
-                  <Image
-                    source={{ uri: item.url }}
-                    style={styles.mediaThumbnail}
-                    resizeMode="cover"
-                  />
-                  {!showAllMedia && index === 2 && mediaItems.length > 3 && (
-                    <View style={styles.mediaOverlay}>
-                      <Text style={styles.mediaCountText}>
-                        {mediaItems.length - 3}+
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              ))}
-              {!showAllMedia && displayedMedia.length < 3 &&
-                Array.from({ length: 3 - displayedMedia.length }).map((_, index) => (
-                  <View key={`empty-${index}`} style={styles.mediaThumbnailPlaceholder} />
-                ))}
+                  <Text style={styles.viewAllText}>
+                    {showAllMedia ? "Show Less" : "View All"}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
-          ) : (
-            <Text style={styles.noMediaText}>No media shared yet</Text>
-          )}
+
+            {mediaItems.length > 0 ? (
+              <View
+                style={showAllMedia ? styles.mediaGridScroll : styles.mediaGrid}
+              >
+                {displayedMedia.map((item, index) => (
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.mediaThumbnailContainer,
+                      showAllMedia && styles.mediaThumbnailContainerExpanded,
+                    ]}
+                  >
+                    <Image
+                      source={{ uri: item.url }}
+                      style={styles.mediaThumbnail}
+                      resizeMode="cover"
+                    />
+                    {!showAllMedia && index === 2 && mediaItems.length > 3 && (
+                      <View style={styles.mediaOverlay}>
+                        <Text style={styles.mediaCountText}>
+                          {mediaItems.length - 3}+
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                ))}
+                {!showAllMedia &&
+                  displayedMedia.length < 3 &&
+                  Array.from({ length: 3 - displayedMedia.length }).map(
+                    (_, index) => (
+                      <View
+                        key={`empty-${index}`}
+                        style={styles.mediaThumbnailPlaceholder}
+                      />
+                    )
+                  )}
+              </View>
+            ) : (
+              <Text style={styles.noMediaText}>No media shared yet</Text>
+            )}
           </View>
         </ScrollView>
       </View>
-
     </View>
   );
 }
@@ -306,7 +323,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.primary,
     fontWeight: "600",
-    
   },
   mediaGrid: {
     flexDirection: "row",
@@ -380,4 +396,3 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 });
-

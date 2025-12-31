@@ -1,11 +1,10 @@
 import { MediaResult } from "@/types";
-import * as Contacts from 'expo-contacts';
-import * as DocumentPicker from 'expo-document-picker';
-import * as ImagePicker from 'expo-image-picker';
-import * as Location from 'expo-location';
-import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
-
+import * as Contacts from "expo-contacts";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
+import * as Location from "expo-location";
+import { useEffect, useState } from "react";
+import { Alert } from "react-native";
 
 export const useCamera = () => {
   const [loading, setLoading] = useState(false);
@@ -13,17 +12,15 @@ export const useCamera = () => {
   const takePhoto = async (): Promise<MediaResult | null> => {
     setLoading(true);
     try {
-
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
 
-      if (status !== 'granted') {
+      if (status !== "granted") {
         Alert.alert(
-          'Permission Denied',
-          'Camera access is required to take photos.'
+          "Permission Denied",
+          "Camera access is required to take photos."
         );
         return null;
       }
-
 
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -35,7 +32,7 @@ export const useCamera = () => {
         const asset = result.assets[0];
         return {
           uri: asset.uri,
-          type: 'image',
+          type: "image",
           name: `photo_${Date.now()}.jpg`,
           size: asset.fileSize,
         };
@@ -43,7 +40,7 @@ export const useCamera = () => {
 
       return null;
     } catch (error) {
-      Alert.alert('Error', 'Failed to take photo');
+      Alert.alert("Error", "Failed to take photo");
       return null;
     } finally {
       setLoading(false);
@@ -53,34 +50,31 @@ export const useCamera = () => {
   return { takePhoto, loading };
 };
 
-
 export const useGallery = () => {
   const [loading, setLoading] = useState(false);
 
   const pickMedia = async (
-    mediaType: 'image' | 'video' | 'all' = 'all'
+    mediaType: "image" | "video" | "all" = "all"
   ): Promise<MediaResult | null> => {
     setLoading(true);
     try {
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-      if (status !== 'granted') {
+      if (status !== "granted") {
         Alert.alert(
-          'Permission Denied',
-          'Gallery access is required to select media.'
+          "Permission Denied",
+          "Gallery access is required to select media."
         );
         return null;
       }
 
-
       let mediaTypes = ImagePicker.MediaTypeOptions.All;
-      if (mediaType === 'image') {
+      if (mediaType === "image") {
         mediaTypes = ImagePicker.MediaTypeOptions.Images;
-      } else if (mediaType === 'video') {
+      } else if (mediaType === "video") {
         mediaTypes = ImagePicker.MediaTypeOptions.Videos;
       }
-
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes,
@@ -92,20 +86,24 @@ export const useGallery = () => {
       if (!result.canceled && result.assets?.[0]) {
         const asset = result.assets[0];
 
-
-        const isVideo = asset.type === 'video' || asset.uri.includes('.mp4') || asset.uri.includes('.mov');
+        const isVideo =
+          asset.type === "video" ||
+          asset.uri.includes(".mp4") ||
+          asset.uri.includes(".mov");
 
         return {
           uri: asset.uri,
-          type: isVideo ? 'video' : 'image',
-          name: `${isVideo ? 'video' : 'photo'}_${Date.now()}.${isVideo ? 'mp4' : 'jpg'}`,
+          type: isVideo ? "video" : "image",
+          name: `${isVideo ? "video" : "photo"}_${Date.now()}.${
+            isVideo ? "mp4" : "jpg"
+          }`,
           size: asset.fileSize,
         };
       }
 
       return null;
     } catch (error) {
-      Alert.alert('Error', 'Failed to pick media');
+      Alert.alert("Error", "Failed to pick media");
       return null;
     } finally {
       setLoading(false);
@@ -115,7 +113,6 @@ export const useGallery = () => {
   return { pickMedia, loading };
 };
 
-
 export const useDocumentPicker = () => {
   const [loading, setLoading] = useState(false);
 
@@ -124,14 +121,14 @@ export const useDocumentPicker = () => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: [
-          'application/pdf',
-          'application/msword',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          'application/vnd.ms-excel',
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          'text/plain',
-          'image/*',
-          'video/*',
+          "application/pdf",
+          "application/msword",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.ms-excel",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "text/plain",
+          "image/*",
+          "video/*",
         ],
         copyToCacheDirectory: true,
         multiple: false,
@@ -142,7 +139,7 @@ export const useDocumentPicker = () => {
 
         return {
           uri: asset.uri,
-          type: 'document',
+          type: "document",
           name: asset.name,
           size: asset.size,
           mimeType: asset.mimeType,
@@ -151,7 +148,7 @@ export const useDocumentPicker = () => {
 
       return null;
     } catch (error) {
-      Alert.alert('Error', 'Failed to pick document');
+      Alert.alert("Error", "Failed to pick document");
       return null;
     } finally {
       setLoading(false);
@@ -161,7 +158,6 @@ export const useDocumentPicker = () => {
   return { pickDocument, loading };
 };
 
-
 export const useContacts = () => {
   const [contacts, setContacts] = useState<Contacts.Contact[]>([]);
   const [loading, setLoading] = useState(false);
@@ -169,17 +165,15 @@ export const useContacts = () => {
   const fetchContacts = async (): Promise<Contacts.Contact[] | null> => {
     setLoading(true);
     try {
-
       const { status } = await Contacts.requestPermissionsAsync();
 
-      if (status !== 'granted') {
+      if (status !== "granted") {
         Alert.alert(
-          'Permission Denied',
-          'Contacts access is required to share contacts.'
+          "Permission Denied",
+          "Contacts access is required to share contacts."
         );
         return null;
       }
-
 
       const { data } = await Contacts.getContactsAsync({
         fields: [
@@ -193,7 +187,7 @@ export const useContacts = () => {
       setContacts(data);
       return data;
     } catch (error) {
-      Alert.alert('Error', 'Failed to load contacts');
+      Alert.alert("Error", "Failed to load contacts");
       return null;
     } finally {
       setLoading(false);
@@ -203,9 +197,10 @@ export const useContacts = () => {
   return { contacts, fetchContacts, loading };
 };
 
-
 export const useLocation = () => {
-  const [location, setLocation] = useState<Location.LocationObject | null>(null);
+  const [location, setLocation] = useState<Location.LocationObject | null>(
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -213,18 +208,16 @@ export const useLocation = () => {
     setLoading(true);
     setError(null);
     try {
-
       const { status } = await Location.requestForegroundPermissionsAsync();
 
-      if (status !== 'granted') {
-        setError('Location permission denied');
+      if (status !== "granted") {
+        setError("Location permission denied");
         Alert.alert(
-          'Permission Denied',
-          'Location access is required to share your location.'
+          "Permission Denied",
+          "Location access is required to share your location."
         );
         return null;
       }
-
 
       const loc = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
@@ -233,9 +226,13 @@ export const useLocation = () => {
       setLocation(loc);
       return loc;
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to get location';
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to get location";
       setError(errorMessage);
-      Alert.alert('Error', 'Could not get your current location. Please try again.');
+      Alert.alert(
+        "Error",
+        "Could not get your current location. Please try again."
+      );
       return null;
     } finally {
       setLoading(false);
@@ -244,7 +241,6 @@ export const useLocation = () => {
 
   return { location, getLocation, loading, error };
 };
-
 
 export const useLiveLocation = () => {
   const { location, getLocation, loading, error } = useLocation();
@@ -257,10 +253,9 @@ export const useLiveLocation = () => {
     location,
     loading,
     error,
-    refresh: getLocation
+    refresh: getLocation,
   };
 };
-
 
 export const useChatMedia = () => {
   const { takePhoto, loading: cameraLoading } = useCamera();
@@ -270,20 +265,21 @@ export const useChatMedia = () => {
   const { getLocation, loading: locationLoading } = useLocation();
 
   return {
-
     takePhoto,
-    pickImageFromGallery: () => pickMedia('image'),
-    pickVideoFromGallery: () => pickMedia('video'),
-    pickMedia: () => pickMedia('all'),
-
+    pickImageFromGallery: () => pickMedia("image"),
+    pickVideoFromGallery: () => pickMedia("video"),
+    pickMedia: () => pickMedia("all"),
 
     pickDocument,
-
 
     fetchContacts,
     getLocation,
 
-
-    loading: cameraLoading || galleryLoading || documentLoading || contactsLoading || locationLoading,
+    loading:
+      cameraLoading ||
+      galleryLoading ||
+      documentLoading ||
+      contactsLoading ||
+      locationLoading,
   };
 };

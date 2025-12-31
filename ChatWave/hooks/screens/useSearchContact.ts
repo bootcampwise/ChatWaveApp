@@ -8,17 +8,22 @@ export const useSearchContact = (onClose: () => void) => {
   const { list } = useAppSelector((state) => state.contacts);
   const [searchText, setSearchText] = useState("");
   const router = useRouter();
-  
+
   const [isNavigating, setIsNavigating] = useState(false);
   const isNavigatingRef = useRef<boolean>(false);
   const navigatingUserIdRef = useRef<string | null>(null);
-  const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
 
   useEffect(() => {
-    const backHandler = BackHandler.addEventListener("hardwareBackPress", () => {
-      onClose();
-      return true;
-    });
+    const backHandler = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        onClose();
+        return true;
+      }
+    );
 
     return () => {
       backHandler.remove();

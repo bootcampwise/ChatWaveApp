@@ -1,6 +1,10 @@
-
 import { Colors, Fonts } from "@/constants/Color";
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity } from "react-native";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+} from "react-native";
 
 type Props = {
   title: string;

@@ -21,25 +21,25 @@ export const useSettings = () => {
       route: "/AccountSettings",
     },
     {
-      image: require("../../assets/images/Message.png"),
+      image: require("../../assets/images/message.png"),
       title: "Chat",
       subtitle: "Chat history, theme, wallpapers",
       route: null,
     },
     {
-      image: require("../../assets/images/Notification.png"),
+      image: require("../../assets/images/notification.png"),
       title: "Notifications",
       subtitle: "Messages, groups and others",
       route: null,
     },
     {
-      image: require("../../assets/images/Help.png"),
+      image: require("../../assets/images/help.png"),
       title: "Help",
       subtitle: "Help center, contact us, privacy policy",
       route: null,
     },
     {
-      image: require("../../assets/images/Data.png"),
+      image: require("../../assets/images/data.png"),
       title: "Storage and data",
       subtitle: "Network usage, storage usage",
       route: null,
@@ -86,9 +86,7 @@ export const useSettings = () => {
 
   const handleMenuItemNavigation = (item: MenuItem) => {
     if (item.route) {
-      router.push({
-        pathname: item.route as any,
-      });
+      router.push(item.route as `/AccountSettings` | `/ChangePassword`);
     } else {
       handleMenuItemPress(item.title);
     }
@@ -127,7 +125,6 @@ export const useSettings = () => {
     }
 
     try {
-
       const { granted } =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!granted) {
@@ -135,30 +132,26 @@ export const useSettings = () => {
         return;
       }
 
-
       const pickerResult = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.7,
       });
 
-      if (pickerResult.canceled || !pickerResult.assets || pickerResult.assets.length === 0) {
+      if (
+        pickerResult.canceled ||
+        !pickerResult.assets ||
+        pickerResult.assets.length === 0
+      ) {
         return;
       }
       const uri = pickerResult.assets[0].uri;
 
-
       const uploadResult = await uploadToCloudinary(uri, "image");
       const cloudinaryUrl = uploadResult.url;
 
-
       const userRef = doc(db, "users", user.uid);
-      await setDoc(
-        userRef,
-        { photoURL: cloudinaryUrl },
-        { merge: true }
-      );
-
+      await setDoc(userRef, { photoURL: cloudinaryUrl }, { merge: true });
 
       if (user) {
         dispatch(setUser({ ...user, photoURL: cloudinaryUrl }));
@@ -166,7 +159,10 @@ export const useSettings = () => {
 
       Alert.alert("Success", "Profile picture updated!");
     } catch (error) {
-      Alert.alert("Error", "Failed to upload profile picture. Please try again.");
+      Alert.alert(
+        "Error",
+        "Failed to upload profile picture. Please try again."
+      );
     }
   };
 
@@ -180,4 +176,3 @@ export const useSettings = () => {
     handleBack,
   };
 };
-

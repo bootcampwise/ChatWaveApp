@@ -1,7 +1,7 @@
-import { Alert } from 'react-native';
+import { Alert } from "react-native";
 
-const CLOUDINARY_CLOUD_NAME = 'dfgz4koce';
-const CLOUDINARY_UPLOAD_PRESET = 'my-uploads';
+const CLOUDINARY_CLOUD_NAME = "dfgz4koce";
+const CLOUDINARY_UPLOAD_PRESET = "my-uploads";
 
 export interface CloudinaryUploadResult {
   url: string;
@@ -11,7 +11,7 @@ export interface CloudinaryUploadResult {
   bytes: number;
 }
 
-export type MediaType = 'image' | 'video' | 'document';
+export type MediaType = "image" | "video" | "document";
 
 export const uploadToCloudinary = async (
   uri: string,
@@ -21,23 +21,23 @@ export const uploadToCloudinary = async (
     const resourceType = getResourceType(type);
     const formData = new FormData();
 
-    formData.append('file', {
+    formData.append("file", {
       uri,
       type: getMimeType(type),
       name: `upload_${Date.now()}${getFileExtension(type)}`,
-    } as any);
+    } as unknown as Blob);
 
-    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-    formData.append('folder', `chatwave/${type}s`);
-    formData.append('tags', `chatwave,${type}`);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    formData.append("folder", `chatwave/${type}s`);
+    formData.append("tags", `chatwave,${type}`);
 
     const uploadUrl = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
 
     const response = await fetch(uploadUrl, {
-      method: 'POST',
+      method: "POST",
       body: formData,
       headers: {
-        'Content-Type': 'multipart/form-data',
+        "Content-Type": "multipart/form-data",
       },
     });
 
@@ -55,51 +55,53 @@ export const uploadToCloudinary = async (
       resourceType: data.resource_type,
       bytes: data.bytes,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     Alert.alert(
-      'Upload Failed',
-      'Failed to upload file. Please check your internet connection and try again.'
+      "Upload Failed",
+      "Failed to upload file. Please check your internet connection and try again."
     );
 
-    throw new Error(error.message || 'Failed to upload to Cloudinary');
+    const errorMessage =
+      error instanceof Error ? error.message : "Failed to upload to Cloudinary";
+    throw new Error(errorMessage);
   }
 };
 
-function getResourceType(type: MediaType): 'image' | 'video' | 'raw' {
+function getResourceType(type: MediaType): "image" | "video" | "raw" {
   switch (type) {
-    case 'image':
-      return 'image';
-    case 'video':
-      return 'video';
-    case 'document':
-      return 'raw';
+    case "image":
+      return "image";
+    case "video":
+      return "video";
+    case "document":
+      return "raw";
     default:
-      return 'raw';
+      return "raw";
   }
 }
 
 function getMimeType(type: MediaType): string {
   switch (type) {
-    case 'image':
-      return 'image/jpeg';
-    case 'video':
-      return 'video/mp4';
-    case 'document':
-      return 'application/octet-stream';
+    case "image":
+      return "image/jpeg";
+    case "video":
+      return "video/mp4";
+    case "document":
+      return "application/octet-stream";
     default:
-      return 'application/octet-stream';
+      return "application/octet-stream";
   }
 }
 
 function getFileExtension(type: MediaType): string {
   switch (type) {
-    case 'image':
-      return '.jpg';
-    case 'video':
-      return '.mp4';
-    case 'document':
-      return '.pdf';
+    case "image":
+      return ".jpg";
+    case "video":
+      return ".mp4";
+    case "document":
+      return ".pdf";
     default:
-      return '';
+      return "";
   }
 }

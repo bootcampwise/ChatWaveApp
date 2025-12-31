@@ -1,5 +1,3 @@
-
-
 export const Colors = {
   primary: "#43116A",
   secondary: "#FFC746",

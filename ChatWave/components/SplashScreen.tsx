@@ -1,15 +1,11 @@
-import { Image, View } from "react-native"
-
+import { Image, View } from "react-native";
 
 const SplashScreen = () => {
   return (
     <View>
-        <Image
-          source={require('../assets/images/splach1.png')}
-          />
+      <Image source={require("../assets/images/splashLogo.png")} />
     </View>
-  
-  )
-}
+  );
+};
 
-export default SplashScreen
+export default SplashScreen;

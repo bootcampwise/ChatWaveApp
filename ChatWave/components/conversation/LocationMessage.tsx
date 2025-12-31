@@ -35,4 +35,3 @@ export const LocationMessage: React.FC<LocationMessageProps> = ({
     </TouchableOpacity>
   );
 };
-

@@ -17,7 +17,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import {
   SafeAreaView,
@@ -69,7 +69,8 @@ export default function Conversation() {
 
   const renderMessage = useCallback(
     ({ item }: { item: Message }) => {
-      const { isMine, conversationType, otherUserData, displayName } = getMessageData(item);
+      const { isMine, conversationType, otherUserData, displayName } =
+        getMessageData(item);
 
       return (
         <MessageItem
@@ -86,7 +87,14 @@ export default function Conversation() {
         />
       );
     },
-    [getMessageData, pollDataMap, currentUserId, conversationId, downloadingDocId, handleDocumentDownload]
+    [
+      getMessageData,
+      pollDataMap,
+      currentUserId,
+      conversationId,
+      downloadingDocId,
+      handleDocumentDownload,
+    ]
   );
 
   return (
@@ -98,7 +106,7 @@ export default function Conversation() {
         <View style={styles.flexGrow}>
           <View style={styles.header}>
             <TouchableOpacity
-              onPress={() => router.push('/Messages')}
+              onPress={() => router.push("/Messages")}
               style={styles.backButton}
             >
               <Image
@@ -153,8 +161,8 @@ export default function Conversation() {
                         groupPhoto && groupPhoto.trim() !== ""
                           ? groupPhoto
                           : `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            groupName
-                          )}&size=120&background=8B4EFF&color=fff`,
+                              groupName
+                            )}&size=120&background=8B4EFF&color=fff`,
                     }}
                     style={styles.headerAvatarImage}
                   />
@@ -189,11 +197,12 @@ export default function Conversation() {
                     {type === "direct"
                       ? "typing"
                       : typingUsers.length === 1
-                        ? `${typingUsers[0].userName} is typing`
-                        : typingUsers.length === 2
-                          ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
-                          : `${typingUsers[0].userName}, ${typingUsers[1].userName
-                          } and ${typingUsers.length - 2} others are typing`}
+                      ? `${typingUsers[0].userName} is typing`
+                      : typingUsers.length === 2
+                      ? `${typingUsers[0].userName} and ${typingUsers[1].userName} are typing`
+                      : `${typingUsers[0].userName}, ${
+                          typingUsers[1].userName
+                        } and ${typingUsers.length - 2} others are typing`}
                   </Text>
                   <TypingDots />
                 </View>
@@ -277,7 +286,10 @@ export default function Conversation() {
                   onBlur={handleInputBlur}
                   editable={!isUploading}
                 />
-                <TouchableOpacity style={styles.copyButton} onPress={handleCopyText}>
+                <TouchableOpacity
+                  style={styles.copyButton}
+                  onPress={handleCopyText}
+                >
                   <Image
                     source={require("../../assets/images/copy.png")}
                     style={styles.copyIcon}
@@ -530,8 +542,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     justifyContent: "space-between",
   },
-  inputContainerFocused: {
-  },
+  inputContainerFocused: {},
   iconButton: {
     padding: 8,
     justifyContent: "center",

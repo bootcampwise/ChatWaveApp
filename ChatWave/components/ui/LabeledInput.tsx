@@ -1,24 +1,30 @@
 import { Colors, Fonts } from "@/constants/Color";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Control, Controller } from "react-hook-form";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Control, Controller, FieldValues, Path } from "react-hook-form";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-type Props = {
+type Props<T extends FieldValues = FieldValues> = {
   label: string;
-  name: string;
-  control: Control<any>;
+  name: Path<T>;
+  control: Control<T>;
   placeholder?: string;
   secureTextEntry?: boolean;
 };
 
-const LabeledInput = ({
+const LabeledInput = <T extends FieldValues = FieldValues>({
   label,
   name,
   control,
   placeholder = "",
   secureTextEntry = false,
-}: Props) => {
+}: Props<T>) => {
   const [isVisible, setIsVisible] = useState(false);
 
   const togglePassword = () => setIsVisible(!isVisible);
@@ -27,7 +33,10 @@ const LabeledInput = ({
     <Controller
       control={control}
       name={name}
-      render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+      render={({
+        field: { onChange, onBlur, value },
+        fieldState: { error },
+      }) => (
         <View style={styles.container}>
           <Text style={styles.label}>{label}</Text>
 
@@ -44,7 +53,10 @@ const LabeledInput = ({
             />
 
             {secureTextEntry && (
-              <TouchableOpacity onPress={togglePassword} style={styles.eyeButton}>
+              <TouchableOpacity
+                onPress={togglePassword}
+                style={styles.eyeButton}
+              >
                 <Ionicons
                   name={isVisible ? "eye-off" : "eye"}
                   size={22}
